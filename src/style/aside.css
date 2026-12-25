@@ -1,0 +1,59 @@
+/* What goes in the aside next to the article: the <page-table-of-contents>
+   component, see template/layout/main.ts. layout.css places
+   the aside beside the article on screens wide enough for both, and over it
+   otherwise. The component styles itself, in component/. With nothing to
+   show, there is no aside, and the article keeps the full width */
+
+/* What the aside holds stays at the top of the window while the article
+   scrolls, 1rem down. The aside itself is as tall as the article, so that it
+   stops where the article ends, above the page's links */
+@media (min-width: 920px) {
+  main > aside > * {
+    max-height: calc(100vh - 1rem);
+    overflow-y: auto;
+    position: sticky;
+    top: 1rem;
+  }
+}
+
+/* Below the same width as the menu of the site-nav component */
+@media (width < 920px) {
+  /* Any buttons side by side, the first on the right, in line with the menu
+     button of the header */
+  main > aside {
+    align-items: flex-start;
+    display: flex;
+    flex-direction: row-reverse;
+    gap: .8rem;
+  }
+
+  /* Each button stays at the top of the window while the article scrolls past
+     under it, and under the menu when that is open. An open component goes
+     under the others, which show only their buttons when closed, so every
+     button stays above an open panel: its own button is above it too, inside
+     the component */
+  main > aside > * {
+    position: sticky;
+    top: 1rem;
+    z-index: 998;
+  }
+
+  main > aside > [open] {
+    z-index: 997;
+  }
+
+  /* Room for the buttons beside the title: one, or two */
+  main:has(> aside > :defined) > article h1 {
+    padding-right: 3.5rem;
+  }
+
+  main:has(> aside > :defined ~ :defined) > article h1 {
+    padding-right: 5.9rem;
+  }
+
+  /* Following a link in the table of contents stops its heading below the
+     button, which stays at the top of the window: 1rem down and 3rem tall */
+  main:has(> aside > page-table-of-contents:defined) > article :is(h2, h3, h4, h5, h6)[id] {
+    scroll-margin-top: 4.5rem;
+  }
+}

@@ -1,0 +1,61 @@
+/* Markdown to HTML, with footnotes, definition lists, and an id on every
+   heading: the one written after it, as in ## Dates {#dates}, or one made from
+   its text. */
+import MarkdownIt, { type Token } from 'markdown-it'
+import deflist from 'markdown-it-deflist'
+import footnote from 'markdown-it-footnote'
+
+const markdown = new MarkdownIt({ html: true, typographer: true })
+  .use(deflist)
+  .use(footnote)
+
+const { escapeHtml } = markdown.utils
+
+markdown.core.ruler.push('heading_ids', (state) => {
+  const used = new Set<string>()
+  state.tokens.forEach((token, index) => {
+    if (token.type !== 'heading_open') return
+    const children = state.tokens[index + 1]?.children ?? []
+    const last = children.at(-1)
+    const written = last?.type === 'text' ? /\s*\{#([\w-]+)\}\s*$/.exec(last.content) : null
+    if (last && written) last.content = last.content.slice(0, written.index)
+    const text = children.filter(({ type }) => type === 'text' || type === 'code_inline').map(({ content }) => content).join('')
+    const base = written?.[1] ?? slug(text)
+    let id = base
+    for (let count = 1; used.has(id); count++) id = `${base}-${count}`
+    used.add(id)
+    token.attrSet('id', id)
+  })
+})
+
+function slug(text: string): string {
+  return text.toLowerCase().replace(/[^\p{L}\p{N} -]/gu, '').trim().replace(/ /g, '-') || 'section'
+}
+
+/* The markup that the stylesheets expect around code blocks */
+function codeBlock(tokens: Token[], index: number): string {
+  const { content, info } = tokens[index]!
+  const language = info.trim().split(/\s+/)[0] || 'plaintext'
+  return `<div class="language-${escapeHtml(language)} highlighter-rouge"><div class="highlight"><pre class="code"><code>${escapeHtml(content)}</code></pre></div></div>\n`
+}
+markdown.renderer.rules.fence = codeBlock
+markdown.renderer.rules.code_block = codeBlock
+
+/* 1 rather than [1] */
+markdown.renderer.rules.footnote_caption = (tokens, index) => {
+  const { id, subId } = tokens[index]!.meta as { id: number, subId: number }
+  return subId > 0 ? `${id + 1}:${subId}` : String(id + 1)
+}
+markdown.renderer.rules.footnote_block_open = () => '<section class="footnotes" role="doc-endnotes" aria-label="Footnotes">\n<ol>\n'
+markdown.renderer.rules.footnote_block_close = () => '</ol>\n</section>\n'
+
+export const renderMarkdown = (text: string) => markdown.render(text)
+
+/* The text of rendered Markdown: the ends of blocks become spaces */
+export function plainText(content: string): string {
+  return markdown.utils.unescapeAll(content
+    .replace(/<(br|\/p|\/li|\/h\d|\/div)\b[^>]*>/gi, ' ')
+    .replace(/<[^>]+>/g, ''))
+    .replace(/\s+/g, ' ')
+    .trim()
+}

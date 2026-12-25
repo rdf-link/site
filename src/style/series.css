@@ -1,0 +1,6 @@
+/* Series page */
+.series + .series {
+  border-top: 1px solid currentColor;
+  margin-top: 2rem;
+  padding-top: 1rem;
+}

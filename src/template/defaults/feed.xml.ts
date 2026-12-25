@@ -1,0 +1,81 @@
+/* The Atom feed: the latest 20 pages with a published date or an updated date,
+   newest first by when they last changed. Its memberType, in config.md, is the
+   types of page it lists, and inFeed adds or removes a page whatever its type.
+   It has the site's title, and its own description, or else the site's. */
+import { lastChanged, timestamp, withTime } from '../../utils/date.ts'
+import { html, optional } from '../../utils/markup.ts'
+import { list } from '../../utils/list.ts'
+import { absoluteUrl } from '../../utils/url.ts'
+import type { IPage, ISite } from '../../type/mod.ts'
+
+/* The defaults of feed in config.md */
+export const FEED = {
+  type: 'Collection',
+  url: '/feed.xml',
+  title: 'Feed',
+  memberType: 'Article',
+  inFeed: false,
+  inSearch: false,
+  inSitemap: false,
+} satisfies IPage
+
+export default function feed(site: ISite, page: IPage) {
+  // Defaults
+  const types: string[] = list(page.memberType)
+  const entries = site.pages
+    .flatMap((member) => {
+      const changed = lastChanged(member)
+      return (member.inFeed ?? types.includes(member.type)) && changed ? [{ member, changed }] : []
+    })
+    .sort((a, b) => timestamp(b.changed) - timestamp(a.changed))
+    .slice(0, 20)
+  const url = absoluteUrl(site.url, '/')
+  const updated = entries[0] ? withTime(entries[0].changed) : new Date().toISOString()
+  const authorName = site.findAuthor(site.author)?.authorName ?? site.title
+
+  // Template
+  return html`<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <id>${url}</id>
+  <title>${site.title}</title>
+  <subtitle>${page.description ?? site.description}</subtitle>
+  <link href="${url}" rel="alternate" type="text/html"/>
+  <link href="${absoluteUrl(site.url, page.url)}" rel="self" type="application/atom+xml"/>
+  <updated>${updated}</updated>
+  <author>
+    <name>${authorName}</name>
+  </author>
+  ${entries.map(({ member, changed }) => entry(site, member, changed))}
+</feed>`
+}
+
+function entry(site: ISite, page: IPage, changed: string) {
+  // Defaults
+  const url = absoluteUrl(site.url, page.url)
+  const published = page.dateIssued && withTime(page.dateIssued)
+
+  // Template
+  return html`<entry xml:lang="${page.language}">
+    <id>${url}</id>
+    <title>${page.title}</title>
+    <link href="${url}" rel="alternate" type="text/html"/>
+    ${optional`<published>${published}</published>`}
+    <updated>${withTime(changed)}</updated>
+    ${page.author && entryAuthor(site, page)}
+    ${list(page.tag).map((tag) => html`<category term="${tag}"/>`)}
+    ${optional`<summary>${page.description}</summary>`}
+  </entry>`
+}
+
+function entryAuthor(site: ISite, page: IPage) {
+  // Defaults
+  const author = site.findAuthor(page.author)
+  const name = author?.authorName ?? page.author
+  const url = absoluteUrl(site.url, author?.url)
+
+  // Template
+  return html`<author>
+      <name>${name}</name>
+      ${optional`<uri>${url}</uri>`}
+    </author>`
+}

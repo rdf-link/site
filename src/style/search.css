@@ -1,0 +1,33 @@
+/* The search window. Pagefind's own stylesheet has the rest */
+
+/* Room for a filter's dropdown, which the window would otherwise cut off when
+   there are few results */
+.search-content {
+  min-height: 20rem;
+}
+
+.search-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin: .5rem 0 1rem;
+}
+
+/* Below this width, Pagefind makes a dropdown as wide as the window, centred on
+   its button, so partly outside the window. Centred on the row of filters
+   instead, it fits. Pagefind's selectors are too specific to override
+   otherwise */
+@media (max-width: 640px) {
+  .search-filters {
+    position: relative;
+  }
+
+  .search-filters pagefind-filter-dropdown {
+    contain: style;
+    position: static;
+  }
+
+  .search-filters .pf-dropdown-wrapper {
+    position: static !important;
+  }
+}

@@ -1,0 +1,57 @@
+/* The links at the end of a page: its series, with the previous and next
+   pages side by side in equal halves, and its related content, each under a
+   line the main content's full width. Like its metadata, they are about the page
+   rather than part of it, so in the interface's font */
+.page-links, .page-links h2 {
+  font-family: var(--font-ui);
+}
+
+.page-links > * {
+  border-top: 1px solid var(--table-border);
+  margin-top: 3rem;
+  padding-top: 1.2rem;
+}
+
+.page-links > * + * {
+  margin-top: 2rem;
+}
+
+.page-links h2, .page-links .page-series p {
+  margin: 0 0 1rem;
+}
+
+.page-links .previous-next {
+  display: flex;
+  gap: 2rem;
+  margin-top: 1.5rem;
+}
+
+.page-links .previous-next a {
+  flex: 1;
+  font-weight: 500;
+}
+
+.page-links .previous-next a, .page-links h2 a {
+  text-decoration: none;
+}
+
+.page-links :is(.previous-next, h2) a:is(:hover, :focus-visible) {
+  text-decoration: underline;
+}
+
+/* The label above a title */
+.page-links :is(.previous-next, h2) span {
+  color: var(--main-text-color);
+  display: block;
+  font-size: .85rem;
+  font-weight: normal;
+  opacity: .75;
+}
+
+.page-links .next {
+  text-align: right;
+}
+
+.page-links [aria-current] {
+  font-weight: 500;
+}

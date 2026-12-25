@@ -1,0 +1,20 @@
+/* Author page */
+.author + .author {
+  border-top: 1px solid currentColor;
+  margin-top: 2rem;
+  padding-top: 1rem;
+}
+
+.author-header {
+  align-items: center;
+  display: flex;
+  gap: 1rem;
+}
+
+.author-image {
+  border-radius: 50%;
+  flex-shrink: 0;
+  height: 6rem;
+  object-fit: cover;
+  width: 6rem;
+}

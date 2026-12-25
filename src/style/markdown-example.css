@@ -1,0 +1,30 @@
+/* Markdown examples: the source, then what it renders, as on the lorem page */
+.markdown-example {
+  margin: 1rem 0 2.4rem;
+}
+
+.markdown-example-label {
+  color: rgb(90, 99, 112);
+  font-size: .8rem;
+  font-weight: bold;
+  letter-spacing: .05em;
+  margin: 1rem 0 .4rem;
+  text-transform: uppercase;
+}
+
+.markdown-example > .highlighter-rouge pre.code {
+  margin: 0;
+}
+
+.markdown-example-result {
+  border-left: 2px solid var(--main-highlight-3-background);
+  padding-left: 1.2rem;
+}
+
+.markdown-example-result > :first-child {
+  margin-top: 0;
+}
+
+.markdown-example-result > :last-child {
+  margin-bottom: 0;
+}

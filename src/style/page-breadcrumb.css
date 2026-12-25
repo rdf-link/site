@@ -1,0 +1,61 @@
+/* Breadcrumb. Its line runs the full width of the window, beyond the padding
+   of the main content area it sits in: the border image reaches out 100vw on
+   each side, which is drawn without making the page scroll sideways. Its text
+   lines up with the article's */
+.page-breadcrumb {
+  align-items: center;
+  background-color: #fff;
+  border-bottom: 1px solid #f4f4f4;
+  border-image: linear-gradient(#f4f4f4, #f4f4f4) 1 / 0 0 1px / 0 100vw;
+  color: #202542;
+  display: flex;
+  font-size: 1rem;
+  gap: 1rem;
+  justify-content: space-between;
+  padding: var(--padding-narrow);
+  padding-inline: 0;
+}
+
+.page-breadcrumb ol {
+  align-items: flex-start;
+  display: flex;
+  flex-wrap: wrap;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.page-breadcrumb li {
+  align-items: center;
+  display: flex;
+  margin: 0;
+}
+
+.page-breadcrumb a {
+  align-items: center;
+  display: flex;
+  font-weight: 500;
+  margin: 0 1rem 0 0;
+  padding: .3rem 0;
+  text-decoration: none;
+}
+
+.page-breadcrumb a:hover, .page-breadcrumb a:focus {
+  color: var(--link-color-hover);
+  text-decoration: underline;
+}
+
+.page-breadcrumb [aria-current] {
+  padding: .3rem 0;
+}
+
+/* Its icon, rather than the space around it, lines up with the header's */
+.page-breadcrumb page-bookmark {
+  margin-right: -.3rem;
+}
+
+/* After each item but the last, so that a wrapped line never starts with one */
+.page-breadcrumb .separator {
+  color: #d9d9d9;
+  margin: 0 1rem 0 0;
+}

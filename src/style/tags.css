@@ -1,0 +1,32 @@
+/* Tags, under an article's title and in the article index */
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0;
+}
+
+.tags li {
+  margin: 0;
+}
+
+.tags :is(a, span) {
+  background-color: var(--main-highlight-3-background);
+  border-radius: .25rem;
+  color: inherit;
+  display: inline-block;
+  font-size: .9rem;
+  padding: .1rem .5rem;
+  text-decoration: none;
+}
+
+.tags a:hover, .tags a:focus-visible {
+  text-decoration: underline;
+}
+
+.tags a[aria-current] {
+  background-color: var(--main-text-color);
+  color: var(--main-text-background);
+}

@@ -1,0 +1,116 @@
+/* Page: the dark frame around the header, the main content and the footer */
+body {
+  background: var(--background);
+  color: var(--color);
+  margin: 0;
+}
+
+/* Header and footer */
+header, footer {
+  align-items: center;
+  background: var(--background);
+  color: var(--color);
+  position: relative;
+}
+
+header {
+  display: flex;
+  flex-direction: row;
+  gap: var(--nav-gap);
+  justify-content: space-between;
+  padding: var(--header-padding);
+}
+
+footer {
+  padding: var(--footer-padding);
+}
+
+/* Main content */
+main {
+  background-color: var(--main-text-background);
+  color: var(--main-text-color);
+  font-size: 1.0625rem;
+  min-height: 100%;
+  padding: var(--main-padding);
+}
+
+main * {
+  box-sizing: border-box;
+}
+
+/* The space above the article is its own, rather than the main content area's */
+main article, main > aside {
+  padding-top: var(--article-padding-top);
+}
+
+/* An aside, such as the table of contents, runs the article's full height,
+   so what it holds can stick to the top of the window while the article
+   scrolls. On screens wide enough for both, it is a column beside the article.
+   The breadcrumb is the row above both, when there is one, and the page's
+   links are the row under them */
+main:has(> aside) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+main:has(> aside) > .page-breadcrumb {
+  grid-column: 1 / -1;
+  grid-row: 1;
+}
+
+main:has(> aside) > article, main > aside {
+  grid-row: 2;
+}
+
+main:has(> aside) > .page-links {
+  grid-column: 1 / -1;
+  grid-row: 3;
+}
+
+@media (min-width: 920px) {
+  main:has(> aside) {
+    column-gap: 1.2rem;
+    grid-template-columns: minmax(0, 1fr) minmax(10rem, 15rem);
+  }
+}
+
+/* Below the same width as the menu of the site-nav component, it lies over the
+   article instead, in the same grid cell, so the article keeps its full width.
+   It lets clicks through to the article, but for what it holds */
+@media (width < 920px) {
+  main:has(> aside) > article,
+  main > aside {
+    grid-column: 1;
+  }
+
+  main > aside {
+    justify-self: end;
+    pointer-events: none;
+  }
+
+  main > aside > * {
+    pointer-events: auto;
+  }
+}
+
+/* Article text keeps to a readable line length, and so do the rules and
+   blocks around it, rather than stretching to the table of contents. Code
+   blocks take the article's full width instead, as their lines don't wrap */
+main *:is(h1, h2, h3, h4, h5, h6, p, ul, ol, dl, blockquote, table, .footnotes) {
+  max-width: var(--article-text-max-width);
+}
+
+/* Max content width */
+@media (min-width: 1280px) {
+  header, footer {
+    margin: 0 auto;
+    max-width: calc(1280px - 6.2rem);
+  }
+
+  /* The main content area keeps its full width background, and pads its sides
+     to line up with the header's content, inside its 3.1rem and 3.2rem padding */
+  main {
+    padding-left: calc((100% - 1280px + 6.1rem) / 2);
+    padding-right: calc((100% - 1280px + 6.3rem) / 2);
+  }
+}

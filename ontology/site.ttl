@@ -1,0 +1,305 @@
+# SPDX-License-Identifier: CC-BY-4.0
+# SPDX-FileCopyrightText: 2026 Matthieu Bosquet
+
+## Namespaces
+prefix :                <https://ns.rdf.link/site/>
+prefix dc:              <http://purl.org/dc/terms/>
+prefix o:               <https://ns.rdf.link/ontology/>
+prefix owl:             <http://www.w3.org/2002/07/owl#>
+prefix page:            <https://ns.rdf.link/page/>
+prefix rdf:             <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+prefix rdfs:            <http://www.w3.org/2000/01/rdf-schema#>
+prefix schema:          <https://schema.org/>
+prefix xsd:             <http://www.w3.org/2001/XMLSchema#>
+
+
+## Ontology
+<https://ns.rdf.link/site/>
+    a owl:Ontology ;
+    rdfs:isDefinedBy <https://ns.rdf.link/site/> ;
+    rdfs:seeAlso <https://ontology.rdf.link/site/> ;
+    owl:imports
+        <https://ns.rdf.link/ontology/0.1.0>,
+        <https://ns.rdf.link/page/0.1.0> ;
+    owl:versionInfo "0.1.0" ;
+    owl:versionIRI <https://ns.rdf.link/site/0.1.0> ;
+    owl:deprecated false ;
+    o:hasCurrentVersion <https://ns.rdf.link/site/0.1.0> ;
+    o:title "Describing websites in RDF Link"@en, "Décrire des sites web avec RDF Link"@fr, "Describir sitios web con RDF Link"@es, "Descrever sites com RDF Link"@pt ;
+    o:creator [
+        o:creatorName "Matthieu Bosquet" ;
+    ] ;
+    o:description "Defines the terms used to describe websites, such as in their configuration: their titles, authors, addresses, navigation and pages."@en, "Définit les termes utilisés pour décrire des sites web, par exemple dans leur configuration : leurs titres, auteurs, adresses, navigation et pages."@fr, "Define los términos utilizados para describir sitios web, por ejemplo en su configuración: sus títulos, autores, direcciones, navegación y páginas."@es, "Define os termos usados para descrever sites, por exemplo em sua configuração: seus títulos, autores, endereços, navegação e páginas."@pt ;
+    o:created "2026-12-22"^^xsd:date ;
+    o:issued "2026-12-22"^^xsd:date ;
+    o:modified "2026-12-25"^^xsd:date ;
+    o:license <https://creativecommons.org/licenses/by/4.0/> ;
+    o:copyrightNotice "© 2026 Matthieu Bosquet" ;
+    o:language
+        <http://publications.europa.eu/resource/authority/language/ENG>,
+        <http://publications.europa.eu/resource/authority/language/FRA>,
+        <http://publications.europa.eu/resource/authority/language/SPA>,
+        <http://publications.europa.eu/resource/authority/language/POR> ;
+    o:preferredNamespacePrefix "site" ;
+    o:preferredNamespaceUri "https://ns.rdf.link/site/"^^xsd:anyURI ;
+.
+
+
+## Classes
+:Defaults
+    a owl:Class ;
+    rdfs:subClassOf rdfs:Resource ;
+    rdfs:isDefinedBy <https://ns.rdf.link/site/> ;
+    rdfs:label "Defaults"@en, "Valeurs par défaut"@fr, "Valores predeterminados"@es, "Valores padrão"@pt ;
+    rdfs:comment "Values for the properties that pages don't set, given with the properties of the page ontology."@en, "Des valeurs pour les propriétés que les pages ne définissent pas, données avec les propriétés de l'ontologie des pages."@fr, "Valores para las propiedades que las páginas no definen, dados con las propiedades de la ontología de páginas."@es, "Valores para as propriedades que as páginas não definem, dados com as propriedades da ontologia de páginas."@pt ;
+.
+
+:Site
+    a owl:Class ;
+    rdfs:subClassOf schema:WebSite ;
+    rdfs:isDefinedBy <https://ns.rdf.link/site/> ;
+    rdfs:label "Site"@en, "Site"@fr, "Sitio"@es, "Site"@pt ;
+    rdfs:comment "A website described with RDF Link terms."@en, "Un site web décrit avec les termes de RDF Link."@fr, "Un sitio web descrito con los términos de RDF Link."@es, "Um site descrito com os termos do RDF Link."@pt ;
+.
+
+
+## Properties
+:author
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf dc:creator, schema:author, schema:publisher ;
+    rdfs:domain :Site ;
+    rdfs:range page:Author ;
+    rdfs:isDefinedBy <https://ns.rdf.link/site/> ;
+    rdfs:label "author"@en, "auteur"@fr, "autor"@es, "autor"@pt ;
+    rdfs:comment "The author of a site."@en, "L'auteur d'un site."@fr, "El autor de un sitio."@es, "O autor de um site."@pt ;
+.
+
+:codeLicense
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf owl:topObjectProperty ;
+    rdfs:domain :Site ;
+    rdfs:range dc:LicenseDocument ;
+    rdfs:isDefinedBy <https://ns.rdf.link/site/> ;
+    rdfs:label "code licence"@en, "licence du code"@fr, "licencia del código"@es, "licença do código"@pt ;
+    rdfs:comment "The licence under which the source code of a site is published."@en, "La licence sous laquelle le code source d'un site est publié."@fr, "La licencia bajo la que se publica el código fuente de un sitio."@es, "A licença sob a qual o código-fonte de um site é publicado."@pt ;
+.
+
+:copyrightNotice
+    a owl:DatatypeProperty ;
+    rdfs:subPropertyOf dc:rights, schema:copyrightNotice ;
+    rdfs:domain :Site ;
+    rdfs:range xsd:string ;
+    rdfs:isDefinedBy <https://ns.rdf.link/site/> ;
+    rdfs:label "copyright notice"@en, "mention de droit d'auteur"@fr, "aviso de derechos de autor"@es, "aviso de direitos autorais"@pt ;
+    rdfs:comment "The text that states who holds the copyright of a site."@en, "Le texte qui indique qui détient les droits d'auteur d'un site."@fr, "El texto que indica quién posee los derechos de autor de un sitio."@es, "O texto que indica quem detém os direitos autorais de um site."@pt ;
+.
+
+:defaults
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf owl:topObjectProperty ;
+    rdfs:domain :Site ;
+    rdfs:range :Defaults ;
+    rdfs:isDefinedBy <https://ns.rdf.link/site/> ;
+    rdfs:label "defaults"@en, "valeurs par défaut"@fr, "valores predeterminados"@es, "valores padrão"@pt ;
+    rdfs:comment "A set of values that a site's pages take for the properties they don't set."@en, "Un ensemble de valeurs que prennent les pages d'un site pour les propriétés qu'elles ne définissent pas."@fr, "Un conjunto de valores que toman las páginas de un sitio para las propiedades que no definen."@es, "Um conjunto de valores que as páginas de um site assumem para as propriedades que não definem."@pt ;
+.
+
+:description
+    a owl:DatatypeProperty ;
+    rdfs:subPropertyOf dc:description, schema:description ;
+    rdfs:domain :Site ;
+    rdfs:range rdf:langString ;
+    rdfs:isDefinedBy <https://ns.rdf.link/site/> ;
+    rdfs:label "description"@en, "description"@fr, "descripción"@es, "descrição"@pt ;
+    rdfs:comment "A description of a site."@en, "Une description d'un site."@fr, "Una descripción de un sitio."@es, "Uma descrição de um site."@pt ;
+.
+
+:disallowedUserAgent
+    a owl:DatatypeProperty ;
+    rdfs:subPropertyOf owl:topDataProperty ;
+    rdfs:domain :Site ;
+    rdfs:range xsd:string ;
+    rdfs:isDefinedBy <https://ns.rdf.link/site/> ;
+    rdfs:label "disallowed user agent"@en, "agent utilisateur interdit"@fr, "agente de usuario no permitido"@es, "agente de usuário não permitido"@pt ;
+    rdfs:comment "The name of a crawler that a site asks not to visit it, such as GPTBot."@en, "Le nom d'un robot d'exploration auquel un site demande de ne pas le visiter, comme GPTBot."@fr, "El nombre de un rastreador al que un sitio pide que no lo visite, como GPTBot."@es, "O nome de um rastreador ao qual um site pede que não o visite, como GPTBot."@pt ;
+.
+
+:favicon
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf schema:image ;
+    rdfs:domain :Site ;
+    rdfs:range rdfs:Resource ;
+    rdfs:isDefinedBy <https://ns.rdf.link/site/> ;
+    rdfs:label "favicon"@en, "favicon"@fr, "favicon"@es, "favicon"@pt ;
+    rdfs:comment "The icon that browsers show for a site, such as in its tabs."@en, "L'icône que les navigateurs affichent pour un site, par exemple dans ses onglets."@fr, "El icono que los navegadores muestran para un sitio, por ejemplo en sus pestañas."@es, "O ícone que os navegadores mostram para um site, por exemplo nos seus separadores."@pt ;
+.
+
+:feed
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf :page ;
+    rdfs:domain :Site ;
+    rdfs:range page:Collection ;
+    rdfs:isDefinedBy <https://ns.rdf.link/site/> ;
+    rdfs:label "feed"@en, "flux"@fr, "canal"@es, "feed"@pt ;
+    rdfs:comment "The feed of a site, which lists its latest pages for feed readers."@en, "Le flux d'un site, qui liste ses dernières pages pour les lecteurs de flux."@fr, "El canal de un sitio, que enumera sus últimas páginas para los lectores de canales."@es, "O feed de um site, que lista as suas últimas páginas para os leitores de feeds."@pt ;
+.
+
+:footerNavigation
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf owl:topObjectProperty ;
+    rdfs:domain :Site ;
+    rdfs:range rdf:List ;
+    rdfs:isDefinedBy <https://ns.rdf.link/site/> ;
+    rdfs:label "footer navigation"@en, "navigation du pied de page"@fr, "navegación del pie de página"@es, "navegação do rodapé"@pt ;
+    rdfs:comment "The ordered list of the links in the footer of a site."@en, "La liste ordonnée des liens du pied de page d'un site."@fr, "La lista ordenada de los enlaces del pie de página de un sitio."@es, "A lista ordenada das ligações do rodapé de um site."@pt ;
+.
+
+:headerNavigation
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf owl:topObjectProperty ;
+    rdfs:domain :Site ;
+    rdfs:range rdf:List ;
+    rdfs:isDefinedBy <https://ns.rdf.link/site/> ;
+    rdfs:label "header navigation"@en, "navigation de l'en-tête"@fr, "navegación del encabezado"@es, "navegação do cabeçalho"@pt ;
+    rdfs:comment "The ordered list of the links in the header of a site."@en, "La liste ordonnée des liens de l'en-tête d'un site."@fr, "La lista ordenada de los enlaces del encabezado de un sitio."@es, "A lista ordenada das ligações do cabeçalho de um site."@pt ;
+.
+
+:image
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf schema:image ;
+    rdfs:domain :Site ;
+    rdfs:range rdfs:Resource ;
+    rdfs:isDefinedBy <https://ns.rdf.link/site/> ;
+    rdfs:label "image"@en, "image"@fr, "imagen"@es, "imagem"@pt ;
+    rdfs:comment "The image that represents a site, and its homepage when it has none."@en, "L'image qui représente un site, ainsi que sa page d'accueil si elle n'en a pas."@fr, "La imagen que representa un sitio, y su página de inicio si no tiene ninguna."@es, "A imagem que representa um site, e a sua página inicial se não tiver nenhuma."@pt ;
+.
+
+:imageDescription
+    a owl:DatatypeProperty ;
+    rdfs:subPropertyOf owl:topDataProperty ;
+    rdfs:domain :Site ;
+    rdfs:range rdf:langString ;
+    rdfs:isDefinedBy <https://ns.rdf.link/site/> ;
+    rdfs:label "image description"@en, "description de l'image"@fr, "descripción de la imagen"@es, "descrição da imagem"@pt ;
+    rdfs:comment "The text that describes a site's image to those who can't see it."@en, "Le texte qui décrit l'image d'un site aux personnes qui ne peuvent pas la voir."@fr, "El texto que describe la imagen de un sitio a quienes no pueden verla."@es, "O texto que descreve a imagem de um site para quem não pode vê-la."@pt ;
+.
+
+:logo
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf schema:image ;
+    rdfs:domain :Site ;
+    rdfs:range rdfs:Resource ;
+    rdfs:isDefinedBy <https://ns.rdf.link/site/> ;
+    rdfs:label "logo"@en, "logo"@fr, "logotipo"@es, "logotipo"@pt ;
+    rdfs:comment "The logo of a site."@en, "Le logo d'un site."@fr, "El logotipo de un sitio."@es, "O logotipo de um site."@pt ;
+.
+
+:notFoundPage
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf :page ;
+    rdfs:domain :Site ;
+    rdfs:range page:Page ;
+    rdfs:isDefinedBy <https://ns.rdf.link/site/> ;
+    rdfs:label "not found page"@en, "page introuvable"@fr, "página no encontrada"@es, "página não encontrada"@pt ;
+    rdfs:comment "The page that a site shows for an address that has none."@en, "La page qu'un site affiche pour une adresse qui n'en a pas."@fr, "La página que un sitio muestra para una dirección que no tiene ninguna."@es, "A página que um site mostra para um endereço que não tem nenhuma."@pt ;
+.
+
+:page
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf dc:hasPart, schema:hasPart ;
+    rdfs:domain :Site ;
+    rdfs:range page:Page ;
+    rdfs:isDefinedBy <https://ns.rdf.link/site/> ;
+    rdfs:label "page"@en, "page"@fr, "página"@es, "página"@pt ;
+    rdfs:comment "A page of a site."@en, "Une page d'un site."@fr, "Una página de un sitio."@es, "Uma página de um site."@pt ;
+.
+
+:pageType
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf owl:topObjectProperty ;
+    rdfs:domain :Defaults ;
+    rdfs:range rdfs:Class ;
+    rdfs:isDefinedBy <https://ns.rdf.link/site/> ;
+    rdfs:label "page type"@en, "type de page"@fr, "tipo de página"@es, "tipo de página"@pt ;
+    rdfs:comment "The class of the pages that defaults apply to, which is every page when there is none."@en, "La classe des pages auxquelles s'appliquent des valeurs par défaut, soit toutes les pages en son absence."@fr, "La clase de las páginas a las que se aplican unos valores predeterminados, que son todas si no se indica."@es, "A classe das páginas às quais se aplicam valores padrão, que são todas quando não é indicada."@pt ;
+.
+
+:repository
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf dc:relation ;
+    rdfs:domain :Site ;
+    rdfs:range rdfs:Resource ;
+    rdfs:isDefinedBy <https://ns.rdf.link/site/> ;
+    rdfs:label "repository"@en, "dépôt"@fr, "repositorio"@es, "repositório"@pt ;
+    rdfs:comment "The repository that holds the source of a site."@en, "Le dépôt qui contient les sources d'un site."@fr, "El repositorio que contiene el código fuente de un sitio."@es, "O repositório que contém o código-fonte de um site."@pt ;
+.
+
+:robots
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf :page ;
+    rdfs:domain :Site ;
+    rdfs:range page:Page ;
+    rdfs:isDefinedBy <https://ns.rdf.link/site/> ;
+    rdfs:label "robots"@en, "robots"@fr, "robots"@es, "robots"@pt ;
+    rdfs:comment "The file that tells crawlers which parts of a site they may visit."@en, "Le fichier qui indique aux robots d'indexation quelles parties d'un site ils peuvent visiter."@fr, "El archivo que indica a los rastreadores qué partes de un sitio pueden visitar."@es, "O ficheiro que indica aos rastreadores que partes de um site podem visitar."@pt ;
+.
+
+:searchFilter
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf owl:topObjectProperty ;
+    rdfs:domain :Site ;
+    rdfs:range rdf:List ;
+    rdfs:isDefinedBy <https://ns.rdf.link/site/> ;
+    rdfs:label "search filter"@en, "filtres de recherche"@fr, "filtros de búsqueda"@es, "filtros de pesquisa"@pt ;
+    rdfs:comment "The ordered list of the properties of pages that the search of a site can be filtered by, such as their author."@en, "La liste ordonnée des propriétés des pages selon lesquelles la recherche d'un site peut être filtrée, comme leur auteur."@fr, "La lista ordenada de las propiedades de las páginas por las que se puede filtrar la búsqueda de un sitio, como su autor."@es, "A lista ordenada das propriedades das páginas pelas quais a pesquisa de um site pode ser filtrada, como o seu autor."@pt ;
+.
+
+:stylesheet
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf dc:requires ;
+    rdfs:domain :Site ;
+    rdfs:range rdfs:Resource ;
+    rdfs:isDefinedBy <https://ns.rdf.link/site/> ;
+    rdfs:label "stylesheet"@en, "feuille de style"@fr, "hoja de estilo"@es, "folha de estilo"@pt ;
+    rdfs:comment "A stylesheet that every page of a site loads."@en, "Une feuille de style que charge chaque page d'un site."@fr, "Una hoja de estilo que carga cada página de un sitio."@es, "Uma folha de estilo que cada página de um site carrega."@pt ;
+.
+
+:themeColor
+    a owl:DatatypeProperty ;
+    rdfs:subPropertyOf owl:topDataProperty ;
+    rdfs:domain :Site ;
+    rdfs:range xsd:string ;
+    rdfs:isDefinedBy <https://ns.rdf.link/site/> ;
+    rdfs:label "theme colour"@en, "couleur du thème"@fr, "color del tema"@es, "cor do tema"@pt ;
+    rdfs:comment "The CSS colour that browsers can show around a site's pages, such as #0f4b69."@en, "La couleur CSS que les navigateurs peuvent afficher autour des pages d'un site, comme #0f4b69."@fr, "El color CSS que los navegadores pueden mostrar alrededor de las páginas de un sitio, como #0f4b69."@es, "A cor CSS que os navegadores podem mostrar ao redor das páginas de um site, como #0f4b69."@pt ;
+.
+
+:title
+    a owl:AnnotationProperty ;
+    rdfs:subPropertyOf dc:title, rdfs:label, schema:name ;
+    rdfs:domain :Site ;
+    rdfs:range rdf:langString ;
+    rdfs:isDefinedBy <https://ns.rdf.link/site/> ;
+    rdfs:label "title"@en, "titre"@fr, "título"@es, "título"@pt ;
+    rdfs:comment "The title of a site."@en, "Le titre d'un site."@fr, "El título de un sitio."@es, "O título de um site."@pt ;
+.
+
+:touchIcon
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf schema:image ;
+    rdfs:domain :Site ;
+    rdfs:range rdfs:Resource ;
+    rdfs:isDefinedBy <https://ns.rdf.link/site/> ;
+    rdfs:label "touch icon"@en, "icône tactile"@fr, "icono táctil"@es, "ícone tátil"@pt ;
+    rdfs:comment "The icon that stands for a site on the home screen of a device."@en, "L'icône qui représente un site sur l'écran d'accueil d'un appareil."@fr, "El icono que representa un sitio en la pantalla de inicio de un dispositivo."@es, "O ícone que representa um site no ecrã inicial de um dispositivo."@pt ;
+.
+
+:url
+    a owl:DatatypeProperty ;
+    rdfs:subPropertyOf schema:url ;
+    rdfs:domain :Site ;
+    rdfs:range xsd:anyURI ;
+    rdfs:isDefinedBy <https://ns.rdf.link/site/> ;
+    rdfs:label "URL"@en, "URL"@fr, "URL"@es, "URL"@pt ;
+    rdfs:comment "The full address of a site, which the addresses of its pages start with."@en, "L'adresse complète d'un site, par laquelle commencent les adresses de ses pages."@fr, "La dirección completa de un sitio, con la que empiezan las direcciones de sus páginas."@es, "O endereço completo de um site, com o qual começam os endereços das suas páginas."@pt ;
+.

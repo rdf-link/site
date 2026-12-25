@@ -1,0 +1,31 @@
+/* Social Navigation */
+.footer .social-nav ul {
+  align-items: center;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: var(--nav-gap);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.footer .social-nav li {
+  margin: 0;
+}
+
+/* At the end of the row, away from the other links */
+.footer .social-nav .back-to-top {
+  margin-left: auto;
+}
+
+.footer .social-nav a {
+  align-items: center;
+  display: flex;
+}
+
+/* Notice */
+.footer .notice {
+  border-top: 1px solid rgba(255, 255, 255, .7);
+  padding: var(--main-margin-narrow);
+}

@@ -1,0 +1,24 @@
+/* Article index */
+.article-list {
+  list-style: none;
+  margin: 2rem 0 0;
+  padding: 0;
+}
+
+/* Divider only between visible articles, so tag filtering leaves no stray line */
+.article-list > li:not([hidden]) ~ li:not([hidden]) {
+  border-top: 1px solid currentColor;
+  margin-top: 2rem;
+  padding-top: 1rem;
+}
+
+.article-list h2 {
+  margin-bottom: .4rem;
+}
+
+/* The byline and tags of the article index are about each article rather than
+   part of it, so they take the interface's font, like those of
+   each article, in colophon.css */
+.article-list :is(.byline, .tags) {
+  font-family: var(--font-ui);
+}

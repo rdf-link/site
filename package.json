@@ -1,0 +1,84 @@
+{
+  "name": "@rdf-link/site",
+  "version": "0.0.0",
+  "description": "Builds a website from Markdown pages, described with the RDF Link page and site ontologies",
+  "type": "module",
+  "bin": {
+    "site": "dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/mod.d.ts",
+      "default": "./dist/mod.js"
+    },
+    "./build": {
+      "types": "./dist/build/mod.d.ts",
+      "default": "./dist/build/mod.js"
+    },
+    "./constant": {
+      "types": "./dist/constant/mod.d.ts",
+      "default": "./dist/constant/mod.js"
+    },
+    "./content": {
+      "types": "./dist/content/mod.d.ts",
+      "default": "./dist/content/mod.js"
+    },
+    "./template": {
+      "types": "./dist/template/mod.d.ts",
+      "default": "./dist/template/mod.js"
+    },
+    "./type": {
+      "types": "./dist/type/mod.d.ts",
+      "default": "./dist/type/mod.js"
+    },
+    "./utils": {
+      "types": "./dist/utils/mod.d.ts",
+      "default": "./dist/utils/mod.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "homepage": "https://github.com/rdf-link/site#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rdf-link/site.git"
+  },
+  "bugs": {
+    "url": "https://github.com/rdf-link/site/issues"
+  },
+  "scripts": {
+    "build": "node src/cli.ts build",
+    "dev": "node src/cli.ts serve --mode dev",
+    "prepack": "rm -rf dist && tsc && tsc -p src/component && cp -R src/style dist/",
+    "start": "node src/cli.ts serve",
+    "test": "tsc --noEmit && tsc -p src/component --noEmit && tsc -p test && node --test \"test/*.test.ts\""
+  },
+  "keywords": [
+    "rdf",
+    "static site generator",
+    "markdown",
+    "linked data"
+  ],
+  "contributors": [
+    "Matthieu Bosquet (https://github.com/matthieubosquet)"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "lit": "^3.3.3",
+    "markdown-it": "^15.2.0",
+    "markdown-it-deflist": "^4.0.0",
+    "markdown-it-footnote": "^4.1.0",
+    "pagefind": "^1.6.0",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26",
+    "typescript": "^7"
+  }
+}

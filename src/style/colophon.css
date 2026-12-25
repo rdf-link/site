@@ -1,0 +1,17 @@
+/* The colophon, under an article's title: a row for each name and its value.
+   It is about the article rather than part of it, so in the interface's font */
+.colophon {
+  display: grid;
+  font-family: var(--font-ui);
+  font-size: .95rem;
+  gap: .3rem 1.2rem;
+  grid-template-columns: max-content minmax(0, 1fr);
+}
+
+.colophon dt {
+  font-weight: 500;
+}
+
+.colophon dd, .colophon .tags {
+  margin: 0;
+}
