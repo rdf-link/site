@@ -1,3 +1,4 @@
+import type { ILink } from './i_link.ts'
 import type { Markup } from '../utils/markup.ts'
 import type { IFrontMatter, IPage, OneOrMore } from './i_page.ts'
 
@@ -68,13 +69,6 @@ export interface ISeries {
   pages: IPage[]
 }
 
-/* What a reference names: see ISite.reference */
-export interface IReference {
-  title: string
-  url: string
-  icon?: string | null | undefined
-}
-
 /* The site that templates get */
 export interface ISite extends Omit<IConfig, 'feed' | 'notFoundPage' | 'robots'> {
   /* Every page, with the three below */
@@ -89,6 +83,8 @@ export interface ISite extends Omit<IConfig, 'feed' | 'notFoundPage' | 'robots'>
   articles: IPage[]
   authors: IAuthor[]
   series: ISeries[]
+  /* By name: those that every site has, and those of data/link.yml */
+  links: Record<string, ILink>
 
   /* The page at an address, such as /articles */
   page(url: string): IPage | undefined
@@ -98,9 +94,8 @@ export interface ISite extends Omit<IConfig, 'feed' | 'notFoundPage' | 'robots'>
   findAuthor(id: string | null | undefined): IAuthor | undefined
   /* The series a page is in, with the page's position in it, from 1 */
   seriesOf(page: IPage): ISeries & { position: number } | undefined
-  /* What a reference names: the address of a page on this site, or of one in
-     data/page-internal.yml, such as #body, or a key in data/page-external.yml,
-     for a page on another site. Undefined when there is none. Its icon is
-     from those two files, for a page on this site too */
-  reference(name: string): IReference | undefined
+  /* What a reference names: the address of a page on this site, or the
+     name or address of one of the links, such as top or #body. Undefined when
+     there is none */
+  reference(name: string): ILink | undefined
 }

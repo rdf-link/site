@@ -2,7 +2,7 @@
    navigation and search, in the <site-nav> component, in
    component/site-nav.ts. */
 import { attributes, html, optional } from '../../utils/markup.ts'
-import type { IPage, IReference, ISite } from '../../type/mod.ts'
+import type { ILink, IPage, ISite } from '../../type/mod.ts'
 import references from '../../utils/references.ts'
 import search from '../element/search.ts'
 
@@ -20,7 +20,7 @@ export default function header(site: ISite, page: IPage) {
     </header>`
 }
 
-function navigation(site: ISite, items: IReference[], page: IPage) {
+function navigation(site: ISite, items: ILink[], page: IPage) {
   return html`<site-nav search>
         <nav class="nav" aria-label="Main">
           <ul>

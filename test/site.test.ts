@@ -26,20 +26,33 @@ test('lists articles newest first, then those without a date', async (t) => {
 
 test('finds what references name', async (t) => {
   const site = await siteWith(t)
-  assert.deepEqual(site.reference('/one'), { title: 'One', url: '/one', icon: undefined })
+  assert.deepEqual(site.reference('/one'), { title: 'One', url: '/one' })
   assert.equal(site.reference('example')?.url, 'https://example.com/')
   assert.equal(site.reference('#body')?.title, 'Back to top')
   assert.equal(site.reference('/missing'), undefined)
   assert.equal(site.reference('missing'), undefined)
 })
 
-test('has the icons of references from the data on internal and external pages', async (t) => {
+test('has the links that every site has, which the site can change, remove or add to', async (t) => {
+  const config = (properties: string) => `---\ntitle: Test site\nurl: https://example.org\n${properties}\n---\n`
   const site = await siteWith(t, {
-    'data/page-internal.yml': 'one:\n  url: /one\n  icon: /one.svg\nfeed:\n  url: /feed.xml\n  icon: /feed.svg\n',
-    'data/page-external.yml': 'example:\n  title: Example\n  url: https://example.com/\n  icon: /example.svg\n',
+    'config.md': config('repository: https://github.com/example/site\nfeed: { url: /blog/atom.xml, title: News }'),
+    'data/link.yml': 'one:\n  url: /one\n  icon: /one.svg\nauthors:\n  title: People\ntop:\nexample:\n  title: Example\n  url: https://example.com/\n  tag: [A, B]\n  dateReferenced: 2026-01-01\n',
   })
+  /* There is no homepage */
+  assert.deepEqual(Object.keys(site.links).sort(), ['articles', 'authors', 'bookmarks', 'example', 'feed', 'mit-license', 'one', 'series', 'source-code'])
   assert.deepEqual(site.reference('/one'), { title: 'One', url: '/one', icon: '/one.svg' })
-  assert.deepEqual(['/feed.xml', 'example', '/two'].map((name) => site.reference(name)?.icon), ['/feed.svg', '/example.svg', undefined])
+  assert.deepEqual(site.reference('authors'), { title: 'People', url: '/authors', icon: '/icon/author.svg#root' })
+  assert.equal(site.reference('/authors'), site.reference('authors'))
+  assert.deepEqual(site.reference('feed'), { title: 'News', url: '/blog/atom.xml', icon: '/icon/rss.svg#root' })
+  assert.equal(site.reference('source-code')?.title, 'Source code on GitHub')
+  assert.deepEqual(site.reference('example'), { title: 'Example', url: 'https://example.com/', tag: ['A', 'B'], dateReferenced: '2026-01-01' })
+  assert.equal(site.reference('#body'), undefined)
+
+  const without = await siteWith(t, { 'config.md': config('feed:'), 'page/index.md': '---\ntype: Page\ntitle: Welcome\nurl: /\n---\n' })
+  assert.equal(without.reference('/')?.title, 'Home')
+  assert.equal(without.reference('feed'), undefined)
+  assert.equal(without.reference('source-code'), undefined)
 })
 
 test('finds the series of a page', async (t) => {

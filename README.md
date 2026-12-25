@@ -35,7 +35,7 @@ In `src`:
 - `template`: renders the website's files.
   - `layout`: HTML document around every page.
   - `page`: content of each type of page.
-  - `defaults`: pages that every site has, with their default properties: articles, authors, series, bookmarks, 404, feed, `robots.txt` and sitemap.
+  - `defaults`: pages that every site has, with their default properties: articles, authors, series, bookmarks, 404, feed, `robots.txt` and sitemap. `link.ts` has the links that every site has, and `icon.ts` their icons.
   - `element`: smaller parts of layouts and pages.
 - `content`: reads the website's `content` and checks it.
 - `utils`: shared functions for dates, lists, Markdown, markup and URLs.

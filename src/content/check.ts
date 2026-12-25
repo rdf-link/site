@@ -3,9 +3,9 @@
    takes, and that the pages and authors it names exist. A property left empty
    is fine, unless it is required. */
 import { FILTERS } from '../constant/mod.ts'
-import { BOOKMARKS_PAGE, COLLECTIONS, FEED, NOT_FOUND_PAGE, ROBOTS } from '../template/mod.ts'
+import { BOOKMARKS_PAGE, COLLECTIONS, FEED, isDefaultLink, linksOf, NOT_FOUND_PAGE, ROBOTS } from '../template/mod.ts'
 import { timestamp } from '../utils/date.ts'
-import type { IConfig, IFrontMatter, ISiteFiles } from '../type/mod.ts'
+import type { IConfig, IFrontMatter, ILink, ILinkEntry, ISiteFiles } from '../type/mod.ts'
 
 /* A mistake in a site's files, rather than in this package */
 export class SiteError extends Error {}
@@ -13,9 +13,8 @@ export class SiteError extends Error {}
 /* What a site has, for the checks of what names it */
 interface IKnown {
   pages: Set<unknown>
-  externalPages: Set<unknown>
-  /* By address */
-  internalPages: Set<unknown>
+  /* By name and by address */
+  links: Set<unknown>
   authors: Set<unknown>
 }
 
@@ -49,7 +48,7 @@ const language = matches('a language tag, such as en or pt-BR', /^[a-z]{2,3}(-[A
 
 const path = matches('an address on this site, such as /articles', /^\/([^\s?#]*[^\s?#/])?$/)
 
-const internalUrl = matches('an address on this site, such as /feed.xml, or a place in the page, such as #body', /^(\/[^\s#]*|#[^\s#]+)$/)
+const linkUrl = matches('an address on this site, such as /feed.xml, a place in the page, such as #body, or a full address, such as https://example.org/', /^(\/(?!\/)[^\s#]*|#[^\s#]+|https?:\/\/\S+)$/)
 
 const filePath = matches('the address of a file on this site, such as /feed.xml', /^\/([^\s?#/]+\/)*[^\s?#/]+\.[a-z0-9]+$/)
 
@@ -72,8 +71,8 @@ const author = named('an author in data/author.yml', (value, { authors }) => aut
 
 const page = named('a page on this site', (value, { pages }) => pages.has(value))
 
-const reference = named('the address of a page on this site, or in data/page-internal.yml, nor a key in data/page-external.yml',
-  (value, { pages, internalPages, externalPages }) => pages.has(value) || internalPages.has(value) || externalPages.has(value))
+const reference = named('the address of a page on this site, or a link in data/link.yml',
+  (value, { pages, links }) => pages.has(value) || links.has(value))
 
 const listOf = (check: Check): Check => (name, value, known) => (Array.isArray(value)
   ? value.flatMap((item) => check(name, item, known))
@@ -148,19 +147,13 @@ export const AUTHOR = {
   authorPicture: fileUrl,
 }
 
-export const EXTERNAL_PAGE = {
+export const LINK = {
   dateReferenced: date,
   icon: text,
   tag: oneOrMore(text),
   title: text,
-  url: fullUrl,
-}
-
-export const INTERNAL_PAGE = {
-  icon: text,
-  title: text,
-  url: internalUrl,
-}
+  url: linkUrl,
+} satisfies Record<keyof ILink, Check>
 
 export const SERIES = {
   description: text,
@@ -206,9 +199,22 @@ export function checkSite(files: ISiteFiles): void {
       ...files.pages.map((item) => item.url),
       ...Object.entries({ ...COLLECTIONS, ...entriesOf(files.collection) })
         .map(([name, item]) => isObject(item) && (item.url ?? COLLECTIONS[name]?.url))]),
-    internalPages: new Set(Object.values(entriesOf(files.internalPage)).map((item) => isObject(item) && item.url)),
-    externalPages: new Set(Object.keys(entriesOf(files.externalPage))),
+    links: new Set(),
     authors: new Set(Object.keys(entriesOf(files.author))),
+  }
+
+  /* Not checked yet to be what their types say, which linksOf can take */
+  const config = entriesOf(files.config) as unknown as IConfig
+  const collections = entriesOf(files.collection) as Record<string, IFrontMatter | null>
+  const links = linksOf(config, collections, entriesOf(files.link) as Record<string, ILinkEntry | null>, (url) => known.pages.has(url))
+  for (const [name, link] of Object.entries(links)) known.links.add(name).add(link.url)
+
+  /* With the properties of its default, if it has one */
+  const link: Check = (name, value) => {
+    if (value === null && isDefaultLink(name, config, collections)) return []
+    const entry = isObject(value) ? links[name] : value
+    const found = properties(LINK, 'url')(name, entry, known)
+    return isObject(entry) && entry.url && !entry.title && !known.pages.has(entry.url) ? [...found, `${name}: title is missing`] : found
   }
 
   const problems: string[] = []
@@ -227,14 +233,7 @@ export function checkSite(files: ISiteFiles): void {
   add('config.md', properties(SITE, 'title', 'url')('', files.config, known))
   addEntries('data/author.yml', files.author, properties(AUTHOR, 'authorName'))
   addEntries('data/page-collection.yml', files.collection, collection)
-  addEntries('data/page-external.yml', files.externalPage, properties(EXTERNAL_PAGE, 'url'))
-  addEntries('data/page-internal.yml', files.internalPage, properties(INTERNAL_PAGE, 'url'))
-  for (const [name, entry] of Object.entries(entriesOf(files.internalPage))) {
-    if (!isObject(entry)) continue
-    const isPage = known.pages.has(entry.url)
-    if (isPage && entry.title) add('data/page-internal.yml', [`${name}: title must be left out, as ${entry.url} is a page with its own`])
-    if (!isPage && !entry.title) add('data/page-internal.yml', [`${name}: title is missing`])
-  }
+  addEntries('data/link.yml', files.link, link)
   addEntries('data/page-series.yml', files.series, properties(SERIES, 'title'))
   for (const { file, data } of files.pages) {
     add(file, properties(PAGE, 'type', 'title')('', data, known))

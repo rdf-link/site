@@ -184,6 +184,16 @@ prefix xsd:             <http://www.w3.org/2001/XMLSchema#>
     rdfs:comment "The text that describes a site's image to those who can't see it."@en, "Le texte qui décrit l'image d'un site aux personnes qui ne peuvent pas la voir."@fr, "El texto que describe la imagen de un sitio a quienes no pueden verla."@es, "O texto que descreve a imagem de um site para quem não pode vê-la."@pt ;
 .
 
+:link
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf dc:references ;
+    rdfs:domain :Site ;
+    rdfs:range page:Page ;
+    rdfs:isDefinedBy <https://ns.rdf.link/site/> ;
+    rdfs:label "link"@en, "lien"@fr, "enlace"@es, "link"@pt ;
+    rdfs:comment "A page that a site refers to, on the same site or another."@en, "Une page à laquelle un site fait référence, sur le même site ou un autre."@fr, "Una página a la que un sitio hace referencia, en el mismo sitio o en otro."@es, "Uma página à qual um site faz referência, no mesmo site ou em outro."@pt ;
+.
+
 :logo
     a owl:ObjectProperty ;
     rdfs:subPropertyOf schema:image ;

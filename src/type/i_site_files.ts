@@ -3,8 +3,7 @@ export interface ISiteFiles {
   config: unknown
   author: unknown
   collection: unknown
-  externalPage: unknown
-  internalPage: unknown
+  link: unknown
   series: unknown
   pages: { file: string, url: unknown, data: unknown }[]
 }

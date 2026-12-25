@@ -3,9 +3,12 @@ import { test, type TestContext } from 'node:test'
 import { render } from '../src/build/render.ts'
 import { siteWith } from './fixture.ts'
 
+/* The names of the files, without the default icons, which every site has */
+const pageFiles = (files: Map<string, string>) => [...files.keys()].filter((name) => !name.startsWith('icon/'))
+
 test('writes a file for each page, the feed, robots.txt and the sitemap', async (t) => {
   const files = render(await siteWith(t, { 'page/index.md': '---\ntype: Page\ntitle: Home\nurl: /\n---\n' }))
-  assert.deepEqual([...files.keys()].sort(),
+  assert.deepEqual(pageFiles(files).sort(),
     ['404.html', 'articles.html', 'authors.html', 'bookmarks.html', 'feed.xml', 'help.html', 'index.html', 'one.html', 'robots.txt', 'series.html', 'sitemap.xml', 'two.html'])
 })
 
@@ -67,7 +70,6 @@ notFoundPage:
 test('has the feed that the site describes, or neither it nor robots.txt when left empty', async (t) => {
   const siteWithConfig = (properties: string) => siteWith(t, {
     'config.md': `---\ntitle: Test site\nurl: https://example.org\n${properties}\n---\n`,
-    'data/page-internal.yml': '',
     'page/help.md': '---\ntype: Documentation\ntitle: Help\ndateIssued: 2026-01-03\n---\n',
     'page/two.md': '---\ntype: Article\ntitle: Two\ndateIssued: 2026-01-02\ninFeed: false\n---\n',
   })
@@ -236,7 +238,7 @@ test('gives the homepage the title, description and image of the site', async (t
 test('leaves out pages with a date in the future, and what refers to them, but in dev', async (t) => {
   const files = {
     'config.md': '---\ntitle: Test site\nurl: https://example.org\nheaderNavigation: [/later, /two]\n---\n',
-    'data/page-internal.yml': 'later:\n  url: /later\n  icon: /later.svg\n',
+    'data/link.yml': 'later:\n  url: /later\n  icon: /later.svg\n',
     'data/page-series.yml': 'examples:\n  title: Examples\n  page: [/later, /one]\n',
     'page/later.md': '---\ntype: Article\ntitle: Later\ndateIssued: 2999-01-01\n---\n',
     'page/one.md': '---\ntype: Article\ntitle: One\ndateIssued: 2026-01-01\nparent: [/later]\nrelated: [/later, /two]\n---\n',
@@ -260,6 +262,14 @@ test('leaves out pages with published: false, even in dev', async (t) => {
     'page/two.md': '---\ntype: Article\ntitle: Two\nrelated: [/one, /help]\n---\n',
   }, 'dev')
   const files = render(site)
-  assert.deepEqual([...files.keys()].sort(), ['articles.html', 'authors.html', 'bookmarks.html', 'sitemap.xml', 'two.html'])
+  assert.deepEqual(pageFiles(files).sort(), ['articles.html', 'authors.html', 'bookmarks.html', 'sitemap.xml', 'two.html'])
   assert.doesNotMatch([...files.values()].join(''), /\/(one|help|series|feed\.xml)\b/)
+})
+
+test('has the icons of the default links', async (t) => {
+  const site = await siteWith(t, { 'config.md': '---\ntitle: Test site\nurl: https://example.org\nrepository: https://github.com/example/site\n---\n' })
+  const files = render(site)
+  const icons = Object.values(site.links).flatMap(({ icon }) => icon ?? [])
+  assert.equal(icons.length, 5)
+  for (const icon of icons) assert.match(files.get(icon.slice(1).replace('#root', '')) ?? '', /^<svg xmlns="[^"]+" [^>]*id="root">.*<path d="M[^"]+"\/><\/svg>\n$/, icon)
 })

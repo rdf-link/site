@@ -1,7 +1,7 @@
 /* The footer: its navigation, as icons, then the copyright notice and the
    licence of the code. */
 import { attributes, html, join, optional } from '../../utils/markup.ts'
-import type { IReference, ISite } from '../../type/mod.ts'
+import type { ILink, ISite } from '../../type/mod.ts'
 import references from '../../utils/references.ts'
 
 export default function footer(site: ISite) {
@@ -18,7 +18,7 @@ export default function footer(site: ISite) {
     </footer>`
 }
 
-function navigation(items: IReference[]) {
+function navigation(items: ILink[]) {
   return html`<nav class="social-nav">
         <ul>
           ${items.map(navigationItem)}
@@ -26,7 +26,7 @@ function navigation(items: IReference[]) {
       </nav>`
 }
 
-function navigationItem({ title, url, icon }: IReference) {
+function navigationItem({ title, url, icon }: ILink) {
   // Defaults
   const backToTop = url === '#body' && 'back-to-top'
 

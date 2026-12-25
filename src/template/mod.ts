@@ -2,6 +2,8 @@
    site has. The other templates are parts of the HTML document. */
 export { BOOKMARKS_PAGE } from './defaults/bookmarks.ts'
 export { default as feed, FEED } from './defaults/feed.xml.ts'
+export { ICONS, iconUrl } from './defaults/icon.ts'
+export { isDefaultLink, linksOf } from './defaults/link.ts'
 export { NOT_FOUND_PAGE } from './defaults/not-found.ts'
 export { default as robots, ROBOTS } from './defaults/robots.txt.ts'
 export { default as sitemap, SITEMAP } from './defaults/sitemap.xml.ts'

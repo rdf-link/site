@@ -31,6 +31,9 @@ export function html(strings: TemplateStringsArray, ...values: IHtmlValue[]): Ma
   return new Markup(strings.reduce((result, string, index) => result + render(values[index - 1]) + string))
 }
 
+/* The same as html, for an image rather than part of a page */
+export const svg = html
+
 /* The same as html, or nothing when any of its values is missing: for a tag
    that only shows values that may not be there, as in
    optional`<h1>${page.title}</h1>` */

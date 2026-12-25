@@ -12,13 +12,12 @@ import { timestamp } from '../utils/date.ts'
 import { raw } from '../utils/markup.ts'
 import { list } from '../utils/list.ts'
 import { renderMarkdown } from '../utils/markdown.ts'
-import { BOOKMARKS_PAGE, COLLECTIONS, FEED, NOT_FOUND_PAGE, ROBOTS } from '../template/mod.ts'
-import type { IAuthor, IConfig, IFrontMatter, IPage, ISeries, ISite, Mode, OneOrMore } from '../type/mod.ts'
+import { BOOKMARKS_PAGE, COLLECTIONS, FEED, linksOf, NOT_FOUND_PAGE, ROBOTS } from '../template/mod.ts'
+import type { IAuthor, IConfig, IFrontMatter, ILink, ILinkEntry, IPage, ISeries, ISite, Mode, OneOrMore } from '../type/mod.ts'
 
 /* The files of data, as written, each entry by its name */
 type Entries<Entry> = Record<string, Entry>
 type AuthorEntry = Omit<IAuthor, 'id' | 'url' | 'authorBio'> & { authorBio?: string | null }
-type LinkEntry = Pick<IFrontMatter, 'title'> & { url: string, icon?: string | null }
 type SeriesEntry = Pick<ISeries, 'title' | 'description'> & { page?: OneOrMore<string> | null }
 
 /* Pages with published: false and, in prod, those with a dateIssued in the
@@ -28,11 +27,10 @@ export async function loadSite(source: string, mode: Mode = 'prod'): Promise<ISi
   const { data: config } = await readMarkdown<IConfig>(source, 'config.md')
   const readData = async <Entry>(name: string): Promise<Entries<Entry>> =>
     parseYaml(`data/${name}.yml`, await readFile(path.join(source, 'data', `${name}.yml`), 'utf8'))
-  const [authorData, collectionData, externalPages, internalPages, seriesData] = await Promise.all([
+  const [authorData, collectionData, linkData, seriesData] = await Promise.all([
     readData<AuthorEntry>('author'),
     readData<IFrontMatter | null>('page-collection'),
-    readData<LinkEntry>('page-external'),
-    readData<LinkEntry>('page-internal'),
+    readData<ILinkEntry | null>('link'),
     readData<SeriesEntry>('page-series'),
   ])
 
@@ -43,7 +41,7 @@ export async function loadSite(source: string, mode: Mode = 'prod'): Promise<ISi
   }))
 
   /* From here on, the data is as its types say */
-  checkSite({ config, author: authorData, collection: collectionData, externalPage: externalPages, internalPage: internalPages, series: seriesData, pages: files })
+  checkSite({ config, author: authorData, collection: collectionData, link: linkData, series: seriesData, pages: files })
 
   const withDefaults = (page: IPage): IPage => {
     const defaults = (config.defaults ?? []).filter(({ pageType }) => !pageType || pageType === page.type)
@@ -102,6 +100,10 @@ export async function loadSite(source: string, mode: Mode = 'prod'): Promise<ISi
     url: collectionUrl('Author', id),
     ...(authorBio && { authorBio: raw(renderMarkdown(authorBio)) }),
   }))
+  const isUnpublished = (address: string) => unpublished.some(({ url }) => url === address)
+  const links = Object.fromEntries(Object.entries(linksOf(config, collectionData, linkData, (url) => byUrl.has(url)))
+    .filter(([, { url }]) => !isUnpublished(url))
+    .map(([name, link]): [string, ILink] => [name, { ...link, title: link.title ?? byUrl.get(link.url)?.title ?? link.url }]))
   const series = readSeries(seriesData, byUrl, (id) => collectionUrl('PageSeries', id))
 
   return {
@@ -115,6 +117,7 @@ export async function loadSite(source: string, mode: Mode = 'prod'): Promise<ISi
       .sort((a, b) => (b.dateIssued ? timestamp(b.dateIssued) : -Infinity) - (a.dateIssued ? timestamp(a.dateIssued) : -Infinity) || 0),
     authors,
     series,
+    links,
 
     page: (url) => byUrl.get(url),
     collectionUrl: (memberType) => collectionUrl(memberType),
@@ -126,10 +129,8 @@ export async function loadSite(source: string, mode: Mode = 'prod'): Promise<ISi
     },
 
     reference(name) {
-      if (unpublished.some(({ url }) => url === name)) return undefined
-      const entry = Object.values(internalPages).find(({ url }) => url === name) ?? externalPages[name]
-      const page = byUrl.get(name) ?? entry
-      return page && { title: name === '/' ? 'Home' : page.title ?? page.url, url: page.url, icon: entry?.icon }
+      const page = byUrl.get(name)
+      return links[name] ?? Object.values(links).find(({ url }) => url === name) ?? (page && { title: page.title ?? page.url, url: page.url })
     },
   }
 }

@@ -9,7 +9,7 @@
    The page for missing addresses has them in its content instead: see
    defaults/not-found.ts. */
 import { html, join, optional } from '../../utils/markup.ts'
-import type { IPage, IReference, ISeries, ISite } from '../../type/mod.ts'
+import type { ILink, IPage, ISeries, ISite } from '../../type/mod.ts'
 import linkList from './link-list.ts'
 import references from '../../utils/references.ts'
 
@@ -50,7 +50,7 @@ function pagination(previous: IPage | undefined, next: IPage | undefined) {
   </div>`
 }
 
-function related(items: IReference[]) {
+function related(items: ILink[]) {
   return optional`<nav class="page-related" aria-labelledby="page-related-title">
     <h2 id="page-related-title">Related content</h2>
     ${linkList(items)}

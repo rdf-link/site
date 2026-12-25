@@ -5,7 +5,7 @@ import { html, join } from '../../utils/markup.ts'
 import type { IPage } from '../../type/mod.ts'
 import time from './time.ts'
 
-interface ILink {
+interface IItem {
   title?: string | null | undefined
   url: string
   date?: string | null | undefined
@@ -15,7 +15,7 @@ interface ILink {
 /* A page, as a link with its date */
 export const datedLink = ({ title, url, dateIssued }: IPage) => ({ title, url, date: dateIssued })
 
-export default function linkList(links: ILink[], { ordered = false } = {}) {
+export default function linkList(links: IItem[], { ordered = false } = {}) {
   if (links.length === 0) return null
 
   // Defaults
@@ -25,7 +25,7 @@ export default function linkList(links: ILink[], { ordered = false } = {}) {
   return ordered ? html`<ol>${items}</ol>` : html`<ul>${items}</ul>`
 }
 
-function linkItem({ title, url, date, isCurrent }: ILink) {
+function linkItem({ title, url, date, isCurrent }: IItem) {
   // Defaults
   const name = title ?? url
   const link = isCurrent ? html`<span aria-current="page">${name}</span>` : html`<a href="${url}">${name}</a>`

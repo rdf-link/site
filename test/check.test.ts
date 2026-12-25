@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { test, type TestContext } from 'node:test'
-import { AUTHOR, EXTERNAL_PAGE, INTERNAL_PAGE, PAGE, SERIES, SITE } from '../src/content/check.ts'
+import { AUTHOR, LINK, PAGE, SERIES, SITE } from '../src/content/check.ts'
 import { SiteError } from '../src/mod.ts'
 import { siteWith } from './fixture.ts'
 
@@ -20,9 +20,9 @@ test('has a check for every term of the ontologies, and no other', async () => {
   const terms = async (name: string) =>
     [...(await readFile(new URL(`../ontology/${name}.ttl`, import.meta.url), 'utf8')).matchAll(/^:([a-z]\w*)$/gm)].map((match) => match[1])
   /* type is RDF's own, a page's series is where data/page-series.yml lists it,
-     whether it is bookmarked is known to its reader's browser, and a site's pages are in files rather than config.md */
-  assert.deepEqual([...new Set(Object.keys({ ...PAGE, ...AUTHOR, ...EXTERNAL_PAGE, ...INTERNAL_PAGE, ...SERIES })), 'bookmarked', 'series'].filter((key) => key !== 'type').sort(), (await terms('page')).sort())
-  assert.deepEqual([...Object.keys(SITE), 'page', 'pageType'].sort(), (await terms('site')).sort())
+     whether it is bookmarked is known to its reader's browser, and a site's pages and links are in files rather than config.md */
+  assert.deepEqual([...new Set(Object.keys({ ...PAGE, ...AUTHOR, ...LINK, ...SERIES })), 'bookmarked', 'series'].filter((key) => key !== 'type').sort(), (await terms('page')).sort())
+  assert.deepEqual([...Object.keys(SITE), 'link', 'page', 'pageType'].sort(), (await terms('site')).sort())
 })
 
 test('takes every property written as it should be', async (t) => {
@@ -86,7 +86,7 @@ test('finds authors and pages that are not there', async (t) => {
   assert.deepEqual(await problems(t, 'author: bob\nparent: [/missing]\nrelated: [/two, nowhere, "#body", /feed.xml, /404]'), [
     'author names bob, which is not an author in data/author.yml',
     'parent names /missing, which is not a page on this site',
-    'related names nowhere, which is not the address of a page on this site, or in data/page-internal.yml, nor a key in data/page-external.yml',
+    'related names nowhere, which is not the address of a page on this site, or a link in data/link.yml',
   ])
 })
 
@@ -95,8 +95,7 @@ test('checks the other files, and lists the problems of all', async (t) => {
     'config.md': '---\ntitle: Test site\nurl: https://example.org/\nauthor: bob\ndisalowedUserAgent: GPTBot\ndefaults: [{ pageType: Artcle }]\nnotFoundPage: { url: /lost }\nfeed: { url: /feed, memberType: Author }\nrobots: { url: /crawlers.txt }\n---\n',
     'data/author.yml': 'ada:\n  authorBio: A name is needed.\n',
     'data/page-collection.yml': 'article:\n  title: Articles\n  url: articles\n  memberType: Articles\n',
-    'data/page-external.yml': '- a list\n',
-    'data/page-internal.yml': 'feed:\n  title: Feed\n  url: feed.xml\none:\n  title: One\n  url: /one\nmap:\n  url: /sitemap.xml\n',
+    'data/link.yml': 'feed:\n  url: feed.xml\nmap:\n  url: /sitemap.xml\nother:\n  title: Other\nnone:\ntop:\nseries:\n  icn: /series.svg\n',
     'data/page-series.yml': 'My series:\n',
   }), [
     'config.md: url must be a full address without a / at its end, such as https://example.org, not "https://example.org/"',
@@ -110,10 +109,12 @@ test('checks the other files, and lists the problems of all', async (t) => {
     'data/author.yml: ada: authorName is missing',
     'data/page-collection.yml: article: url must be an address on this site, such as /articles, not "articles"',
     'data/page-collection.yml: article: memberType must be one of Article, Author, PageSeries, not "Articles"',
-    'data/page-external.yml: must have entries by name, not be ["a list"]',
-    'data/page-internal.yml: feed: url must be an address on this site, such as /feed.xml, or a place in the page, such as #body, not "feed.xml"',
-    'data/page-internal.yml: one: title must be left out, as /one is a page with its own',
-    'data/page-internal.yml: map: title is missing',
+    'data/link.yml: feed: url must be an address on this site, such as /feed.xml, a place in the page, such as #body, or a full address, such as https://example.org/, not "feed.xml"',
+    'data/link.yml: feed: title is missing',
+    'data/link.yml: map: title is missing',
+    'data/link.yml: other: url is missing',
+    'data/link.yml: none: must have properties, not be null',
+    'data/link.yml: series: icn is not a property it can have. Did you mean icon?',
     'data/page-series.yml: My series must be a name of lowercase letters, digits and hyphens',
     'data/page-series.yml: My series: must have properties, not be null',
     'titel is not a property it can have. Did you mean title?',
