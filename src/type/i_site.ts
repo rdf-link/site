@@ -1,17 +1,17 @@
 import type { ICollection, ISeries } from './i_collection.ts'
 import type { ILink } from './i_link.ts'
 import type { Markup } from '../utils/markup.ts'
-import type { IFrontMatter, IPage, OneOrMore } from './i_page.ts'
+import type { ByLanguage, IContribution, IFrontMatter, InLanguage, IPage, OneOrMore, TextName } from './i_page.ts'
 import type { IType } from './i_type.ts'
 
 /* The site's own properties, as written in config.md: terms of the site
    ontology, https://ns.rdf.link/site/, with the same names */
 export interface IConfig {
-  author?: string | null
+  author?: OneOrMore<string> | null
   codeLicense?: string | null
   copyrightNotice?: string | null
-  defaults?: IDefaults[] | null
-  description?: string | null
+  defaults?: OneOrMore<IDefaults> | null
+  description?: ByLanguage | null | undefined
   /* The crawlers that robots.txt asks to stay away, by the names they go by */
   disallowedUserAgent?: OneOrMore<string> | null
   /* The icon of browser tabs */
@@ -19,10 +19,10 @@ export interface IConfig {
   /* The properties of the feed, over those in template/defaults/feed.xml.ts. Left
      empty, there is none */
   feed?: Omit<IFrontMatter, 'type'> | null
-  footerNavigation?: string[] | null
-  headerNavigation?: string[] | null
+  footerNavigation?: OneOrMore<string> | null
+  headerNavigation?: OneOrMore<string> | null
   image?: string | null
-  imageDescription?: string | null
+  imageDescription?: ByLanguage | null | undefined
   logo?: string | null
   /* The properties of the page shown for a missing address, over those that
      every site has, in template/defaults/not-found.ts. Its links are its related ones */
@@ -31,10 +31,10 @@ export interface IConfig {
   /* The properties of robots.txt, as for the feed */
   robots?: Omit<IFrontMatter, 'type'> | null
   /* What the search window can filter pages by, in order */
-  searchFilter?: SearchFilter[] | null
+  searchFilter?: OneOrMore<SearchFilter> | null
   stylesheet?: OneOrMore<string> | null
   themeColor?: string | null
-  title: string
+  title: ByLanguage
   /* The icon of the site on a device's home screen: 180 pixels square */
   touchIcon?: string | null
   url: string
@@ -59,6 +59,16 @@ export interface IAuthor {
   authorName: string
   authorPicture?: string | null
   authorBio?: Markup
+  /* References, as in ISite's reference */
+  authorLink?: OneOrMore<string> | null
+  /* What has them as an author, newest page first */
+  authorOf: IAuthored[]
+}
+
+/* A page, or a contribution to it */
+export interface IAuthored {
+  page: IPage
+  contribution?: IContribution
 }
 
 /* A series that a page is in, with the page's position in it, from 1 */
@@ -66,8 +76,9 @@ export interface ISeriesPart extends ISeries {
   position: number
 }
 
-/* The site that templates get */
-export interface ISite extends Omit<IConfig, 'feed' | 'notFoundPage' | 'robots'> {
+/* The site that templates get, with its texts in the language of the page that is
+   rendered, or else of the homepage */
+export interface ISite extends Omit<InLanguage<IConfig>, 'feed' | 'notFoundPage' | 'robots'> {
   /* Every page, with the three below */
   pages: IPage[]
   /* Those left out: with published: false, or in prod, with a dateIssued in the
@@ -85,13 +96,15 @@ export interface ISite extends Omit<IConfig, 'feed' | 'notFoundPage' | 'robots'>
   /* Those of data/link.yml alone, without what it changes in the others */
   ownLinks: ILink[]
 
+  /* Its texts in a language, or else in the closest there is */
+  textsIn(language: string | null | undefined): Pick<ISite, TextName>
   /* The page at an address, such as /articles */
   page(url: string): IPage | undefined
   /* A collection, or a series, by its name */
   collection(name: string): ICollection | ISeries | undefined
   /* A declared type, by its name, such as Documentation or one of the site's own */
   type(name: string): IType | undefined
-  findAuthor(id: string | null | undefined): IAuthor | undefined
+  findAuthor(id: string): IAuthor | undefined
   /* Every series a page is in, in the order of data/page-series.yml */
   seriesOf(page: IPage): ISeriesPart[]
   /* What a reference names: the address of a page on this site, or the

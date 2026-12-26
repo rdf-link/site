@@ -11,9 +11,10 @@ export function render(site: ISite): Map<string, string> {
   const files = new Map([[SITEMAP.url.slice(1), String(sitemap(site))]])
   for (const [name, icon] of Object.entries(ICONS)) files.set(iconUrl(name).slice(1), String(icon))
   for (const page of site.pages) {
-    if (page === site.feed) files.set(page.url.slice(1), String(feed(site, page)))
+    const shown = { ...site, ...site.textsIn(page.language) }
+    if (page === site.feed) files.set(page.url.slice(1), String(feed(shown, page)))
     else if (page === site.robots) files.set(page.url.slice(1), robots(site))
-    else files.set(htmlFile(page), String(htmlDocument(site, page)))
+    else files.set(htmlFile(page), String(htmlDocument(shown, page)))
   }
   return new Map([...files].map(([name, content]) => [name, `${content}\n`]))
 }

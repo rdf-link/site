@@ -97,3 +97,18 @@ test('has the collections of every site, its own, and its series', async (t) => 
   assert.equal(site.collection('examples')?.url, '/series#examples')
   assert.equal(site.collection('missing'), undefined)
 })
+
+test('finds what each author is the author of: pages, and contributions to them', async (t) => {
+  const site = await siteWith(t, {
+    'config.md': '---\ntitle: Test site\nurl: https://example.org\ndefaults: { author: ada, pageType: Page }\n---\n',
+    'data/author.yml': 'ada: { authorName: Ada }\nbob: { authorName: Bob }\neve: { authorName: Eve }\n',
+    'page/one.md': '---\ntitle: One\nauthor: [ada, eve]\ndateIssued: 2026-01-01\ncontribution: [{ author: bob, description: Review }, { author: bob, description: Translation }]\n---\n',
+    'page/two.md': '---\ntitle: Two\nauthor: bob\npublished: false\n---\n',
+    'page/help.md': '---\ntype: Documentation\ntitle: Help\nauthor: bob\n---\n',
+  })
+  const authorOf = (id: string) => site.findAuthor(id)?.authorOf.map(({ page, contribution }) => [page.url, contribution?.description])
+  /* Not the feed, nor the bookmarks and 404 pages, which take the default author */
+  assert.deepEqual(authorOf('ada'), [['/one', undefined], ['/', undefined]])
+  assert.deepEqual(authorOf('eve'), [['/one', undefined]])
+  assert.deepEqual(authorOf('bob'), [['/one', 'Review'], ['/one', 'Translation'], ['/help', undefined]])
+})

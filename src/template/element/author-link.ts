@@ -1,13 +1,9 @@
-/* The name of a page's author, linked to their place on the page that lists
-   authors, when there is one. Left out when the page has no author. */
+/* The name of an author, linked to their place on the page that lists authors,
+   when there is one. */
 import { html } from '../../utils/markup.ts'
-import type { IPage, ISite } from '../../type/mod.ts'
+import type { IAuthor, IHtmlValue } from '../../type/mod.ts'
 
-export default function authorLink(site: ISite, page: IPage) {
-  // Defaults
-  const author = site.findAuthor(page.author)
-  const name = author?.authorName ?? page.author
-
+export default function authorLink({ authorName, url }: IAuthor): IHtmlValue {
   // Template
-  return author?.url ? html`<a href="${author.url}" rel="author">${name}</a>` : name
+  return url ? html`<a href="${url}" rel="author">${authorName}</a>` : authorName
 }

@@ -1,12 +1,13 @@
 /* The types that every site has, each declared in a file here, in the same way as a
-   site declares its own in its type folder: those of its data, and the types of
-   page that Page is enough for, with what they declare. Those of data have only
-   the properties they declare, while a site's own also have a title, description
-   and url. Article, CollectionPage and Page are in the templates. */
+   site declares its own in its type folder: the site itself, in Site, what any
+   page has, in Page, the types of page that this is enough for, with what they
+   declare, and those of data. These have only the properties they declare, while a
+   site's own also have a title, description and url. They can also use the keys of
+   IDefaultPropertyEntry. Article and CollectionPage are in the templates. */
 import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { parse } from 'yaml'
-import type { ITypeEntry } from '../type/mod.ts'
+import type { IDefaultTypeEntry } from '../type/mod.ts'
 
 /* The name of the type that a file declares: MusicEvent for music-event */
 export const typeName = (file: string) =>
@@ -15,5 +16,5 @@ export const typeName = (file: string) =>
 const files = readdirSync(import.meta.dirname).filter((file) => file.endsWith('.yml')).sort()
 
 /* By name, such as PageSeries */
-export const DEFAULT_TYPES: Record<string, ITypeEntry> = Object.fromEntries(files.map((file) =>
+export const DEFAULT_TYPES: Record<string, IDefaultTypeEntry> = Object.fromEntries(files.map((file) =>
   [typeName(path.basename(file, '.yml')), parse(readFileSync(path.join(import.meta.dirname, file), 'utf8'))]))

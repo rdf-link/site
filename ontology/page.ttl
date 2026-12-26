@@ -34,7 +34,7 @@ prefix xsd:             <http://www.w3.org/2001/XMLSchema#>
     o:description "Defines the terms used to describe web pages, such as in their front matter: their titles, authors, dates, versions and how they are shown."@en, "Définit les termes utilisés pour décrire des pages web, par exemple dans leurs métadonnées d'en-tête : leurs titres, auteurs, dates, versions et leur affichage."@fr, "Define los términos utilizados para describir páginas web, por ejemplo en sus metadatos iniciales: sus títulos, autores, fechas, versiones y cómo se muestran."@es, "Define os termos usados para descrever páginas web, por exemplo em seus metadados iniciais: seus títulos, autores, datas, versões e como são exibidas."@pt ;
     o:created "2026-12-22"^^xsd:date ;
     o:issued "2026-12-22"^^xsd:date ;
-    o:modified "2026-12-25"^^xsd:date ;
+    o:modified "2026-12-26"^^xsd:date ;
     o:license <https://creativecommons.org/licenses/by/4.0/> ;
     o:copyrightNotice "© 2026 Matthieu Bosquet" ;
     o:language
@@ -151,10 +151,11 @@ prefix xsd:             <http://www.w3.org/2001/XMLSchema#>
 :author
     a owl:ObjectProperty ;
     rdfs:subPropertyOf dc:creator, schema:author ;
+    rdfs:domain rdfs:Resource ;
     rdfs:range :Author ;
     rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
     rdfs:label "author"@en, "auteur"@fr, "autor"@es, "autor"@pt ;
-    rdfs:comment "The author of a page or contribution."@en, "L'auteur d'une page ou d'une contribution."@fr, "El autor de una página o contribución."@es, "O autor de uma página ou contribuição."@pt ;
+    rdfs:comment "An author of a page or contribution."@en, "Un auteur d'une page ou d'une contribution."@fr, "Un autor de una página o contribución."@es, "Um autor de uma página ou contribuição."@pt ;
 .
 
 :authorBio
@@ -171,7 +172,7 @@ prefix xsd:             <http://www.w3.org/2001/XMLSchema#>
     a owl:ObjectProperty ;
     rdfs:subPropertyOf schema:sameAs ;
     rdfs:domain :Author ;
-    rdfs:range rdfs:Resource ;
+    rdfs:range :Link ;
     rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
     rdfs:label "author link"@en, "lien de l'auteur"@fr, "enlace del autor"@es, "link do autor"@pt ;
     rdfs:comment "A page or identifier elsewhere that identifies an author, such as an ORCID."@en, "Une page ou un identifiant externe qui identifie un auteur, comme un ORCID."@fr, "Una página o un identificador externo que identifica a un autor, como un ORCID."@es, "Uma página ou um identificador externo que identifica um autor, como um ORCID."@pt ;
@@ -185,6 +186,17 @@ prefix xsd:             <http://www.w3.org/2001/XMLSchema#>
     rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
     rdfs:label "author name"@en, "nom de l'auteur"@fr, "nombre del autor"@es, "nome do autor"@pt ;
     rdfs:comment "The name of an author."@en, "Le nom d'un auteur."@fr, "El nombre de un autor."@es, "O nome de um autor."@pt ;
+.
+
+:authorOf
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf foaf:made ;
+    owl:inverseOf :author ;
+    rdfs:domain :Author ;
+    rdfs:range rdfs:Resource ;
+    rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
+    rdfs:label "author of"@en, "auteur de"@fr, "autor de"@es, "autor de"@pt ;
+    rdfs:comment "Something that an author is the author of, such as a page or a contribution to one."@en, "Une chose dont un auteur est l'auteur, comme une page ou une contribution à une page."@fr, "Algo de lo que un autor es autor, como una página o una contribución a una página."@es, "Algo de que um autor é autor, como uma página ou uma contribuição para uma página."@pt ;
 .
 
 :authorPicture

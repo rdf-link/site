@@ -3,10 +3,11 @@
    the collections of pages it lists, and inFeed adds or removes a page whatever its type.
    It has the site's title, and its own description, or else the site's. */
 import { lastChanged, timestamp, withTime } from '../../utils/date.ts'
+import authorsNamed from '../../utils/authors.ts'
 import { html, optional } from '../../utils/markup.ts'
 import { list } from '../../utils/list.ts'
 import { absoluteUrl } from '../../utils/url.ts'
-import type { IPage, ISite } from '../../type/mod.ts'
+import type { IAuthor, IPage, ISite } from '../../type/mod.ts'
 import { pagesIn } from '../element/list.ts'
 
 /* The defaults of feed in config.md */
@@ -32,7 +33,7 @@ export default function feed(site: ISite, page: IPage) {
     .slice(0, 20)
   const url = absoluteUrl(site.url, '/')
   const updated = entries[0] ? withTime(entries[0].changed) : new Date().toISOString()
-  const authorName = site.findAuthor(site.author)?.authorName ?? site.title
+  const authorNames = authorsNamed(site, site.author).map(({ authorName }) => authorName)
 
   // Template
   return html`<?xml version="1.0" encoding="UTF-8"?>
@@ -43,9 +44,9 @@ export default function feed(site: ISite, page: IPage) {
   <link href="${url}" rel="alternate" type="text/html"/>
   <link href="${absoluteUrl(site.url, page.url)}" rel="self" type="application/atom+xml"/>
   <updated>${updated}</updated>
-  <author>
-    <name>${authorName}</name>
-  </author>
+  ${(authorNames.length > 0 ? authorNames : [site.title]).map((name) => html`<author>
+    <name>${name}</name>
+  </author>`)}
   ${entries.map(({ member, changed }) => entry(site, member, changed))}
 </feed>`
 }
@@ -62,21 +63,19 @@ function entry(site: ISite, page: IPage, changed: string) {
     <link href="${url}" rel="alternate" type="text/html"/>
     ${optional`<published>${published}</published>`}
     <updated>${withTime(changed)}</updated>
-    ${page.author && entryAuthor(site, page)}
+    ${authorsNamed(site, page.author).map((author) => entryAuthor(site, author))}
     ${list(page.tag).map((tag) => html`<category term="${tag}"/>`)}
     ${optional`<summary>${page.description}</summary>`}
   </entry>`
 }
 
-function entryAuthor(site: ISite, page: IPage) {
+function entryAuthor(site: ISite, author: IAuthor) {
   // Defaults
-  const author = site.findAuthor(page.author)
-  const name = author?.authorName ?? page.author
-  const url = absoluteUrl(site.url, author?.url)
+  const url = absoluteUrl(site.url, author.url)
 
   // Template
   return html`<author>
-      <name>${name}</name>
+      <name>${author.authorName}</name>
       ${optional`<uri>${url}</uri>`}
     </author>`
 }

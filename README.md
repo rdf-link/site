@@ -22,6 +22,19 @@ site build path/to/content path/to/public
 Pages with `published: false` are left out, as are those with a `dateIssued` in the future. To include the latter, add `--mode dev`.
 
 
+## Several languages
+
+The `title`, `description` and `imageDescription` of the site, and those of pages, can have one text for each language, by its tag:
+
+```yaml
+title:
+  en: Notes
+  fr: Carnet
+```
+
+Each page shows its own and the site's in its `language`, or else in the same language elsewhere, such as `en` for `en-GB`, or else in the first. Lists of pages have the texts of each in its own language.
+
+
 ## Default pages
 
 Every site has these pages, without a Markdown file for them:
@@ -30,7 +43,7 @@ Every site has these pages, without a Markdown file for them:
 | --- | --- | --- |
 | `/` | The site's description, and its first articles, series and documentation | A page with `url: /` |
 | `/articles` | Every article, newest first | A page for the collection `article` |
-| `/authors` | Every author, with their articles | A page for the collection `author` |
+| `/authors` | Every author, with their articles, other pages and contributions | A page for the collection `author` |
 | `/series` | Every series, with its pages | A page for the collection `page-series` |
 | `/bookmarks` | The pages that a reader has bookmarked | |
 | `/404` | The page for missing addresses | `notFoundPage` in `config.md` |
@@ -58,6 +71,23 @@ Every site has these:
 A series is a collection too, of pages picked by hand and in order. Series and collections can't have the same name.
 
 
+### Authors
+
+Each is an entry of `data/author.yml`, by name:
+
+```yaml
+ada:
+  authorName: Ada Lovelace
+  authorPicture: /img/ada.jpg
+  authorBio: Wrote the first *program*.
+  authorLink: ada-orcid
+```
+
+Only `authorName` is needed. `authorLink` is one or more links: names of entries in `data/link.yml`, or addresses of pages on the site.
+
+What an author is the author of, `authorOf`, is worked out from the pages, so it isn't written: those that name them in `author`, which can have several, and those with a `contribution` of theirs, such as `contribution: { author: ada, description: Review }`.
+
+
 ### Your own collections
 
 Add them to `data/collection.yml`, which is optional, each by its name:
@@ -83,7 +113,7 @@ launch:
   location: London
 ```
 
-Only `title` is needed, with the required properties of its type. Without a type of your own, `title`, `description` and `url` are all it can have.
+Only `title` is needed, with the properties of its type that have a `minCount`. Without a type of your own, `title`, `description` and `url` are all it can have.
 
 An entry for one of the default collections changes its title or description, and one left empty removes it.
 
@@ -98,25 +128,33 @@ property:
   startDate:
     path: https://schema.org/startDate
     datatype: Date
-    required: true
+    minCount: 1
+    maxCount: 1
   location:
     path: https://schema.org/location
     datatype: Text
+    maxCount: 1
 ```
 
 - `class`: the full address of the class.
 - `subClassOf`: `Page`, for a [type of page](#your-own-types-of-page), optional.
 - `property`: its properties, by name, in the order they show, optional. Every type of data has `title`, `description` and `url` already. Each has:
   - `path`: its full address.
-  - `datatype`: `Boolean`, `Date`, `File`, `Markdown`, `Number`, `Text` or `Url`. `File` is the address of a file, such as `/img/photo.jpg`.
+  - `datatype`: `Boolean`, `Date`, `File`, `Integer`, `Markdown`, `Number`, `Text` or `Url`. `File` is the address of a file, such as `/img/photo.jpg`.
   - `class`: instead of a `datatype`, `Page` if its values are pages of the site, by their addresses.
-  - `required`: `true` if every entry needs it, optional.
-  - `multiple`: `true` if it can have several values, as a list, optional.
+  - `minCount`: the fewest values it can have, optional. By default, none: with `1`, every entry needs it.
+  - `maxCount`: the most values it can have, optional. By default, any number, as a list, or alone if there is one. With `1`, it is never a list.
   - `label`: what it is called, such as `start date`, which shows with a capital letter, optional. By default, it is the property's name in words.
 
-`Author`, `Documentation`, `Link` and `PageSeries`, which every site has, are declared in the same way, in this package's `src/data`. Those of data have only the properties they declare.
+The types that every site has are declared in the same way, in this package's `src/data`: `Site`, for `config.md`, `Page`, for front matter, `PageContribution`, `Author`, `Documentation`, `Link` and `PageSeries`. They have only the properties they declare. They also use keys that your own types can't have:
 
-`path`, `datatype` and `class` are named after the terms of [SHACL](https://www.w3.org/TR/shacl/), as a type says what its entries must have.
+- `class`: `Author`, `Collection` or `Link` too. A `Link` is a page of the site, or an entry of `data/link.yml`.
+- `node`: the type of values written in place, such as `PageContribution`, or `property`, for their properties when no type has them.
+- `inversePath`: instead of a `path`, for a property that is worked out from what refers to the thing, so never written.
+- `uniqueLang`: `true` for one value at most in each language, with the `datatype` `LangString`, for text in a language.
+- `in`, `pattern`, `minInclusive` and `maxInclusive`: what values can be, with a `message` that says it in words.
+
+These keys, except `label`, are named after the terms of [SHACL](https://www.w3.org/TR/shacl/), as a type says what its entries must have.
 
 The build stops on entries that don't have the properties of their type. The page of the collection has its members in its structured data, with these addresses.
 
@@ -142,6 +180,7 @@ property:
     path: https://schema.org/recipeYield
     datatype: Text
     label: servings
+    maxCount: 1
 ```
 
 A page with `type: Recipe` can then have a `recipeYield` in its front matter, with all that any page can have, which a type can't declare again. `defaults` in `config.md` can have `pageType: Recipe`, and a collection `memberType: Recipe`.
@@ -191,7 +230,7 @@ In `src`:
   - `defaults`: pages that every site has, with their default properties: homepage, articles, authors, series, bookmarks, 404, feed, `robots.txt` and sitemap. `link.ts` has the links that every site has, `icon.ts` their icons, and `collection.ts` its collections.
   - `element`: smaller parts of layouts and pages. `list.ts` has the classes that collections can have as members, each with the template of one, and `entry.ts` shows those of a site's own types.
 - `content`: reads the website's `content` and checks it.
-- `data`: the types that every site has, each declared in a YAML file. `Article`, `CollectionPage` and `Page` are in `template` instead.
+- `data`: the types that every site has, each declared in a YAML file, with the site itself and what any page has. `Article` and `CollectionPage` are in `template` instead.
 - `utils`: shared functions for dates, lists, Markdown, markup and URLs.
 - `component`: web components, which run in the browser.
 - `style`: stylesheets, combined into one.

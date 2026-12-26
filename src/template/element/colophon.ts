@@ -7,6 +7,7 @@
    Its text is not searched, but each value is a Pagefind filter, named after its
    property: https://pagefind.app/docs/filtering/. Dates are by day, such as
    2026-12-21. The search window has those in searchFilter: see search.ts. */
+import authorsNamed from '../../utils/authors.ts'
 import { formatDate } from '../../utils/date.ts'
 import { html, join, optional } from '../../utils/markup.ts'
 import { list } from '../../utils/list.ts'
@@ -18,12 +19,13 @@ import time from './time.ts'
 
 export default function colophon(site: ISite, page: IPage) {
   // Defaults
+  const authors = authorsNamed(site, page.author)
   const series = site.seriesOf(page)
   const status = page.version && page.status
   const priorVersions = join(list(page.priorVersion).map(priorVersion), ', ')
   const tagList = tags(list(page.tag), site.collection('article')?.url, { filter: 'tag' })
   const items = join([
-    optional`<dt>Author</dt><dd data-pagefind-filter="author">${authorLink(site, page)}</dd>`,
+    authors.length > 0 && html`<dt>${authors.length > 1 ? 'Authors' : 'Author'}</dt>${authors.map((author) => html`<dd data-pagefind-filter="author">${authorLink(author)}</dd>`)}`,
     page.dateIssued && date('Published', 'dateIssued', page.dateIssued),
     page.dateModified && date('Updated', 'dateModified', page.dateModified),
     optional`<dt>Version</dt><dd data-pagefind-filter="version">${page.version}</dd>`,

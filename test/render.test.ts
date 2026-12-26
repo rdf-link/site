@@ -107,7 +107,7 @@ test("shows entries of the site's own types, with its template if it has one", a
   const files = {
     ...collectionPage('gig', '/gigs'),
     'data/collection.yml': 'gig: { title: Gigs, memberType: MusicEvent }\n',
-    'type/music-event.yml': `class: https://schema.org/MusicEvent\nproperty:\n${property('startDate', 'Date')}${property('location', 'Text', ', label: where')}${property('isAccessibleForFree', 'Boolean')}${property('sameAs', 'Url')}${property('performer', 'Text', ', multiple: true')}${property('image', 'File')}${property('subjectOf', 'Page', ', multiple: true')}  seats: { path: https://example.com/seats, datatype: Number }\n  note: { path: https://example.com/note, datatype: Markdown }\n`,
+    'type/music-event.yml': `class: https://schema.org/MusicEvent\nproperty:\n${property('startDate', 'Date')}${property('location', 'Text', ', label: where')}${property('isAccessibleForFree', 'Boolean')}${property('sameAs', 'Url')}${property('performer', 'Text')}${property('image', 'File')}${property('subjectOf', 'Page')}  seats: { path: https://example.com/seats, datatype: Number }\n  note: { path: https://example.com/note, datatype: Markdown }\n`,
     'page/later.md': '---\ntype: Article\ntitle: Later\npublished: false\n---\n',
     'data/gig.yml': 'launch: { title: Launch, startDate: 2027-03-04T18:00:00Z, location: A & B, isAccessibleForFree: false, sameAs: /one, performer: [Ada, Bo], image: /img/gig.jpg, subjectOf: [/two, /later], seats: 0, note: "*Loud*" }\nparty: { title: Party, location: }\n',
   }
@@ -402,4 +402,63 @@ test('has the icons of the default links', async (t) => {
   const icons = Object.values(site.links).flatMap(({ icon }) => icon ?? [])
   assert.equal(icons.length, 5)
   for (const icon of icons) assert.match(files.get(icon.slice(1).replace('#root', '')) ?? '', /^<svg xmlns="[^"]+" [^>]*id="root">.*<path d="M[^"]+"\/><\/svg>\n$/, icon)
+})
+
+test('lists what each author is the author of on the authors page', async (t) => {
+  const files = render(await siteWith(t, {
+    'data/author.yml': 'ada: { authorName: Ada }\nbob: { authorName: Bob }\n',
+    'page/one.md': '---\ntitle: One\nauthor: ada\ncontribution: { author: bob, description: Review }\n---\n',
+    'page/help.md': '---\ntype: Documentation\ntitle: Help\nauthor: bob\n---\n',
+  }))
+  const [, ada, bob] = files.get('authors.html')!.replace(/>\s+</g, '><').split('<section class="author"')
+  assert.match(ada!, /<h3>Articles<\/h3><ul><li><a href="\/one">One<\/a><\/li><\/ul><\/section>/)
+  assert.match(bob!, /<h3>Pages<\/h3><ul><li><a href="\/help">Help<\/a><\/li><\/ul><h3>Contributions<\/h3><ul><li><a href="\/one">One<\/a>: Review<\/li><\/ul>/)
+})
+
+test('shows every author of a page and of the site, in order', async (t) => {
+  const files = render(await siteWith(t, {
+    'config.md': '---\ntitle: Test site\nurl: https://example.org\nauthor: [ada, eve]\n---\n',
+    'data/author.yml': 'ada: { authorName: Ada }\nbob: { authorName: Bob }\neve: { authorName: Eve }\n',
+    'page/one.md': '---\ntitle: One\nauthor: [bob, ada]\ndateIssued: 2026-01-01\n---\n',
+    'page/two.md': '---\ntitle: Two\n---\n',
+  }))
+  const link = (id: string, name: string) => `<a href="/authors#${id}" rel="author">${name}</a>`
+  const one = files.get('one.html')!
+  assert.ok(one.includes(`<dt>Authors</dt><dd data-pagefind-filter="author">${link('bob', 'Bob')}</dd><dd data-pagefind-filter="author">${link('ada', 'Ada')}</dd>`))
+  assert.deepEqual([...one.matchAll(/article:author" content="[^#]*#(\w+)"/g)].map((match) => match[1]), ['bob', 'ada'])
+  assert.ok(files.get('articles.html')!.includes(`By ${link('bob', 'Bob')}, ${link('ada', 'Ada')}`))
+  assert.deepEqual([...files.get('feed.xml')!.matchAll(/<name>(\w+)<\/name>/g)].map((match) => match[1]), ['Ada', 'Eve', 'Bob', 'Ada'])
+
+  const nodes = (name: string) => JSON.parse(/<script type="application\/ld\+json">([^<]*)/.exec(files.get(name)!)![1]!)['@graph'] as Record<string, unknown>[]
+  const ids = (...names: string[]) => names.map((name) => ({ '@id': `https://example.org/authors#${name}` }))
+  const find = (name: string, type: string) => nodes(name).filter((node) => node['@type'] === type)
+  assert.deepEqual(find('one.html', 'TechArticle')[0]?.author, ids('bob', 'ada'))
+  assert.deepEqual(find('one.html', 'WebSite')[0]?.publisher, ids('ada', 'eve'))
+  assert.deepEqual(find('one.html', 'Person').map(({ name }) => name), ['Ada', 'Eve', 'Bob'])
+  assert.deepEqual(find('two.html', 'TechArticle')[0]?.author, ids('ada', 'eve'))
+})
+
+test('shows titles in the language of each page, or else the closest', async (t) => {
+  const files = render(await siteWith(t, {
+    'config.md': '---\ntitle: { en: Test, fr: Essai }\nurl: https://example.org\nauthor: ada\ndefaults: { language: en-GB }\n---\n',
+    'page/one.md': '---\ntitle: { fr: Un, en: One }\ndateIssued: 2026-01-01\n---\n',
+    'page/two.md': '---\ntitle: { en: Two, fr: Deux }\nlanguage: fr-CA\n---\n',
+    'page/help.md': '---\ntitle: { pt: Ajuda, es: Ayuda }\nlanguage: de\n---\n',
+  }))
+  const titleOf = (name: string) => /<title>([^<]*)</.exec(files.get(name)!)?.[1]
+  assert.deepEqual(['index.html', 'one.html', 'two.html', 'help.html', 'feed.xml'].map(titleOf), ['Test', 'One - Test', 'Deux - Essai', 'Ajuda - Test', 'Test'])
+  assert.ok(files.get('articles.html')!.includes('>Deux</a>'))
+})
+
+test('shows descriptions in the language of each page', async (t) => {
+  const files = render(await siteWith(t, {
+    'config.md': '---\ntitle: Test\ndescription: { en: Site, fr: Carnet }\nimage: /a.png\nimageDescription: { en: Picture, fr: Photo }\nurl: https://example.org\ndefaults: { language: en }\n---\n',
+    'page/one.md': '---\ntitle: One\ndescription: { fr: Un, en: First }\nimage: /b.png\nimageDescription: { fr: Dessin, en: Drawing }\n---\n',
+    'page/two.md': '---\ntitle: Two\nlanguage: fr\n---\n',
+  }))
+  const metadata = (name: string) => ['name="description"', 'property="og:image:alt"'].map((key) => new RegExp(`<meta ${key} content="([^"]*)"`).exec(files.get(name)!)?.[1])
+  assert.deepEqual(['index.html', 'one.html'].map(metadata), [['Site', 'Picture'], ['First', 'Drawing']])
+  assert.match(files.get('one.html')!, /"description": "Site"/)
+  assert.match(files.get('two.html')!, /"description": "Carnet"/)
+  assert.match(files.get('feed.xml')!, /<subtitle>Site<\/subtitle>/)
 })

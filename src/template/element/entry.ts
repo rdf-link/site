@@ -14,6 +14,7 @@ const VALUES: Record<Datatype | ValueClass, (value: EntryValue, site: ISite) => 
   Boolean: (value) => (value ? 'Yes' : 'No'),
   Date: (value) => time(String(value), formatDate),
   File: (value) => link(value),
+  Integer: (value) => value,
   Markdown: (value) => raw(renderMarkdown(String(value))),
   Number: (value) => value,
   /* Nothing for a page that is left out of the site */

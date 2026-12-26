@@ -5,17 +5,22 @@ property:
     path: https://ns.rdf.link/page/authorName
     label: author name
     datatype: Text
-    required: true
+    minCount: 1
+    maxCount: 1
   authorPicture:
     path: https://ns.rdf.link/page/authorPicture
     label: author picture
     datatype: File
+    maxCount: 1
   authorBio:
     path: https://ns.rdf.link/page/authorBio
     label: author bio
     datatype: Markdown
+    maxCount: 1
   authorLink:
     path: https://ns.rdf.link/page/authorLink
     label: author link
-    datatype: Url
-    multiple: true
+    class: Link
+  authorOf:
+    inversePath: https://ns.rdf.link/page/author
+    label: author of

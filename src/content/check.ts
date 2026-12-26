@@ -1,13 +1,12 @@
 /* Checks what is written in a site's files before anything is built from it:
    that every property is one of the ontologies, with the kind of value it
    takes, and that the pages and authors it names exist. A property left empty
-   is fine, unless it is required. */
-import { FILTERS } from '../constant/mod.ts'
+   is fine, unless it has a minCount. */
 import { DEFAULT_TYPES, typeName } from '../data/mod.ts'
 import { BOOKMARKS_PAGE, collectionPages, collectionPageUrl, collectionsOf, defaultCollection, FEED, HOME_PAGE, isDefaultLink, linksOf, MEMBER_TYPES, NOT_FOUND_PAGE, PAGE_TYPES, ROBOTS } from '../template/mod.ts'
 import { timestamp } from '../utils/date.ts'
 import { listReferences } from '../utils/markdown.ts'
-import type { Datatype, ICollectionEntry, IConfig, IDescribed, IFrontMatter, ILinkEntry, IPage, IPropertyEntry, ISiteFiles, ITypeEntry, ValueClass } from '../type/mod.ts'
+import type { Datatype, ICollectionEntry, IConfig, IDefaultPropertyEntry, IDescribed, ILinkEntry, IPage, IPropertyEntry, ISiteFiles, ITypeEntry, ValueClass } from '../type/mod.ts'
 
 /* A mistake in a site's files, rather than in this package */
 export class SiteError extends Error {}
@@ -48,15 +47,9 @@ const text: Check = (name, value) => (typeof value === 'string' ? []
 
 const boolean = rule('true or false', (value) => typeof value === 'boolean')
 
-const level = rule('a heading level, from 1 to 6', (value) => Number.isInteger(value) && Number(value) >= 1 && Number(value) <= 6)
-
-const count = rule('a whole number, from 1', (value) => Number.isInteger(value) && Number(value) >= 1)
+const integer = rule('a whole number', Number.isInteger)
 
 const date = rule('a date, such as 2026-12-21 or 2026-12-21T16:30:00Z', isDate)
-
-const language = matches('a language tag, such as en or pt-BR', /^[a-z]{2,3}(-[A-Za-z0-9]+)*$/)
-
-const path = matches('an address on this site, such as /articles', /^\/([^\s?#]*[^\s?#/])?$/)
 
 const linkUrl = matches('an address on this site, such as /feed.xml, a place in the page, such as #body, or a full address, such as https://example.org/', /^(\/(?!\/)[^\s#]*|#[^\s#]+|https?:\/\/\S+)$/)
 
@@ -65,8 +58,6 @@ const filePath = matches('the address of a file on this site, such as /feed.xml'
 const fullUrl = matches('a full address, such as https://example.org/', /^https?:\/\/\S+$/)
 
 const fileUrl = matches('an address on this site, such as /img/photo.jpg, or a full one, such as https://example.org/photo.jpg', /^(\/(?!\/)|https?:\/\/)\S+$/)
-
-const siteUrl = matches('a full address without a / at its end, such as https://example.org', /^https?:\/\/\S*[^\s/]$/)
 
 const entryName = /^[a-z0-9-]+$/
 
@@ -87,7 +78,9 @@ const reference = named('the address of a page on this site, or a link in data/l
 const isClassAddress = (value: unknown) => typeof value === 'string' && /^https?:\/\/\S+$/.test(value)
 
 const memberType: Check = (name, value, known) => {
-  const types = [...new Set([...MEMBER_TYPES, ...Object.keys(known.types)])].sort()
+  /* Of the types that every site has, not those that no collection is of, such as Site */
+  const declared = Object.keys(known.types).filter((key) => !Object.hasOwn(DEFAULT_TYPES, key) || isDeclaredPage(known.types[key]))
+  const types = [...new Set([...MEMBER_TYPES, ...declared])].sort()
   return rule(`one of ${types.join(', ')}, or the full address of a class, such as https://schema.org/Event`,
     (written) => (typeof written === 'string' && types.includes(written)) || isClassAddress(written))(name, value, known)
 }
@@ -101,10 +94,6 @@ const pageType: Check = (name, value, known) =>
 const collection = named('a collection, or a series, of this site', (value, { collections }) => collections.has(value))
 
 const pageCollection = named('a collection of pages, or a series, of this site', (value, { pageCollections }) => pageCollections.has(value))
-
-const listOf = (check: Check): Check => (name, value, known) => (Array.isArray(value)
-  ? value.flatMap((item) => check(name, item, known))
-  : [`${name} must be a list, not ${show(value)}`])
 
 const oneOrMore = (check: Check): Check => (name, value, known) =>
   (Array.isArray(value) ? value : [value]).flatMap((item) => check(name, item, known))
@@ -127,48 +116,94 @@ const properties = (checks: Record<string, Check>, ...required: string[]): Check
   ]
 }
 
-/* The properties of each kind of thing, terms of the page and site ontologies */
-export const PAGE = {
-  about: oneOrMore(fullUrl),
-  author,
-  citation: oneOrMore(reference),
-  collection,
-  contribution: oneOrMore(properties({ author, description: text }, 'author', 'description')),
-  dateCreated: date,
-  dateIssued: date,
-  dateModified: date,
-  description: text,
-  headingStyle: oneOf('Numbered'),
-  image: fileUrl,
-  imageDescription: text,
-  inFeed: boolean,
-  inSearch: boolean,
-  inSitemap: boolean,
-  isReplacedBy: reference,
-  language,
-  outlineMaxLevel: level,
-  outlineMinLevel: level,
-  pageSize: count,
-  parent: listOf(page),
-  priorVersion: oneOrMore(either((value) => typeof value === 'string', text, properties({ version: text, url: text }, 'url'))),
-  published: boolean,
-  related: oneOrMore(reference),
-  script: oneOrMore(text),
-  status: oneOf('Draft', 'Stable', 'Archived'),
-  tag: oneOrMore(text),
-  title: text,
-  translation: oneOrMore(properties({ language, url: text }, 'language', 'url')),
-  type: pageType,
-  url: path,
-  version: text,
-} satisfies Record<keyof IFrontMatter, Check>
+/* The checks of the values of each datatype, and of each class */
+const DATATYPES: Record<Datatype, Check> = {
+  Boolean: boolean,
+  Date: date,
+  File: fileUrl,
+  Integer: integer,
+  Markdown: text,
+  Number: rule('a number', Number.isFinite),
+  Text: text,
+  Url: linkUrl,
+}
+
+const CLASSES: Record<NonNullable<IDefaultPropertyEntry['class']>, Check> = { Author: author, Collection: collection, Link: reference, Page: page }
+
+const VALUES: Record<string, Check> = { ...DATATYPES, ...CLASSES, LangString: text } satisfies Record<NonNullable<IDefaultPropertyEntry['datatype' | 'class']>, Check>
+
+const derived: Check = (name) => [`${name} can't be written, as it is worked out from the site's pages`]
+
+/* A value alone, or several by the tags of their languages */
+const byLanguage = (check: Check): Check => (name, value, known) => {
+  if (!isObject(value)) return check(name, value, known)
+  const texts = Object.entries(value)
+  if (texts.length === 0) return [`${name} must have at least 1 value, not 0`]
+  return texts.flatMap(([tag, item]) => (/^[a-z]{2,3}(-[A-Za-z0-9]+)*$/.test(tag)
+    ? check(`${name}: ${tag}`, item, known)
+    : [`${name}: ${tag} must be a language tag, such as en or pt-BR`]))
+}
+
+const values = (count: number) => `${count} ${count === 1 ? 'value' : 'values'}`
+
+/* The check of a property, as declared. The declaration may have mistakes of its
+   own, which are found with it: any value is fine then */
+function valueOf(property: Partial<IDefaultPropertyEntry>): Check {
+  if (property.inversePath) return derived
+  const { minCount, maxCount } = property
+  if (property.uniqueLang) return byLanguage(singleOf(property))
+  if (maxCount === 1) return singleOf(property)
+  const check = oneOrMore(singleOf(property))
+  return (name, value, known) => {
+    const count = Array.isArray(value) ? value.length : 1
+    if (minCount && count < minCount) return [`${name} must have at least ${values(minCount)}, not ${count}`]
+    if (maxCount && count > maxCount) return [`${name} must have at most ${values(maxCount)}, not ${count}`]
+    return check(name, value, known)
+  }
+}
+
+function singleOf({ datatype, class: referred, node, property, ...constraints }: Partial<IDefaultPropertyEntry>): Check {
+  const kind = String(referred ?? datatype)
+  const value = constrained(constraints, Object.hasOwn(VALUES, kind) ? VALUES[kind]! : () => [])
+  if (node) return entryOf(DEFAULT_TYPES[node])
+  if (!property) return value
+  return datatype ? either((written) => typeof written === 'string', value, entryOf({ property })) : entryOf({ property })
+}
+
+function constrained({ in: allowed, pattern, minInclusive = -Infinity, maxInclusive = Infinity, message }: Partial<IDefaultPropertyEntry>, check: Check): Check {
+  if (allowed) return oneOf(...allowed)
+  if (!message) return check
+  return (name, value, known) => {
+    const isFine = check(name, value, known).length === 0
+      && (!pattern || new RegExp(pattern).test(String(value)))
+      && (typeof value !== 'number' || (value >= minInclusive && value <= maxInclusive))
+    return isFine ? [] : [`${name} must be ${message}, not ${show(value)}`]
+  }
+}
+
+/* The properties that a type declares, by name */
+const declaredIn = (declared: unknown) => Object.entries(entriesOf(entriesOf(declared).property))
+  .map(([name, property]): [string, Partial<IDefaultPropertyEntry>] => [name, entriesOf(property)])
+
+const checksOf = (declared: unknown): Record<string, Check> =>
+  Object.fromEntries(declaredIn(declared).map(([name, property]) => [name, valueOf(property)]))
+
+const requiredIn = (declared: unknown) => declaredIn(declared).filter(([, { minCount }]) => Number(minCount) >= 1).map(([name]) => name)
+
+/* An entry with the properties that its type declares, and those given */
+function entryOf(declared: unknown, more: Record<string, Check> = {}, ...required: string[]): Check {
+  return properties({ ...checksOf(declared), ...more }, ...required, ...requiredIn(declared))
+}
+
+/* The types of page depend on those that the site declares */
+export const PAGE: Record<string, Check> = { ...checksOf(DEFAULT_TYPES.Page), type: pageType }
 
 /* The page's own type says whether it needs a collection, and what other
    properties it has. Without one, it is an Article */
 const markdownPage: Check = (name, value, known) => {
   const { type: written } = entriesOf(value)
   const declared = Object.hasOwn(known.types, String(written)) ? known.types[String(written)] : undefined
-  return entryOf(isDeclaredPage(declared) ? declared : undefined, PAGE, 'title', ...(written === 'CollectionPage' ? ['collection'] : []))(name, value, known)
+  return entryOf(isDeclaredPage(declared) ? declared : undefined, PAGE, ...requiredIn(DEFAULT_TYPES.Page), ...(written === 'CollectionPage' ? ['collection'] : []))(name, value, known)
 }
 
 export const COLLECTION = {
@@ -183,32 +218,20 @@ export const ENTRY = {
   url: linkUrl,
 } satisfies Record<keyof IDescribed, Check>
 
-/* The checks of the values of each datatype, and of each class */
-const DATATYPES: Record<Datatype, Check> = {
-  Boolean: boolean,
-  Date: date,
-  File: fileUrl,
-  Markdown: text,
-  Number: rule('a number', Number.isFinite),
-  Text: text,
-  Url: linkUrl,
-}
-
-const CLASSES: Record<ValueClass, Check> = { Page: page }
-
 const PROPERTY = {
-  class: oneOf(...Object.keys(CLASSES)),
+  class: oneOf('Page' satisfies ValueClass),
   datatype: oneOf(...Object.keys(DATATYPES)),
   label: text,
-  multiple: boolean,
+  maxCount: rule('a whole number, from 1', (value) => Number.isInteger(value) && Number(value) >= 1),
+  minCount: rule('a whole number, from 0', (value) => Number.isInteger(value) && Number(value) >= 0),
   path: fullUrl,
-  required: boolean,
 } satisfies Record<keyof IPropertyEntry, Check>
 
-/* With either a datatype or a class */
+/* With either a datatype or a class, and counts that values can meet */
 const ownProperty: Check = (name, value, known) => {
   const found = properties(PROPERTY, 'path')(name, value, known)
   if (!isObject(value)) return found
+  if (found.length === 0 && value.maxCount && Number(value.minCount) > Number(value.maxCount)) found.push(`${name}: minCount, ${value.minCount}, is more than maxCount, ${value.maxCount}`)
   if (value.datatype && value.class) return [...found, `${name}: has both a datatype and a class, and can only have one`]
   return value.datatype || value.class ? found : [...found, `${name}: datatype is missing, or class`]
 }
@@ -234,47 +257,19 @@ const TYPE = {
 const ownType: Check = (name, value, known) =>
   properties({ ...TYPE, property: ownProperties(isDeclaredPage(value)) }, 'class')(name, value, known)
 
-/* An entry with the properties that its type declares, which may have mistakes of
-   their own, and those given */
-function entryOf(declared: unknown, more: Record<string, Check> = {}, ...required: string[]): Check {
-  const own = Object.entries(entriesOf(entriesOf(declared).property)).map(([name, property]) => ({ name, ...entriesOf(property) } as { name: string } & Partial<IPropertyEntry>))
-  const values: Record<string, Check> = { ...DATATYPES, ...CLASSES }
-  const checks = own.map(({ name, multiple, ...property }): [string, Check] => {
-    const kind = String(property.class ?? property.datatype)
-    const check = Object.hasOwn(values, kind) ? values[kind]! : () => []
-    return [name, multiple ? oneOrMore(check) : check]
-  })
-  return properties({ ...Object.fromEntries(checks), ...more }, ...required, ...own.filter((property) => property.required === true).map(({ name }) => name))
-}
+const without = (checks: Record<string, Check>, ...names: string[]) =>
+  Object.fromEntries(Object.entries(checks).filter(([name]) => !names.includes(name)))
 
-const { type, url, ...SITE_PAGE } = PAGE
+const SITE_PAGE = without(PAGE, 'type', 'url')
 
-const { title, ...DEFAULTS } = SITE_PAGE
-
-export const SITE = {
-  author,
-  codeLicense: reference,
-  copyrightNotice: text,
-  defaults: listOf(properties({ ...DEFAULTS, pageType: type })),
-  description: text,
-  disallowedUserAgent: oneOrMore(text),
-  favicon: text,
+/* Its pages lack what is fixed for them, and need nothing */
+export const SITE: Record<string, Check> = {
+  ...checksOf(DEFAULT_TYPES.Site),
+  defaults: oneOrMore(properties({ ...without(SITE_PAGE, 'title'), pageType })),
   feed: properties({ ...SITE_PAGE, collection: oneOrMore(pageCollection), url: filePath }),
-  footerNavigation: listOf(reference),
-  headerNavigation: listOf(reference),
-  image: fileUrl,
-  imageDescription: text,
-  logo: text,
-  notFoundPage: properties({ ...SITE_PAGE, type, url: oneOf(NOT_FOUND_PAGE.url) }),
-  repository: fullUrl,
+  notFoundPage: properties({ ...SITE_PAGE, type: pageType, url: oneOf(NOT_FOUND_PAGE.url) }),
   robots: properties({ ...SITE_PAGE, url: oneOf(ROBOTS.url) }),
-  searchFilter: listOf(oneOf(...Object.keys(FILTERS))),
-  stylesheet: oneOrMore(text),
-  themeColor: text,
-  title: text,
-  touchIcon: text,
-  url: siteUrl,
-} satisfies Record<keyof IConfig, Check>
+}
 
 /* Whether every site has a type with that name, declared or not */
 const isDefaultType = (name: string) => MEMBER_TYPES.includes(name) || Object.hasOwn(DEFAULT_TYPES, name)
@@ -339,7 +334,7 @@ export function checkSite(files: ISiteFiles): void {
     }
   }
 
-  add('config.md', properties(SITE, 'title', 'url')('', files.config, known))
+  add('config.md', properties(SITE, ...requiredIn(DEFAULT_TYPES.Site))('', files.config, known))
   addEntries('data/author.yml', files.author, entryOf(DEFAULT_TYPES.Author))
   addEntries('data/collection.yml', files.collection, collectionEntry)
   addEntries('data/link.yml', files.link, link)
@@ -393,7 +388,9 @@ function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-const entriesOf = (value: unknown): Record<string, unknown> => (isObject(value) ? value : {})
+function entriesOf(value: unknown): Record<string, unknown> {
+  return isObject(value) ? value : {}
+}
 
 /* The property that a misspelled one is most like, when it is close */
 function suggestion(key: string, names: string[]): string {

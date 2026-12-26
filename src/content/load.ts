@@ -12,15 +12,19 @@ import { DEFAULT_TYPES, typeName } from '../data/mod.ts'
 import { checkSite, SiteError } from './check.ts'
 import { byDateIssued, timestamp } from '../utils/date.ts'
 import { raw } from '../utils/markup.ts'
+import { withTextsIn } from '../utils/language.ts'
 import { list } from '../utils/list.ts'
 import { renderMarkdown } from '../utils/markdown.ts'
 import { BOOKMARKS_PAGE, collectionPages, collectionPageUrl, collectionsOf, FEED, HOME_PAGE, isDefaultLink, linksOf, listElement, NOT_FOUND_PAGE, ROBOTS } from '../template/mod.ts'
-import type { IAuthor, ICollection, ICollectionEntry, IConfig, IEntry, IFrontMatter, ILink, ILinkEntry, IPage, ISeries, ISite, IType, ITypeEntry, ITypeTemplate, Mode, OneOrMore } from '../type/mod.ts'
+import type { IAuthor, IAuthored, ICollection, ICollectionEntry, IConfig, IEntry, IFrontMatter, ILink, ILinkEntry, IPage, ISeries, ISite, IType, ITypeEntry, ITypeTemplate, Mode, OneOrMore, TextName } from '../type/mod.ts'
 
 /* The files of data, as written, each entry by its name */
 type Entries<Entry> = Record<string, Entry>
-type AuthorEntry = Omit<IAuthor, 'id' | 'url' | 'authorBio'> & { authorBio?: string | null }
+type AuthorEntry = Omit<IAuthor, 'id' | 'url' | 'authorBio' | 'authorOf'> & { authorBio?: string | null }
 type SeriesEntry = Pick<ISeries, 'title' | 'description'> & { page?: OneOrMore<string> | null }
+
+/* With its texts as written, rather than in its language */
+type WrittenPage = Omit<IPage, TextName> & Pick<IFrontMatter, TextName>
 
 /* The files of data that this package has a use for. Any other has the members of
    the collection with its name */
@@ -63,11 +67,12 @@ export async function loadSite(source: string, mode: Mode = 'prod'): Promise<ISi
   /* From here on, the data is as its types say */
   checkSite({ config, author: authorData, collection: collectionData, link: linkData, series: seriesData, types: typeData, own: ownData, templates, pages: files })
 
-  const withDefaults = (page: IPage): IPage => {
-    const defaults = (config.defaults ?? []).filter(({ pageType }) => !pageType || pageType === page.type)
+  const withDefaults = (page: WrittenPage): IPage => {
+    const defaults = list(config.defaults).filter(({ pageType }) => !pageType || pageType === page.type)
     const values: IFrontMatter = {}
     for (const { pageType, ...properties } of defaults) Object.assign(values, properties)
-    return { ...values, ...page }
+    const shown = { ...values, ...page }
+    return withTextsIn(shown, shown.language)
   }
 
   /* A page that every site has, with what the site changes in it */
@@ -113,10 +118,18 @@ export async function loadSite(source: string, mode: Mode = 'prod'): Promise<ISi
   for (const { url } of unpublished) byUrl.delete(url)
   const published = [...byUrl.values()]
 
+  /* Without those that serve another purpose, which can have a default author */
+  const authored = published.filter((page) => page !== feed && page !== robots && page !== notFoundPage && page.url !== BOOKMARKS_PAGE.url)
+    .sort(byDateIssued)
+  const authorOf = (id: string): IAuthored[] => authored.flatMap((page) => [
+    ...(list(page.author).includes(id) ? [{ page }] : []),
+    ...list(page.contribution).filter(({ author }) => author === id).map((contribution) => ({ page, contribution })),
+  ])
   const authors = Object.entries(authorData).map(([id, { authorBio, ...author }]): IAuthor => ({
     ...author,
     id,
     url: urlOf('author', id),
+    authorOf: authorOf(id),
     ...(authorBio && { authorBio: raw(renderMarkdown(authorBio)) }),
   }))
   const isUnpublished = (address: string) => unpublished.some(({ url }) => url === address)
@@ -124,7 +137,8 @@ export async function loadSite(source: string, mode: Mode = 'prod'): Promise<ISi
     .filter(([, { url }]) => !isUnpublished(url))
     .map(([name, link]): [string, ILink] => [name, { ...link, title: link.title ?? byUrl.get(link.url)?.title ?? link.url }]))
   const series = readSeries(seriesData, byUrl, (id) => urlOf(id) ?? urlOf('page-series', id))
-  const types = new Map<string, IType>(Object.entries(DEFAULT_TYPES))
+  /* Of the defaults, only those of page are shown with their declaration */
+  const types = new Map<string, IType>(Object.entries(DEFAULT_TYPES).filter(([, { subClassOf }]) => subClassOf) as [string, IType][])
   /* The site's own, which can't have the same names */
   for (const [name, type] of Object.entries(typeData)) {
     const template = Object.entries(templates).find(([file]) => path.parse(file).name === name)?.[1]
@@ -137,8 +151,13 @@ export async function loadSite(source: string, mode: Mode = 'prod'): Promise<ISi
     ...series.map((item): [string, ISeries] => [item.id, item]),
   ])
 
+  const { title, description, imageDescription } = config
+  const textsIn = (language: string | null | undefined) => withTextsIn({ title, description, imageDescription }, language)
+
   const site: ISite = {
     ...config,
+    ...textsIn(byUrl.get(HOME_PAGE.url)?.language),
+    textsIn,
     pages: published,
     unpublished,
     feed: published.find((page) => page === feed),

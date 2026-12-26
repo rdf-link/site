@@ -5,13 +5,14 @@ property:
     path: https://ns.rdf.link/page/title
     label: title
     datatype: Text
-    required: true
+    minCount: 1
+    maxCount: 1
   description:
     path: https://ns.rdf.link/page/description
     label: description
     datatype: Text
+    maxCount: 1
   page:
     path: https://ns.rdf.link/page/page
     label: page
     class: Page
-    multiple: true

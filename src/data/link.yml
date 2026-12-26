@@ -6,21 +6,24 @@ property:
     path: https://ns.rdf.link/page/title
     label: title
     datatype: Text
+    maxCount: 1
   url:
     path: https://ns.rdf.link/page/url
     label: URL
     datatype: Url
-    required: true
+    minCount: 1
+    maxCount: 1
   icon:
     path: https://ns.rdf.link/page/icon
     label: icon
     datatype: Text
+    maxCount: 1
   tag:
     path: https://ns.rdf.link/page/tag
     label: tag
     datatype: Text
-    multiple: true
   dateReferenced:
     path: https://ns.rdf.link/page/dateReferenced
     label: date referenced
     datatype: Date
+    maxCount: 1
