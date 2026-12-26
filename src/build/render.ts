@@ -15,7 +15,7 @@ export function render(site: ISite): Map<string, string> {
   for (const page of site.pages) {
     const shown = { ...site, ...site.textsIn(page.language) }
     if (page === site.feed) files.set(page.url.slice(1), String(feed(shown, page)))
-    else if (page === site.robots) files.set(page.url.slice(1), robots(site))
+    else if (page === site.robots) files.set(page.url.slice(1), robots(site, site.robots))
     else files.set(htmlFile(page), String(htmlDocument(shown, page)))
   }
   return new Map([...files].map(([name, content]) => [name, `${content}\n`]))

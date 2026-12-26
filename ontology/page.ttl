@@ -88,6 +88,14 @@ prefix xsd:             <http://www.w3.org/2001/XMLSchema#>
     rdfs:comment "A page that explains how something works or how to use it."@en, "Une page qui explique comment quelque chose fonctionne ou comment l'utiliser."@fr, "Una página que explica cómo funciona algo o cómo usarlo."@es, "Uma página que explica como algo funciona ou como usá-lo."@pt ;
 .
 
+:FeedPage
+    a owl:Class ;
+    rdfs:subClassOf :CollectionPage ;
+    rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
+    rdfs:label "Feed page"@en, "Page de flux"@fr, "Página de canal"@es, "Página de feed"@pt ;
+    rdfs:comment "A page that lists the latest pages of a site for feed readers."@en, "Une page qui liste les dernières pages d'un site pour les lecteurs de flux."@fr, "Una página que lista las últimas páginas de un sitio para los lectores de canales."@es, "Uma página que lista as últimas páginas de um site para os leitores de feeds."@pt ;
+.
+
 :HeadingStyle
     a owl:Class ;
     rdfs:subClassOf skos:Concept ;
@@ -136,6 +144,14 @@ prefix xsd:             <http://www.w3.org/2001/XMLSchema#>
     rdfs:comment "A stage that a page can reach."@en, "Une étape qu'une page peut atteindre."@fr, "Una etapa en que se puede encontrar una página."@es, "Uma etapa em que uma página pode se encontrar."@pt ;
 .
 
+:RobotsPage
+    a owl:Class ;
+    rdfs:subClassOf :Page ;
+    rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
+    rdfs:label "Robots page"@en, "Page pour robots"@fr, "Página para robots"@es, "Página para robôs"@pt ;
+    rdfs:comment "A page that tells crawlers whether they may visit a site, such as robots.txt."@en, "Une page qui indique aux robots d'exploration s'ils peuvent visiter un site, comme robots.txt."@fr, "Una página que indica a los rastreadores si pueden visitar un sitio, como robots.txt."@es, "Uma página que indica aos rastreadores se podem visitar um site, como robots.txt."@pt ;
+.
+
 
 ## Properties
 :about
@@ -146,6 +162,16 @@ prefix xsd:             <http://www.w3.org/2001/XMLSchema#>
     rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
     rdfs:label "about"@en, "à propos de"@fr, "acerca de"@es, "sobre"@pt ;
     rdfs:comment "A thing that a page is about, such as a Wikidata entry."@en, "Une chose dont traite une page, comme une entrée de Wikidata."@fr, "Algo de lo que trata una página, como una entrada de Wikidata."@es, "Algo de que trata uma página, como uma entrada do Wikidata."@pt ;
+.
+
+:allowedUserAgent
+    a owl:DatatypeProperty ;
+    rdfs:subPropertyOf owl:topDataProperty ;
+    rdfs:domain :RobotsPage ;
+    rdfs:range xsd:string ;
+    rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
+    rdfs:label "allowed user agent"@en, "agent utilisateur autorisé"@fr, "agente de usuario permitido"@es, "agente de usuário permitido"@pt ;
+    rdfs:comment "The name of a crawler that a site lets visit it, such as Googlebot, or * for any."@en, "Le nom d'un robot d'exploration qu'un site autorise à le visiter, comme Googlebot, ou * pour tous."@fr, "El nombre de un rastreador al que un sitio permite que lo visite, como Googlebot, o * para todos."@es, "O nome de um rastreador que um site permite que o visite, como Googlebot, ou * para todos."@pt ;
 .
 
 :author
@@ -296,6 +322,16 @@ prefix xsd:             <http://www.w3.org/2001/XMLSchema#>
     rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
     rdfs:label "description"@en, "description"@fr, "descripción"@es, "descrição"@pt ;
     rdfs:comment "A description of a page, contribution or series."@en, "Une description d'une page, d'une contribution ou d'une série."@fr, "Una descripción de una página, contribución o serie."@es, "Uma descrição de uma página, contribuição ou série."@pt ;
+.
+
+:disallowedUserAgent
+    a owl:DatatypeProperty ;
+    rdfs:subPropertyOf owl:topDataProperty ;
+    rdfs:domain :RobotsPage ;
+    rdfs:range xsd:string ;
+    rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
+    rdfs:label "disallowed user agent"@en, "agent utilisateur interdit"@fr, "agente de usuario no permitido"@es, "agente de usuário não permitido"@pt ;
+    rdfs:comment "The name of a crawler that a site asks not to visit it, such as GPTBot."@en, "Le nom d'un robot d'exploration auquel un site demande de ne pas le visiter, comme GPTBot."@fr, "El nombre de un rastreador al que un sitio pide que no lo visite, como GPTBot."@es, "O nome de um rastreador ao qual um site pede que não o visite, como GPTBot."@pt ;
 .
 
 :headingStyle

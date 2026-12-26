@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { parse } from 'yaml'
-import type { IConfig, IFrontMatter } from '../type/mod.ts'
+import type { IConfig, IFrontMatter, IUserAgents } from '../type/mod.ts'
 
 /* A page that is set in the configuration, which always has an address */
 type ConfigPage = IFrontMatter & { url: string }
@@ -11,7 +11,7 @@ type ConfigPage = IFrontMatter & { url: string }
 interface IConfigPages {
   feed: ConfigPage
   notFoundPage: ConfigPage & { type: string }
-  robots: ConfigPage
+  robots: ConfigPage & IUserAgents
 }
 
 export type IDefaultConfig = Omit<IConfig, 'url' | 'favicon' | keyof IConfigPages> & IConfigPages & { favicon: string }
@@ -21,7 +21,7 @@ export type IDefaultConfig = Omit<IConfig, 'url' | 'favicon' | keyof IConfigPage
 export type IFullConfig = Omit<IConfig, keyof IConfigPages> & {
   feed: ConfigPage | null
   notFoundPage: IConfigPages['notFoundPage']
-  robots: ConfigPage | null
+  robots: IConfigPages['robots'] | null
 }
 
 export const CONFIG: IDefaultConfig = parse(readFileSync(path.join(import.meta.dirname, 'config.yml'), 'utf8'))

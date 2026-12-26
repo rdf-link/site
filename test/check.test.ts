@@ -31,7 +31,7 @@ test('has a check for every term of the ontologies, and no other', async () => {
 })
 
 test('declares the types that every site has with the terms and labels of the ontologies', async () => {
-  assert.deepEqual(Object.keys(DEFAULT_TYPES), ['Author', 'Documentation', 'Link', 'PageContribution', 'PageSeries', 'Page', 'Site'])
+  assert.deepEqual(Object.keys(DEFAULT_TYPES), ['Author', 'Documentation', 'FeedPage', 'Link', 'PageContribution', 'PageSeries', 'Page', 'RobotsPage', 'Site'])
   const files: Record<string, string> = { page: await ontology('page'), site: await ontology('site') }
   const labelOf = (name: string, term: string) => new RegExp(`^:${term}$[^]*?rdfs:label "([^"]*)"@en`, 'm').exec(files[name]!)?.[1]
   const checkAll = (name: string, properties: Record<string, IDefaultPropertyEntry> | null | undefined) => {
@@ -85,6 +85,20 @@ test('has defaults that a site could write itself, for all it needs but its addr
   assert.deepEqual(await problems(t, '', { 'config.md': `---\n${written}url: https://example.org\n---\n` }), [])
   assert.deepEqual(await problems(t, '', { 'config.md': '---\nurl: https://example.org\n---\n' }), [])
   assert.deepEqual(await problems(t, '', { 'config.md': '---\ntitle:\n---\n' }), ['config.md: title is missing', 'config.md: url is missing'])
+})
+
+test('has types of page for the feed and robots.txt, which are only in config.md', async (t) => {
+  const robots = (properties: string) => problems(t, '', { 'config.md': `---\nurl: https://example.org\nrobots: { ${properties} }\n---\n` })
+  assert.deepEqual(await robots('allowedUserAgent: [Googlebot, Bingbot], disallowedUserAgent: "*"'), [])
+  assert.deepEqual(await robots('allowedUserAgent: [gptbot, Bingbot], disallowedUserAgent: GPTBot'), ['config.md: robots: gptbot is both an allowedUserAgent and a disallowedUserAgent'])
+  assert.deepEqual(await problems(t, 'disallowedUserAgent: GPTBot', {
+    'page/two.md': '---\ntype: RobotsPage\ntitle: Two\n---\n',
+    'type/feed-page.yml': 'class: https://example.com/Feed\nsubClassOf: Page\n',
+  }), [
+    'type/feed-page.yml: FeedPage is already the name of a type that every site has',
+    'disallowedUserAgent is not a property it can have',
+    'page/two.md: type must be one of Article, CollectionPage, Documentation, FeedPage, Page, not "RobotsPage"',
+  ])
 })
 
 test('takes descriptions in several languages, and icons and scripts that are files', async (t) => {
@@ -163,7 +177,7 @@ test('finds authors and pages that are not there', async (t) => {
 
 test('checks the other files, and lists the problems of all', async (t) => {
   assert.deepEqual(await problems(t, 'titel: One', {
-    'config.md': '---\ntitle: Test site\nurl: https://example.org/\nauthor: bob\ndisalowedUserAgent: GPTBot\ndefaults: [{ pageType: Artcle }]\nnotFoundPage: { url: /lost }\nfeed: { url: /feed, collection: author }\nrobots: { url: /crawlers.txt }\n---\n',
+    'config.md': '---\ntitle: Test site\nurl: https://example.org/\nauthor: bob\ndisallowedUserAgent: GPTBot\ndefaults: [{ pageType: Artcle }]\nnotFoundPage: { url: /lost }\nfeed: { url: /feed, collection: author }\nrobots: { url: /crawlers.txt, disalowedUserAgent: GPTBot }\n---\n',
     'data/author.yml': 'ada:\n  authorBio: A name is needed.\n',
     'data/collection.yml': 'article:\n  title: Articles\n  url: articles\n  memberType: Articles\n',
     'data/link.yml': 'feed:\n  url: feed.xml\nmap:\n  url: /sitemap.xml\nother:\n  title: Other\nnone:\ntop:\nseries:\n  icn: /series.svg\n',
@@ -171,12 +185,13 @@ test('checks the other files, and lists the problems of all', async (t) => {
   }), [
     'config.md: url must be a full address without a / at its end, such as https://example.org, not "https://example.org/"',
     'config.md: author names bob, which is not an author in data/author.yml',
-    'config.md: disalowedUserAgent is not a property it can have. Did you mean disallowedUserAgent?',
+    'config.md: disallowedUserAgent is not a property it can have',
     'config.md: defaults: pageType must be one of Article, CollectionPage, Documentation, Page, not "Artcle"',
     'config.md: notFoundPage: url must be /404, not "/lost"',
     'config.md: feed: url must be the address of a file on this site, such as /feed.xml, not "/feed"',
     'config.md: feed: collection names author, which is not a collection of pages, or a series, of this site',
     'config.md: robots: url must be /robots.txt, not "/crawlers.txt"',
+    'config.md: robots: disalowedUserAgent is not a property it can have. Did you mean disallowedUserAgent?',
     'data/author.yml: ada: authorName is missing',
     'data/collection.yml: article: memberType must be one of Article, Author, CollectionPage, Documentation, Link, Page, PageSeries, or the full address of a class, such as https://schema.org/Event, not "Articles"',
     'data/collection.yml: article: url is not a property it can have',

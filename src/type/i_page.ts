@@ -19,6 +19,14 @@ export interface IContribution {
   description: string
 }
 
+/* What robots.txt says: the crawlers that may visit the site, and those that it asks
+   to stay away, by the names they go by, or * for all the others */
+export interface IUserAgents {
+  /* * by default, unless that is disallowed */
+  allowedUserAgent?: OneOrMore<string> | null
+  disallowedUserAgent?: OneOrMore<string> | null
+}
+
 /* A page's properties, as written in its front matter: terms of the page
    ontology, https://ns.rdf.link/page/, with the same names. One left empty is
    null, which turns its default off. Dates are text, such as 2026-12-21 or

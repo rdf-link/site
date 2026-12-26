@@ -263,14 +263,28 @@ const without = (checks: Record<string, Check>, ...names: string[]) =>
 
 const SITE_PAGE = without(PAGE, 'type', 'url')
 
+/* A crawler can't be in both, whatever the case of its name */
+const userAgents: Check = (name, value) => {
+  const { allowedUserAgent, disallowedUserAgent } = entriesOf(value)
+  const namesIn = (written: unknown) => (Array.isArray(written) ? written : [written]).filter((item) => typeof item === 'string')
+  const disallowed = namesIn(disallowedUserAgent).map((item) => item.toLowerCase())
+  return namesIn(allowedUserAgent).filter((item) => disallowed.includes(item.toLowerCase()))
+    .map((item) => `${name}: ${item} is both an allowedUserAgent and a disallowedUserAgent`)
+}
+
+const both = (first: Check, second: Check): Check => (name, value, known) => [...first(name, value, known), ...second(name, value, known)]
+
 /* Its pages lack what is fixed for them, and need nothing */
 export const SITE: Record<string, Check> = {
   ...checksOf(DEFAULT_TYPES.Site),
   defaults: oneOrMore(properties({ ...without(SITE_PAGE, 'title'), pageType })),
-  feed: properties({ ...SITE_PAGE, collection: oneOrMore(pageCollection), url: filePath }),
+  feed: properties({ ...SITE_PAGE, ...checksOf(DEFAULT_TYPES.FeedPage), collection: oneOrMore(pageCollection), url: filePath }),
   notFoundPage: properties({ ...SITE_PAGE, type: pageType, url: oneOf(CONFIG.notFoundPage.url) }),
-  robots: properties({ ...SITE_PAGE, url: oneOf(CONFIG.robots.url) }),
+  robots: both(properties({ ...SITE_PAGE, ...checksOf(DEFAULT_TYPES.RobotsPage), url: oneOf(CONFIG.robots.url) }), userAgents),
 }
+
+/* The types of page that only config.md has, such as RobotsPage */
+const CONFIG_TYPES = Object.values(DEFAULT_TYPES.Site?.property ?? {}).map(({ node }) => node).filter((node) => node !== undefined && node !== 'Page')
 
 /* Whether every site has a type with that name, declared or not */
 const isDefaultType = (name: string) => MEMBER_TYPES.includes(name) || Object.hasOwn(DEFAULT_TYPES, name)
@@ -283,7 +297,7 @@ export function checkSite(files: ISiteFiles): void {
   const collections = collectionsOf(entriesOf(files.collection) as Record<string, Partial<ICollectionEntry> | null>)
   const series = Object.keys(entriesOf(files.series))
   const ownTypes = Object.fromEntries(Object.entries(files.types).map(([file, data]) => [typeName(file), data]))
-  const types: Record<string, unknown> = { ...ownTypes, ...DEFAULT_TYPES }
+  const types: Record<string, unknown> = { ...ownTypes, ...Object.fromEntries(Object.entries(DEFAULT_TYPES).filter(([name]) => !CONFIG_TYPES.includes(name))) }
   /* Whether its members are the site's own data */
   const isOwn = (value: unknown) => isClassAddress(value) || (Object.hasOwn(ownTypes, String(value)) && !isDeclaredPage(types[String(value)]) && !isDefaultType(String(value)))
   const isPages = (value: unknown) => PAGE_TYPES.includes(String(value)) || (Object.hasOwn(types, String(value)) && isDeclaredPage(types[String(value)]))

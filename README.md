@@ -44,6 +44,23 @@ stylesheet:
   - /css/own.css
 ```
 
+The feed and `robots.txt` are pages of types of their own, `FeedPage` and `RobotsPage`, with what any page can have. The `collection` of the feed can have several, and `robots` says which crawlers may visit the site, by the names they go by:
+
+```yaml
+robots:
+  disallowedUserAgent:
+    - GPTBot
+    - CCBot
+```
+
+Every crawler may, `"*"`, unless `allowedUserAgent` says which. Those with no rule are still allowed, so to allow only some, disallow the others:
+
+```yaml
+robots:
+  allowedUserAgent: Googlebot
+  disallowedUserAgent: "*"
+```
+
 
 ## Several languages
 
@@ -169,7 +186,7 @@ property:
   - `maxCount`: the most values it can have, optional. By default, any number, as a list, or alone if there is one. With `1`, it is never a list.
   - `label`: what it is called, such as `start date`, which shows with a capital letter, optional. By default, it is the property's name in words.
 
-The types that every site has are declared in the same way, in this package's `src/data`: `Site`, for `config.md`, `Page`, for front matter, `PageContribution`, `Author`, `Documentation`, `Link` and `PageSeries`. They have only the properties they declare. They also use keys that your own types can't have:
+The types that every site has are declared in the same way, in this package's `src/data`: `Site`, for `config.md`, `Page`, for front matter, `PageContribution`, `FeedPage`, `RobotsPage`, `Author`, `Documentation`, `Link` and `PageSeries`. They have only the properties they declare. They also use keys that your own types can't have:
 
 - `class`: `Author`, `Collection` or `Link` too. A `Link` is a page of the site, or an entry of `data/link.yml`.
 - `node`: the type of values written in place, such as `PageContribution`, or `property`, for their properties when no type has them.

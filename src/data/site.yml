@@ -89,14 +89,10 @@ property:
     label: search filter
     datatype: Text
     in: [author, dateIssued, dateModified, priorVersion, series, status, tag, type, version]
-  disallowedUserAgent:
-    path: https://ns.rdf.link/site/disallowedUserAgent
-    label: disallowed user agent
-    datatype: Text
   feed:
     path: https://ns.rdf.link/site/feed
     label: feed
-    node: Page
+    node: FeedPage
     maxCount: 1
   notFoundPage:
     path: https://ns.rdf.link/site/notFoundPage
@@ -106,7 +102,7 @@ property:
   robots:
     path: https://ns.rdf.link/site/robots
     label: robots
-    node: Page
+    node: RobotsPage
     maxCount: 1
   defaults:
     path: https://ns.rdf.link/site/defaults

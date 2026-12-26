@@ -159,7 +159,7 @@ const notFound = (files: Map<string, string>) => /<article>([\s\S]*)<\/article>/
 test('has a page for missing addresses by default', async (t) => {
   const files = render(await siteWith(t, { 'page/index.md': '---\ntype: Page\ntitle: Test site\nurl: /\n---\n' }))
   assert.match(notFound(files), /<h1>Page not found<\/h1>[\s\S]*<p>There is no page at this address\./)
-  assert.deepEqual([...notFound(files).matchAll(/<a href="(.*?)">(.*?)<\/a>/g)].map(([, url, title]) => [url, title]), [['/', 'Home']])
+  assert.deepEqual([...notFound(files).matchAll(/<a href="(.*?)">(.*?)<\/a>/g)].map(([, url, title]) => [url, title]), [['/', 'Home'], ['/articles', 'Articles']])
   assert.ok(!notFound(files).includes('page-links'))
   assert.ok(!files.get('404.html')!.includes('data-pagefind-body'))
   assert.ok(!files.get('sitemap.xml')!.includes('/404'))
@@ -214,10 +214,14 @@ test('has the feed that the site describes, or neither it nor robots.txt when le
 test('opens the site to every crawler but those disallowed', async (t) => {
   const sitemap = 'Sitemap: https://example.org/sitemap.xml\n'
   assert.equal(render(await siteWith(t)).get('robots.txt'), `User-agent: *\nAllow: /\n\n${sitemap}`)
-  const config = (names: string) => `---\ntitle: Test site\nurl: https://example.org\ndisallowedUserAgent: ${names}\n---\n`
+  const config = (names: string) => `---\ntitle: Test site\nurl: https://example.org\nrobots: { disallowedUserAgent: ${names} }\n---\n`
   assert.equal(render(await siteWith(t, { 'config.md': config('[GPTBot, CCBot]') })).get('robots.txt'),
     `User-agent: *\nAllow: /\n\nUser-agent: GPTBot\nUser-agent: CCBot\nDisallow: /\n\n${sitemap}`)
   assert.match(render(await siteWith(t, { 'config.md': config('GPTBot') })).get('robots.txt')!, /\nUser-agent: GPTBot\nDisallow: \/\n/)
+  /* Only those named, when * is disallowed */
+  assert.equal(render(await siteWith(t, { 'config.md': config('"*", allowedUserAgent: [Googlebot, Bingbot]') })).get('robots.txt'),
+    `User-agent: Googlebot\nUser-agent: Bingbot\nAllow: /\n\nUser-agent: *\nDisallow: /\n\n${sitemap}`)
+  assert.equal(render(await siteWith(t, { 'config.md': config('"*"') })).get('robots.txt'), `User-agent: *\nDisallow: /\n\n${sitemap}`)
 })
 
 /* An article with an author, a tag and a series, on a site with the files given */
@@ -487,4 +491,12 @@ test('has a default favicon in the color of the site, unless it has its own', as
   assert.match((await icon('themeColor: "#0f4b69"'))!, /^<svg [^>]*id="root"><!--.*--><circle [^>]*fill="#0f4b69"\/><path fill="white" [^>]*\/><\/svg>\n$/)
   for (const properties of ['', 'themeColor:']) assert.match((await icon(properties))!, /fill="rgb\(28, 63, 73\)"/)
   for (const properties of ['favicon: /a.ico', 'favicon:']) assert.equal(await icon(properties), undefined)
+})
+
+test('links to the homepage and the articles from the 404 page, wherever they are', async (t) => {
+  const links = async (files: Record<string, string>) => [...(/<article[^]*<\/article>/.exec(render(await siteWith(t, files)).get('404.html')!)?.[0] ?? '').matchAll(/<a href="([^"]*)">([^<]*)</g)].map(([, url, title]) => [url, title])
+  assert.deepEqual(await links({}), [['/', 'Home'], ['/articles', 'Articles']])
+  assert.deepEqual(await links(collectionPage('article', '/writing')), [['/', 'Home'], ['/writing', 'Shown']])
+  assert.deepEqual(await links({ 'data/collection.yml': 'article:\n' }), [['/', 'Home']])
+  assert.deepEqual(await links({ 'config.md': '---\nurl: https://example.org\nnotFoundPage: { related: /two }\n---\n' }), [['/two', 'Two']])
 })

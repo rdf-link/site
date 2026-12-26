@@ -17,7 +17,7 @@ import { withTextsIn } from '../utils/language.ts'
 import { list } from '../utils/list.ts'
 import { renderMarkdown } from '../utils/markdown.ts'
 import { BOOKMARKS_PAGE, collectionPages, collectionPageUrl, collectionsOf, HOME_PAGE, isDefaultLink, linksOf, listElement } from '../template/mod.ts'
-import type { IAuthor, IAuthored, ICollection, ICollectionEntry, IConfig, IEntry, IFrontMatter, ILink, ILinkEntry, IPage, ISeries, ISite, IType, ITypeEntry, ITypeTemplate, Mode, OneOrMore, TextName } from '../type/mod.ts'
+import type { IAuthor, IAuthored, ICollection, ICollectionEntry, IConfig, IEntry, IFrontMatter, ILink, ILinkEntry, IPage, ISeries, ISite, IType, ITypeEntry, ITypeTemplate, IUserAgents, Mode, OneOrMore, TextName } from '../type/mod.ts'
 
 /* The files of data, as written, each entry by its name */
 type Entries<Entry> = Record<string, Entry>
@@ -88,8 +88,8 @@ export async function loadSite(source: string, mode: Mode = 'prod'): Promise<ISi
   /* Unless the site has its own, even one left out */
   if (!pages.some(({ url }) => url === HOME_PAGE.url)) pages.push(withDefaults({ ...HOME_PAGE, title: config.title }))
 
-  const feed = config.feed ? withDefaults({ ...config.feed, type: 'CollectionPage' }) : undefined
-  const robots = config.robots ? withDefaults({ ...config.robots, type: 'Page' }) : undefined
+  const feed = config.feed ? withDefaults({ ...config.feed, type: 'FeedPage' }) : undefined
+  const robots = config.robots ? withDefaults({ ...config.robots, type: 'RobotsPage' }) as IPage & IUserAgents : undefined
   pages.push(...[feed, robots].filter((page) => page !== undefined))
 
   /* The address of the page that shows a collection or a series, or of the place
@@ -161,7 +161,7 @@ export async function loadSite(source: string, mode: Mode = 'prod'): Promise<ISi
     unpublished,
     feed: published.find((page) => page === feed),
     notFoundPage,
-    robots: published.find((page) => page === robots),
+    robots: robots && published.includes(robots) ? robots : undefined,
     articles: published.filter(({ type }) => type === 'Article')
       .sort(byDateIssued),
     authors,

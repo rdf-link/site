@@ -114,16 +114,6 @@ prefix xsd:             <http://www.w3.org/2001/XMLSchema#>
     rdfs:comment "A description of a site."@en, "Une description d'un site."@fr, "Una descripción de un sitio."@es, "Uma descrição de um site."@pt ;
 .
 
-:disallowedUserAgent
-    a owl:DatatypeProperty ;
-    rdfs:subPropertyOf owl:topDataProperty ;
-    rdfs:domain :Site ;
-    rdfs:range xsd:string ;
-    rdfs:isDefinedBy <https://ns.rdf.link/site/> ;
-    rdfs:label "disallowed user agent"@en, "agent utilisateur interdit"@fr, "agente de usuario no permitido"@es, "agente de usuário não permitido"@pt ;
-    rdfs:comment "The name of a crawler that a site asks not to visit it, such as GPTBot."@en, "Le nom d'un robot d'exploration auquel un site demande de ne pas le visiter, comme GPTBot."@fr, "El nombre de un rastreador al que un sitio pide que no lo visite, como GPTBot."@es, "O nome de um rastreador ao qual um site pede que não o visite, como GPTBot."@pt ;
-.
-
 :favicon
     a owl:ObjectProperty ;
     rdfs:subPropertyOf schema:image ;
@@ -138,7 +128,7 @@ prefix xsd:             <http://www.w3.org/2001/XMLSchema#>
     a owl:ObjectProperty ;
     rdfs:subPropertyOf :page ;
     rdfs:domain :Site ;
-    rdfs:range page:Collection ;
+    rdfs:range page:FeedPage ;
     rdfs:isDefinedBy <https://ns.rdf.link/site/> ;
     rdfs:label "feed"@en, "flux"@fr, "canal"@es, "feed"@pt ;
     rdfs:comment "The feed of a site, which lists its latest pages for feed readers."@en, "Le flux d'un site, qui liste ses dernières pages pour les lecteurs de flux."@fr, "El canal de un sitio, que enumera sus últimas páginas para los lectores de canales."@es, "O feed de um site, que lista as suas últimas páginas para os leitores de feeds."@pt ;
@@ -248,7 +238,7 @@ prefix xsd:             <http://www.w3.org/2001/XMLSchema#>
     a owl:ObjectProperty ;
     rdfs:subPropertyOf :page ;
     rdfs:domain :Site ;
-    rdfs:range page:Page ;
+    rdfs:range page:RobotsPage ;
     rdfs:isDefinedBy <https://ns.rdf.link/site/> ;
     rdfs:label "robots"@en, "robots"@fr, "robots"@es, "robots"@pt ;
     rdfs:comment "The file that tells crawlers which parts of a site they may visit."@en, "Le fichier qui indique aux robots d'indexation quelles parties d'un site ils peuvent visiter."@fr, "El archivo que indica a los rastreadores qué partes de un sitio pueden visitar."@es, "O ficheiro que indica aos rastreadores que partes de um site podem visitar."@pt ;

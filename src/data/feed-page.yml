@@ -1,0 +1,9 @@
+# The Atom feed, in feed in config.md: the latest pages of its collections. Unlike
+# any other page, it can have several
+class: https://ns.rdf.link/page/FeedPage
+subClassOf: Page
+property:
+  collection:
+    path: https://ns.rdf.link/page/collection
+    label: collection
+    class: Collection

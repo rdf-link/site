@@ -1,7 +1,7 @@
 import type { ICollection, ISeries } from './i_collection.ts'
 import type { ILink } from './i_link.ts'
 import type { Markup } from '../utils/markup.ts'
-import type { ByLanguage, IContribution, IFrontMatter, InLanguage, IPage, OneOrMore, TextName } from './i_page.ts'
+import type { ByLanguage, IContribution, IFrontMatter, InLanguage, IPage, IUserAgents, OneOrMore, TextName } from './i_page.ts'
 import type { IType } from './i_type.ts'
 
 /* The site's own properties, as written in config.md: terms of the site
@@ -12,8 +12,6 @@ export interface IConfig {
   copyrightNotice?: string | null
   defaults?: OneOrMore<IDefaults> | null
   description?: ByLanguage | null | undefined
-  /* The crawlers that robots.txt asks to stay away, by the names they go by */
-  disallowedUserAgent?: OneOrMore<string> | null
   /* The icon of browser tabs */
   favicon?: string | null
   /* The properties of the feed, over those in config/config.yml. Left
@@ -29,7 +27,7 @@ export interface IConfig {
   notFoundPage?: IFrontMatter | null
   repository?: string | null
   /* The properties of robots.txt, as for the feed */
-  robots?: Omit<IFrontMatter, 'type'> | null
+  robots?: (Omit<IFrontMatter, 'type'> & IUserAgents) | null
   /* What the search window can filter pages by, in order */
   searchFilter?: OneOrMore<SearchFilter> | null
   stylesheet?: OneOrMore<string> | null
@@ -86,7 +84,7 @@ export interface ISite extends Omit<InLanguage<IConfig>, 'feed' | 'notFoundPage'
   unpublished: IPage[]
   feed: IPage | undefined
   notFoundPage: IPage
-  robots: IPage | undefined
+  robots: (IPage & IUserAgents) | undefined
   /* The pages of type Article, newest first, then those without a date */
   articles: IPage[]
   authors: IAuthor[]
