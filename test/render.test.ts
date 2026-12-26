@@ -142,6 +142,11 @@ test("shows pages of the site's own types, with its template if it has one", asy
 
   const own = render(await siteWith(t, { ...files, 'template/recipe.js': 'export default ({ content, recipeYield }, { html }) => html`<p>For ${recipeYield}</p>${content}`\n' }))
   assert.match(own.get('cake.html')!, /<p>For 8<\/p><p>Mix it\.<\/p>/)
+
+  const listing = (name: string) => ({ ...files, 'template/recipe.js': `export default ({ content }, { html, list }) => html\`\${content}\${list('${name}', 1)}\`\n` })
+  assert.match(render(await siteWith(t, listing('recipe'))).get('cake.html')!, /<p>Mix it\.<\/p>\s*<div class="list" data-pagefind-ignore>\s*<ul><li><span aria-current="page">Cake<\/span>/)
+  const missing = await siteWith(t, listing('recipes'))
+  assert.throws(() => render(missing), /A template lists recipes, which is not a collection/)
   assert.match(render(await siteWith(t, { ...files, 'page/cake.md': '---\ntitle: Cake\n---\n' })).get('recipes.html')!, /No pages yet/)
 })
 

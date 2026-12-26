@@ -205,7 +205,7 @@ export default ({ title, startDate, location }, { html, join, time, formatDay })
   html`<strong>${title}</strong> ${join([time(startDate, formatDay), location], ', ')}`
 ```
 
-`html` escapes the values in it. The others are `optional`, `raw`, `formatDate`, `renderMarkdown`, `site` and `page`. A template is code, which runs when the site is built.
+`html` escapes the values in it. The others are `list`, `optional`, `raw`, `formatDate`, `renderMarkdown`, `site` and `page`. A template is code, which runs when the site is built.
 
 
 ### Your own types of page
@@ -225,7 +225,13 @@ property:
 
 A page with `type: Recipe` can then have a `recipeYield` in its front matter, with all that any page can have, which a type can't declare again. `defaults` in `config.md` can have `pageType: Recipe`, and a collection `memberType: Recipe`.
 
-The page shows its Markdown, then these properties. A template, such as `template/recipe.ts`, replaces both: it gets the page, with its rendered Markdown as `content`.
+The page shows its Markdown, then these properties. A template, such as `template/recipe.ts`, replaces both: it gets the page, with its rendered Markdown as `content`. With `list`, it can show collections, or series, each with a limit, which is optional:
+
+```ts
+export default ({ content }, { html, list }) => html`${content}
+  <h2 id="events">Events</h2>
+  ${list('event', 3)}`
+```
 
 
 ### Collection pages

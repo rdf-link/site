@@ -6,7 +6,8 @@ import { formatDate, formatDay } from '../../utils/date.ts'
 import { renderMarkdown } from '../../utils/markdown.ts'
 import { list } from '../../utils/list.ts'
 import { html, join, optional, raw } from '../../utils/markup.ts'
-import type { Datatype, EntryValue, IEntry, IHtmlValue, IPage, ISite, IType, OneOrMore, ValueClass } from '../../type/mod.ts'
+import type { Datatype, EntryValue, IEntry, IHtmlValue, IPage, ISite, ITemplateTools, IType, OneOrMore, ValueClass } from '../../type/mod.ts'
+import collectionList from './list.ts'
 import time from './time.ts'
 
 /* By datatype, or class */
@@ -45,8 +46,23 @@ export function typedPage(site: ISite, page: IPage, type: IType) {
   return html`${page.content}${properties(site, page, type)}`
 }
 
-const tools = (site: ISite, page: IPage) =>
-  ({ site, page, formatDate, formatDay, html, join, optional, raw, renderMarkdown: (text: string) => renderMarkdown(text), time })
+const tools = (site: ISite, page: IPage): ITemplateTools => ({
+  site,
+  page,
+  formatDate,
+  formatDay,
+  html,
+  join,
+  /* Checked here, as a template's lists are only known once it runs */
+  list: (name, limit) => {
+    if (!site.collection(name)) throw new Error(`A template lists ${name}, which is not a collection, or a series, of this site`)
+    return collectionList(site, page, { name, limit })
+  },
+  optional,
+  raw,
+  renderMarkdown: (text) => renderMarkdown(text),
+  time,
+})
 
 /* Those that the type declares, and the entry or page has. Checked to have values
    of their datatype or class */

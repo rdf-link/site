@@ -88,6 +88,8 @@ export interface ITemplateTools {
   formatDay: typeof formatDay
   html: typeof html
   join: typeof join
+  /* The members of a collection, or series, as {{ list article limit=5 }} shows them in Markdown */
+  list: (name: string, limit?: number) => IHtmlValue
   optional: typeof optional
   raw: typeof raw
   renderMarkdown: (text: string) => string
