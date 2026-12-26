@@ -16,7 +16,7 @@ export interface IConfig {
   disallowedUserAgent?: OneOrMore<string> | null
   /* The icon of browser tabs */
   favicon?: string | null
-  /* The properties of the feed, over those in template/defaults/feed.xml.ts. Left
+  /* The properties of the feed, over those in config/config.yml. Left
      empty, there is none */
   feed?: Omit<IFrontMatter, 'type'> | null
   footerNavigation?: OneOrMore<string> | null
@@ -24,8 +24,8 @@ export interface IConfig {
   image?: string | null
   imageDescription?: ByLanguage | null | undefined
   logo?: string | null
-  /* The properties of the page shown for a missing address, over those that
-     every site has, in template/defaults/not-found.ts. Its links are its related ones */
+  /* The properties of the page shown for a missing address, over those in
+     config/config.yml. Its links are its related ones */
   notFoundPage?: IFrontMatter | null
   repository?: string | null
   /* The properties of robots.txt, as for the feed */

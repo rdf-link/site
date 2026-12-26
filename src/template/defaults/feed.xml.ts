@@ -1,5 +1,5 @@
 /* The Atom feed: the latest 20 pages with a published date or an updated date,
-   newest first by when they last changed. Its collection, in config.md, is
+   newest first by when they last changed. Its collection, in feed in config.md, is
    the collections of pages it lists, and inFeed adds or removes a page whatever its type.
    It has the site's title, and its own description, or else the site's. */
 import { lastChanged, timestamp, withTime } from '../../utils/date.ts'
@@ -9,17 +9,6 @@ import { list } from '../../utils/list.ts'
 import { absoluteUrl } from '../../utils/url.ts'
 import type { IAuthor, IPage, ISite } from '../../type/mod.ts'
 import { pagesIn } from '../element/list.ts'
-
-/* The defaults of feed in config.md */
-export const FEED = {
-  type: 'CollectionPage',
-  url: '/feed.xml',
-  title: 'Feed',
-  collection: 'article',
-  inFeed: false,
-  inSearch: false,
-  inSitemap: false,
-} satisfies IPage
 
 export default function feed(site: ISite, page: IPage) {
   // Defaults

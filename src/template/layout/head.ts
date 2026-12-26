@@ -1,7 +1,7 @@
 /* The head: the page's title, description and address, for
    browsers, search engines and link previews, its stylesheets and its
    structured data. */
-import { html, optional } from '../../utils/markup.ts'
+import { attributes, html, optional } from '../../utils/markup.ts'
 import { list } from '../../utils/list.ts'
 import { absoluteUrl } from '../../utils/url.ts'
 import { plainText } from '../../utils/markdown.ts'
@@ -19,6 +19,7 @@ export default function head(site: ISite, page: IPage) {
   const image = absoluteUrl(site.url, page.image ?? siteDefaults.image)
   const imageDescription = page.image ? page.imageDescription : siteDefaults.imageDescription
   const type = page.type === 'Article' ? 'article' : 'website'
+  const isSvg = /\.svg(#|$)/.test(site.favicon ?? '')
   const locale = page.language?.replace('-', '_')
 
   // Template
@@ -30,7 +31,7 @@ export default function head(site: ISite, page: IPage) {
     ${optional`<meta name="theme-color" content="${site.themeColor}">`}
 
     <link rel="canonical" href="${url}">
-    ${optional`<link rel="icon" href="${site.favicon}">`}
+    ${site.favicon && html`<link rel="icon"${attributes({ type: isSvg && 'image/svg+xml', href: site.favicon })}>`}
     ${optional`<link rel="apple-touch-icon" sizes="180x180" href="${site.touchIcon}">`}
 
     <meta property="og:title" content="${title}" />

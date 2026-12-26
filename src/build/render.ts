@@ -1,6 +1,7 @@
 /* Renders a site's pages, feed, sitemap, robots.txt and default icons, and
    writes nothing. */
-import { feed, htmlDocument, ICONS, iconUrl, robots, sitemap, SITEMAP } from '../template/mod.ts'
+import { CONFIG } from '../config/mod.ts'
+import { favicon, feed, htmlDocument, ICONS, iconUrl, robots, sitemap, SITEMAP } from '../template/mod.ts'
 import type { IPage, ISite } from '../type/mod.ts'
 
 /* The name of the file that has a page */
@@ -10,6 +11,7 @@ export const htmlFile = ({ url }: IPage) => (url === '/' ? 'index.html' : `${url
 export function render(site: ISite): Map<string, string> {
   const files = new Map([[SITEMAP.url.slice(1), String(sitemap(site))]])
   for (const [name, icon] of Object.entries(ICONS)) files.set(iconUrl(name).slice(1), String(icon))
+  if (site.favicon === CONFIG.favicon) files.set(CONFIG.favicon.slice(1), String(favicon(site)))
   for (const page of site.pages) {
     const shown = { ...site, ...site.textsIn(page.language) }
     if (page === site.feed) files.set(page.url.slice(1), String(feed(shown, page)))

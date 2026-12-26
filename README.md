@@ -22,6 +22,29 @@ site build path/to/content path/to/public
 Pages with `published: false` are left out, as are those with a `dateIssued` in the future. To include the latter, add `--mode dev`.
 
 
+## Configuration
+
+A site's configuration is the front matter of its `config.md`. Only `url` is needed, as the other properties are optional or have defaults, in this package's `src/config/config.yml`:
+
+| Property | Default |
+| --- | --- |
+| `title`, `description` | Placeholders, to replace |
+| `themeColor` | `rgb(28, 63, 73)`, the background of the package's own stylesheet |
+| `favicon` | `/icon/favicon.svg`, the package's own icon, in white on a circle of the `themeColor` |
+| `stylesheet` | `/css/styles.css`, the package's own |
+| `feed`, `notFoundPage`, `robots` | The properties of these pages |
+
+A property of your own replaces the default. For the three pages, it's each of their properties, so `feed: { title: News }` keeps the others. A property left empty has no value: `description:` for no description, or `feed:` for no feed. `title` and `notFoundPage` can't be removed.
+
+To add stylesheets, list the package's too:
+
+```yaml
+stylesheet:
+  - /css/styles.css
+  - /css/own.css
+```
+
+
 ## Several languages
 
 The `title`, `description` and `imageDescription` of the site, and those of pages, can have one text for each language, by its tag:
@@ -227,9 +250,10 @@ In `src`:
 - `template`: renders the website's files.
   - `layout`: HTML document around every page.
   - `page`: content of each type of page.
-  - `defaults`: pages that every site has, with their default properties: homepage, articles, authors, series, bookmarks, 404, feed, `robots.txt` and sitemap. `link.ts` has the links that every site has, `icon.ts` their icons, and `collection.ts` its collections.
+  - `defaults`: pages that every site has, with their default properties: homepage, articles, authors, series, bookmarks and sitemap, and the 404 page, feed and `robots.txt`, whose properties are in `config`. `link.ts` has the links that every site has, `icon.ts` their icons, `favicon.ts` the default favicon, and `collection.ts` its collections.
   - `element`: smaller parts of layouts and pages. `list.ts` has the classes that collections can have as members, each with the template of one, and `entry.ts` shows those of a site's own types.
 - `content`: reads the website's `content` and checks it.
+- `config`: the default configuration of every site, in a YAML file written like a site's `config.md`.
 - `data`: the types that every site has, each declared in a YAML file, with the site itself and what any page has. `Article` and `CollectionPage` are in `template` instead.
 - `utils`: shared functions for dates, lists, Markdown, markup and URLs.
 - `component`: web components, which run in the browser.
@@ -237,7 +261,7 @@ In `src`:
 - `constant`: shared constants, such as the search filters.
 - `type`: shared TypeScript types.
 
-`build`, `content`, `template`, `data` and `utils` are modules: each has a `mod.ts` with its exports, and only depends on those after it. `constant` and `type` are too, and any of them can use those.
+`build`, `content`, `template`, `config`, `data` and `utils` are modules: each has a `mod.ts` with its exports, and only depends on those after it. `constant` and `type` are too, and any of them can use those.
 
 
 ## Container

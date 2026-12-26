@@ -2,8 +2,9 @@
    that every property is one of the ontologies, with the kind of value it
    takes, and that the pages and authors it names exist. A property left empty
    is fine, unless it has a minCount. */
+import { CONFIG, configWith } from '../config/mod.ts'
 import { DEFAULT_TYPES, typeName } from '../data/mod.ts'
-import { BOOKMARKS_PAGE, collectionPages, collectionPageUrl, collectionsOf, defaultCollection, FEED, HOME_PAGE, isDefaultLink, linksOf, MEMBER_TYPES, NOT_FOUND_PAGE, PAGE_TYPES, ROBOTS } from '../template/mod.ts'
+import { BOOKMARKS_PAGE, collectionPages, collectionPageUrl, collectionsOf, defaultCollection, HOME_PAGE, isDefaultLink, linksOf, MEMBER_TYPES, PAGE_TYPES } from '../template/mod.ts'
 import { timestamp } from '../utils/date.ts'
 import { listReferences } from '../utils/markdown.ts'
 import type { Datatype, ICollectionEntry, IConfig, IDefaultPropertyEntry, IDescribed, ILinkEntry, IPage, IPropertyEntry, ISiteFiles, ITypeEntry, ValueClass } from '../type/mod.ts'
@@ -267,8 +268,8 @@ export const SITE: Record<string, Check> = {
   ...checksOf(DEFAULT_TYPES.Site),
   defaults: oneOrMore(properties({ ...without(SITE_PAGE, 'title'), pageType })),
   feed: properties({ ...SITE_PAGE, collection: oneOrMore(pageCollection), url: filePath }),
-  notFoundPage: properties({ ...SITE_PAGE, type: pageType, url: oneOf(NOT_FOUND_PAGE.url) }),
-  robots: properties({ ...SITE_PAGE, url: oneOf(ROBOTS.url) }),
+  notFoundPage: properties({ ...SITE_PAGE, type: pageType, url: oneOf(CONFIG.notFoundPage.url) }),
+  robots: properties({ ...SITE_PAGE, url: oneOf(CONFIG.robots.url) }),
 }
 
 /* Whether every site has a type with that name, declared or not */
@@ -276,7 +277,9 @@ const isDefaultType = (name: string) => MEMBER_TYPES.includes(name) || Object.ha
 
 /* Throws an error that lists every problem, with the file it is in */
 export function checkSite(files: ISiteFiles): void {
-  const { feed, robots } = entriesOf(files.config)
+  const ownConfig = entriesOf(files.config)
+  /* Not checked yet to be what their types say */
+  const config = configWith(ownConfig as unknown as IConfig)
   const collections = collectionsOf(entriesOf(files.collection) as Record<string, Partial<ICollectionEntry> | null>)
   const series = Object.keys(entriesOf(files.series))
   const ownTypes = Object.fromEntries(Object.entries(files.types).map(([file, data]) => [typeName(file), data]))
@@ -287,8 +290,7 @@ export function checkSite(files: ISiteFiles): void {
   const ownPages = files.pages.map(({ url: address, data }) => ({ ...entriesOf(data), url: address }) as IPage)
   const shownPages = [...ownPages, ...collectionPages(ownPages, collections)]
   const known: IKnown = {
-    pages: new Set([HOME_PAGE.url, NOT_FOUND_PAGE.url, BOOKMARKS_PAGE.url,
-      feed !== null && (entriesOf(feed).url ?? FEED.url), robots !== null && ROBOTS.url,
+    pages: new Set([HOME_PAGE.url, config.notFoundPage.url, BOOKMARKS_PAGE.url, config.feed?.url, config.robots?.url,
       ...shownPages.map((item) => item.url)]),
     collections: new Set([...Object.keys(collections), ...series]),
     pageCollections: new Set([...Object.entries(collections).filter(([, entry]) => isPages(entry.memberType)).map(([name]) => name), ...series]),
@@ -297,8 +299,6 @@ export function checkSite(files: ISiteFiles): void {
     authors: new Set(Object.keys(entriesOf(files.author))),
   }
 
-  /* Not checked yet to be what their types say, which linksOf can take */
-  const config = entriesOf(files.config) as unknown as IConfig
   const links = linksOf(config, (name) => collectionPageUrl(shownPages, name), entriesOf(files.link) as Record<string, ILinkEntry | null>, (url) => known.pages.has(url))
   for (const [name, link] of Object.entries(links)) known.links.add(name).add(link.url)
 
@@ -334,7 +334,9 @@ export function checkSite(files: ISiteFiles): void {
     }
   }
 
-  add('config.md', properties(SITE, ...requiredIn(DEFAULT_TYPES.Site))('', files.config, known))
+  /* Those with a default can be left out, but not left empty */
+  const required = requiredIn(DEFAULT_TYPES.Site).filter((name) => !Object.hasOwn(CONFIG, name) || Object.hasOwn(ownConfig, name))
+  add('config.md', properties(SITE, ...required)('', files.config, known))
   addEntries('data/author.yml', files.author, entryOf(DEFAULT_TYPES.Author))
   addEntries('data/collection.yml', files.collection, collectionEntry)
   addEntries('data/link.yml', files.link, link)

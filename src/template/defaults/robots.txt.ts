@@ -2,18 +2,8 @@
    that disallowedUserAgent names in config.md, and the sitemap's address. */
 import { list } from '../../utils/list.ts'
 import { absoluteUrl } from '../../utils/url.ts'
-import type { IPage, ISite } from '../../type/mod.ts'
+import type { ISite } from '../../type/mod.ts'
 import { SITEMAP } from './sitemap.xml.ts'
-
-/* The defaults of robots in config.md. Crawlers look for it at this address
-   alone */
-export const ROBOTS = {
-  type: 'Page',
-  url: '/robots.txt',
-  title: 'Robots',
-  inSearch: false,
-  inSitemap: false,
-} satisfies IPage
 
 export default function robots(site: ISite): string {
   // Defaults

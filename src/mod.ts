@@ -15,6 +15,9 @@ export * from './content/mod.ts'
 // Templates
 export * from './template/mod.ts'
 
+// Default configuration
+export * from './config/mod.ts'
+
 // Default types
 export * from './data/mod.ts'
 

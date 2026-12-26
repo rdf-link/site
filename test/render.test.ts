@@ -249,8 +249,11 @@ test('leaves out the links to those pages when a site has none', async (t) => {
   assert.doesNotMatch(files.get('feed.xml')!, /<uri>/)
 })
 
-test('has the icons of the site when it sets them', async (t) => {
-  assert.doesNotMatch(render(await siteWith(t)).get('one.html')!, /rel="(icon|apple-touch-icon)"/)
+test('has the icons of the site when it sets them, and a default favicon', async (t) => {
+  const byDefault = render(await siteWith(t)).get('one.html')!
+  assert.match(byDefault, /<link rel="icon" type="image\/svg\+xml" href="\/icon\/favicon\.svg">/)
+  assert.doesNotMatch(byDefault, /rel="apple-touch-icon"/)
+  assert.doesNotMatch(render(await siteWith(t, { 'config.md': '---\nurl: https://example.org\nfavicon:\n---\n' })).get('one.html')!, /rel="icon"/)
   const page = render(await siteWith(t, { 'config.md': '---\ntitle: Test site\nurl: https://example.org\nfavicon: /a.ico\ntouchIcon: /b.png\n---\n' })).get('one.html')!
   assert.match(page, /<link rel="icon" href="\/a\.ico">\s+<link rel="apple-touch-icon" sizes="180x180" href="\/b\.png">/)
 })
@@ -461,4 +464,27 @@ test('shows descriptions in the language of each page', async (t) => {
   assert.match(files.get('one.html')!, /"description": "Site"/)
   assert.match(files.get('two.html')!, /"description": "Carnet"/)
   assert.match(files.get('feed.xml')!, /<subtitle>Site<\/subtitle>/)
+})
+
+test('has the default configuration, each property of which a site can replace or remove', async (t) => {
+  const site = (properties: string) => siteWith(t, { 'config.md': `---\nurl: https://example.org\n${properties}\n---\n` })
+  const stylesheets = (html: string) => [...html.matchAll(/<link rel="stylesheet" href="([^"]*)" \/>/g)].map((match) => match[1])
+
+  const byDefault = render(await site(''))
+  assert.match(byDefault.get('index.html')!, /<title>Untitled site<\/title>/)
+  assert.match(byDefault.get('index.html')!, /<p>This site has no description yet\.<\/p>/)
+  assert.deepEqual(stylesheets(byDefault.get('one.html')!), ['/css/styles.css'])
+
+  const own = await site('title: Own\ndescription:\nstylesheet: [/css/styles.css, /own.css]\nfeed: { title: News, url: }\nnotFoundPage:\nrobots:')
+  assert.deepEqual([own.title, own.description, own.feed?.title, own.feed?.url, own.feed?.collection], ['Own', null, 'News', '/feed.xml', 'article'])
+  assert.deepEqual([own.notFoundPage.title, own.robots], ['Page not found', undefined])
+  assert.deepEqual(stylesheets(render(own).get('one.html')!), ['/css/styles.css', '/own.css'])
+  assert.deepEqual(stylesheets(render(await site('stylesheet:')).get('one.html')!), [])
+})
+
+test('has a default favicon in the color of the site, unless it has its own', async (t) => {
+  const icon = async (properties: string) => render(await siteWith(t, { 'config.md': `---\nurl: https://example.org\n${properties}\n---\n` })).get('icon/favicon.svg')
+  assert.match((await icon('themeColor: "#0f4b69"'))!, /^<svg [^>]*id="root"><!--.*--><circle [^>]*fill="#0f4b69"\/><path fill="white" [^>]*\/><\/svg>\n$/)
+  for (const properties of ['', 'themeColor:']) assert.match((await icon(properties))!, /fill="rgb\(28, 63, 73\)"/)
+  for (const properties of ['favicon: /a.ico', 'favicon:']) assert.equal(await icon(properties), undefined)
 })

@@ -80,6 +80,13 @@ translation: { language: fr, url: https://example.com/fr }
 version: "1.1"`), [])
 })
 
+test('has defaults that a site could write itself, for all it needs but its address', async (t) => {
+  const written = await readFile(new URL('../src/config/config.yml', import.meta.url), 'utf8')
+  assert.deepEqual(await problems(t, '', { 'config.md': `---\n${written}url: https://example.org\n---\n` }), [])
+  assert.deepEqual(await problems(t, '', { 'config.md': '---\nurl: https://example.org\n---\n' }), [])
+  assert.deepEqual(await problems(t, '', { 'config.md': '---\ntitle:\n---\n' }), ['config.md: title is missing', 'config.md: url is missing'])
+})
+
 test('takes descriptions in several languages, and icons and scripts that are files', async (t) => {
   const site = (config: string, page: string) => problems(t, page, { 'config.md': `---\ntitle: Test\nurl: https://example.org\n${config}\n---\n` })
   assert.deepEqual(await site('description: { en: A, fr: B }\nimageDescription: { en: A }\nlogo: /a.svg#root\nfavicon: /a.ico\ntouchIcon: https://example.com/a.png', 'description: { en: A, fr: B }\nimageDescription: A\nscript: [/js/a.js, https://example.com/b.js]'), [])

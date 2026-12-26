@@ -15,6 +15,10 @@
       "types": "./dist/build/mod.d.ts",
       "default": "./dist/build/mod.js"
     },
+    "./config": {
+      "types": "./dist/config/mod.d.ts",
+      "default": "./dist/config/mod.js"
+    },
     "./constant": {
       "types": "./dist/constant/mod.d.ts",
       "default": "./dist/constant/mod.js"
@@ -58,7 +62,7 @@
   "scripts": {
     "build": "node src/cli.ts build",
     "dev": "node src/cli.ts serve --mode dev",
-    "prepack": "rm -rf dist && tsc && tsc -p src/component && cp -R src/style dist/ && cp src/data/*.yml dist/data/",
+    "prepack": "rm -rf dist && tsc && tsc -p src/component && cp -R src/style dist/ && cp src/config/*.yml dist/config/ && cp src/data/*.yml dist/data/",
     "start": "node src/cli.ts serve",
     "test": "tsc --noEmit && tsc -p src/component --noEmit && tsc -p test && node --test \"test/*.test.ts\""
   },
@@ -73,13 +77,13 @@
   ],
   "license": "MIT",
   "dependencies": {
-    "esbuild": "^0.28.2",
-    "lit": "^3.3.3",
-    "markdown-it": "^15.2.0",
-    "markdown-it-deflist": "^4.0.0",
-    "markdown-it-footnote": "^4.1.0",
-    "pagefind": "^1.6.0",
-    "yaml": "^2.9.1"
+    "esbuild": "^0.28",
+    "lit": "^3",
+    "markdown-it": "^15",
+    "markdown-it-deflist": "^4",
+    "markdown-it-footnote": "^4",
+    "pagefind": "^1",
+    "yaml": "^2"
   },
   "devDependencies": {
     "@types/node": "^26",

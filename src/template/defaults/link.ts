@@ -1,11 +1,11 @@
 /* The links that every site has, by the names that references can use, and that
    data/link.yml can change or, left empty, remove. A link to a page has the
    page's title, unless it has its own. */
+import { CONFIG } from '../../config/mod.ts'
 import type { IConfig, ILinkEntry } from '../../type/mod.ts'
 import { ARTICLES } from './articles.ts'
 import { AUTHORS } from './authors.ts'
 import { BOOKMARKS_PAGE } from './bookmarks.ts'
-import { FEED } from './feed.xml.ts'
 import { iconOf } from './icon.ts'
 import { SERIES } from './series.ts'
 
@@ -20,7 +20,7 @@ function defaultLinks(config: IConfig, urlOf: UrlOf): Record<string, ILinkEntry>
     authors: { url: urlOf('author') ?? AUTHORS.url, icon: iconOf('author') },
     series: { url: urlOf('page-series') ?? SERIES.url },
     bookmarks: { url: BOOKMARKS_PAGE.url, icon: iconOf('bookmark') },
-    feed: { url: config.feed?.url ?? FEED.url, icon: iconOf('rss') },
+    feed: { url: config.feed?.url ?? CONFIG.feed.url, icon: iconOf('rss') },
     top: { title: 'Back to top', url: '#body', icon: iconOf('up') },
     'mit-license': { title: 'MIT License', url: 'https://opensource.org/license/mit' },
     ...(config.repository && {

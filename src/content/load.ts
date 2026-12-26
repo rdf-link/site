@@ -8,6 +8,7 @@ import { readFile, readdir } from 'node:fs/promises'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { parse } from 'yaml'
+import { configWith } from '../config/mod.ts'
 import { DEFAULT_TYPES, typeName } from '../data/mod.ts'
 import { checkSite, SiteError } from './check.ts'
 import { byDateIssued, timestamp } from '../utils/date.ts'
@@ -15,7 +16,7 @@ import { raw } from '../utils/markup.ts'
 import { withTextsIn } from '../utils/language.ts'
 import { list } from '../utils/list.ts'
 import { renderMarkdown } from '../utils/markdown.ts'
-import { BOOKMARKS_PAGE, collectionPages, collectionPageUrl, collectionsOf, FEED, HOME_PAGE, isDefaultLink, linksOf, listElement, NOT_FOUND_PAGE, ROBOTS } from '../template/mod.ts'
+import { BOOKMARKS_PAGE, collectionPages, collectionPageUrl, collectionsOf, HOME_PAGE, isDefaultLink, linksOf, listElement } from '../template/mod.ts'
 import type { IAuthor, IAuthored, ICollection, ICollectionEntry, IConfig, IEntry, IFrontMatter, ILink, ILinkEntry, IPage, ISeries, ISite, IType, ITypeEntry, ITypeTemplate, Mode, OneOrMore, TextName } from '../type/mod.ts'
 
 /* The files of data, as written, each entry by its name */
@@ -37,7 +38,7 @@ const DEFAULT_PAGE_TYPE = 'Article'
    future are checked like the others, then left out, with what refers to them.
    The 404 page is shown whatever its date */
 export async function loadSite(source: string, mode: Mode = 'prod'): Promise<ISite> {
-  const { data: config } = await readMarkdown<IConfig>(source, 'config.md')
+  const { data: ownConfig } = await readMarkdown<IConfig>(source, 'config.md')
   const readData = async <Entry>(name: string): Promise<Entries<Entry>> =>
     parseYaml(`data/${name}.yml`, await readFile(path.join(source, 'data', `${name}.yml`), 'utf8'))
   /* For those that a site can do without */
@@ -65,7 +66,9 @@ export async function loadSite(source: string, mode: Mode = 'prod'): Promise<ISi
   }))
 
   /* From here on, the data is as its types say */
-  checkSite({ config, author: authorData, collection: collectionData, link: linkData, series: seriesData, types: typeData, own: ownData, templates, pages: files })
+  checkSite({ config: ownConfig, author: authorData, collection: collectionData, link: linkData, series: seriesData, types: typeData, own: ownData, templates, pages: files })
+
+  const config = configWith(ownConfig)
 
   const withDefaults = (page: WrittenPage): IPage => {
     const defaults = list(config.defaults).filter(({ pageType }) => !pageType || pageType === page.type)
@@ -74,10 +77,6 @@ export async function loadSite(source: string, mode: Mode = 'prod'): Promise<ISi
     const shown = { ...values, ...page }
     return withTextsIn(shown, shown.language)
   }
-
-  /* A page that every site has, with what the site changes in it */
-  const sitePage = (page: IPage, changes?: IFrontMatter | null) =>
-    withDefaults({ ...page, ...changes, type: changes?.type ?? page.type, url: changes?.url ?? page.url })
 
   /* Their Markdown is rendered last, as it can show collections of the site */
   const bodies = new Map(files.map(({ url, data, body }) => [withDefaults({ ...data, type: data.type ?? DEFAULT_PAGE_TYPE, url }), body]))
@@ -89,8 +88,8 @@ export async function loadSite(source: string, mode: Mode = 'prod'): Promise<ISi
   /* Unless the site has its own, even one left out */
   if (!pages.some(({ url }) => url === HOME_PAGE.url)) pages.push(withDefaults({ ...HOME_PAGE, title: config.title }))
 
-  const feed = config.feed === null ? undefined : sitePage(FEED, config.feed)
-  const robots = config.robots === null ? undefined : sitePage(ROBOTS, config.robots)
+  const feed = config.feed ? withDefaults({ ...config.feed, type: 'CollectionPage' }) : undefined
+  const robots = config.robots ? withDefaults({ ...config.robots, type: 'Page' }) : undefined
   pages.push(...[feed, robots].filter((page) => page !== undefined))
 
   /* The address of the page that shows a collection or a series, or of the place
@@ -103,7 +102,7 @@ export async function loadSite(source: string, mode: Mode = 'prod'): Promise<ISi
 
   pages.push(withDefaults(BOOKMARKS_PAGE))
 
-  const notFoundPage = sitePage(NOT_FOUND_PAGE, config.notFoundPage)
+  const notFoundPage = withDefaults(config.notFoundPage)
   pages.push(notFoundPage)
 
   const byUrl = new Map<string, IPage>()

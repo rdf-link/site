@@ -1,0 +1,45 @@
+# The defaults of a site's config.md, written in the same way. A site replaces
+# each property that it sets, and removes one that it leaves empty. It has no url,
+# as only the site can say it
+
+# Placeholders, for the site to replace
+title: Untitled site
+description: This site has no description yet.
+
+# The package's background
+themeColor: rgb(28, 63, 73)
+
+# The package's own, on a circle of the themeColor
+favicon: /icon/favicon.svg
+
+# The package's own stylesheets, combined. A site that sets others lists this one
+# too, to keep it
+stylesheet: /css/styles.css
+
+# A site can set some properties of these pages, and keep the others
+
+# Atom feed of the latest pages of its collection
+feed:
+  url: /feed.xml
+  title: Feed
+  collection: article
+  inFeed: false
+  inSearch: false
+  inSitemap: false
+
+# For missing addresses. Servers look for it at 404.html
+notFoundPage:
+  type: Page
+  url: /404
+  title: Page not found
+  description: There is no page at this address. It may have moved, or the link may be wrong.
+  related: /
+  inSearch: false
+  inSitemap: false
+
+# Rules for crawlers, which look for it at this address alone
+robots:
+  url: /robots.txt
+  title: Robots
+  inSearch: false
+  inSitemap: false
