@@ -58,7 +58,9 @@ export interface IDefaultPropertyEntry extends Omit<IPropertyBase, 'path'> {
 }
 
 /* A type that every site has, as declared in data */
-export interface IDefaultTypeEntry extends Omit<ITypeEntry, 'property'> {
+export interface IDefaultTypeEntry extends Omit<ITypeEntry, 'property' | 'subClassOf'> {
+  /* The feed is a collection page */
+  subClassOf?: 'CollectionPage' | 'Page' | null
   property?: Record<string, IDefaultPropertyEntry> | null
 }
 
