@@ -7,12 +7,12 @@
    https://pagefind.app/docs/search-ui/ */
 import { html } from '../../utils/markup.ts'
 import { list } from '../../utils/list.ts'
-import { FILTERS } from '../../constant/mod.ts'
-import type { ISite } from '../../type/mod.ts'
+import { SEARCH_FILTERS } from '../../config/mod.ts'
+import type { IConfig, ISite, SearchFilter } from '../../type/mod.ts'
 
 export default function search(site: ISite) {
   // Defaults
-  const filters = list(site.searchFilter)
+  const filters = labelled(site.searchFilter)
 
   // Template
   return html`<pagefind-modal>
@@ -23,7 +23,7 @@ export default function search(site: ISite) {
           <pagefind-modal-body>
             <div class="search-content">
               ${filters.length > 0 && html`<div class="search-filters">
-                ${filters.map((name) => html`<pagefind-filter-dropdown filter="${name}" label="${FILTERS[name]}" sort="alphabetical" hide-clear></pagefind-filter-dropdown>`)}
+                ${filters.map(([name, label]) => html`<pagefind-filter-dropdown filter="${name}" label="${label}" sort="alphabetical" hide-clear></pagefind-filter-dropdown>`)}
               </div>`}
               <pagefind-summary></pagefind-summary>
               <pagefind-results></pagefind-results>
@@ -33,4 +33,12 @@ export default function search(site: ISite) {
             <pagefind-keyboard-hints></pagefind-keyboard-hints>
           </pagefind-modal-footer>
         </pagefind-modal>`
+}
+
+/* Each filter with what it is called: by the site, or else by default */
+function labelled(written: IConfig['searchFilter']): [SearchFilter, string][] {
+  const isNamed = typeof written === 'object' && written !== null && !Array.isArray(written)
+  const labels = isNamed ? written : {}
+  const names = isNamed ? Object.keys(written) as SearchFilter[] : list(written)
+  return names.map((name) => [name, labels[name] || SEARCH_FILTERS[name]])
 }

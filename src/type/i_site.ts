@@ -28,8 +28,9 @@ export interface IConfig {
   repository?: string | null
   /* The properties of robots.txt, as for the feed */
   robots?: (Omit<IFrontMatter, 'type'> & IUserAgents) | null
-  /* What the search window can filter pages by, in order */
-  searchFilter?: OneOrMore<SearchFilter> | null
+  /* What the search window can filter pages by, in order: names, or what each is
+     called, by name. One left empty has its default, in config/search-filter.yml */
+  searchFilter?: OneOrMore<SearchFilter> | Partial<Record<SearchFilter, string | null>> | null
   stylesheet?: OneOrMore<string> | null
   themeColor?: string | null
   title: ByLanguage

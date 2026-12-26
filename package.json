@@ -19,10 +19,6 @@
       "types": "./dist/config/mod.d.ts",
       "default": "./dist/config/mod.js"
     },
-    "./constant": {
-      "types": "./dist/constant/mod.d.ts",
-      "default": "./dist/constant/mod.js"
-    },
     "./content": {
       "types": "./dist/content/mod.d.ts",
       "default": "./dist/content/mod.js"

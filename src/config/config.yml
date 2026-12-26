@@ -16,6 +16,15 @@ favicon: /icon/favicon.svg
 # too, to keep it
 stylesheet: /css/styles.css
 
+# What the search window can filter pages by, in order, of those in
+# search-filter.yml, which has what they are called. A site can also name them
+# itself, as in { type: Kind, tag: Topic }
+searchFilter:
+  - type
+  - author
+  - series
+  - tag
+
 # A site can set some properties of these pages, and keep the others
 
 # Atom feed of the latest pages of its collection

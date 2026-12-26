@@ -1,9 +1,10 @@
 /* The configuration that every site starts from, in config.yml, and that of a site,
-   with the defaults that it doesn't replace. */
+   with the defaults that it doesn't replace. The filters that search can have are in
+   search-filter.yml. */
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { parse } from 'yaml'
-import type { IConfig, IFrontMatter, IUserAgents } from '../type/mod.ts'
+import type { IConfig, IFrontMatter, IUserAgents, SearchFilter } from '../type/mod.ts'
 
 /* A page that is set in the configuration, which always has an address */
 type ConfigPage = IFrontMatter & { url: string }
@@ -24,7 +25,12 @@ export type IFullConfig = Omit<IConfig, keyof IConfigPages> & {
   robots: IConfigPages['robots'] | null
 }
 
-export const CONFIG: IDefaultConfig = parse(readFileSync(path.join(import.meta.dirname, 'config.yml'), 'utf8'))
+const readYaml = (file: string) => parse(readFileSync(path.join(import.meta.dirname, file), 'utf8'))
+
+export const CONFIG: IDefaultConfig = readYaml('config.yml')
+
+/* What each filter is called, by name */
+export const SEARCH_FILTERS: Record<SearchFilter, string> = readYaml('search-filter.yml')
 
 /* The site's own properties, over the defaults */
 export function configWith(own: IConfig): IFullConfig {

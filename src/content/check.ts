@@ -2,7 +2,7 @@
    that every property is one of the ontologies, with the kind of value it
    takes, and that the pages and authors it names exist. A property left empty
    is fine, unless it has a minCount. */
-import { CONFIG, configWith } from '../config/mod.ts'
+import { CONFIG, configWith, SEARCH_FILTERS } from '../config/mod.ts'
 import { DEFAULT_TYPES, typeName } from '../data/mod.ts'
 import { BOOKMARKS_PAGE, collectionPages, collectionPageUrl, collectionsOf, defaultCollection, HOME_PAGE, isDefaultLink, linksOf, MEMBER_TYPES, PAGE_TYPES } from '../template/mod.ts'
 import { timestamp } from '../utils/date.ts'
@@ -280,6 +280,8 @@ export const SITE: Record<string, Check> = {
   defaults: oneOrMore(properties({ ...without(SITE_PAGE, 'title'), pageType })),
   feed: properties({ ...SITE_PAGE, ...checksOf(DEFAULT_TYPES.FeedPage), collection: oneOrMore(pageCollection), url: filePath }),
   notFoundPage: properties({ ...SITE_PAGE, type: pageType, url: oneOf(CONFIG.notFoundPage.url) }),
+  /* Names, or what each is called, by name */
+  searchFilter: either(isObject, properties(Object.fromEntries(Object.keys(SEARCH_FILTERS).map((name) => [name, text]))), checksOf(DEFAULT_TYPES.Site).searchFilter!),
   robots: both(properties({ ...SITE_PAGE, ...checksOf(DEFAULT_TYPES.RobotsPage), url: oneOf(CONFIG.robots.url) }), userAgents),
 }
 

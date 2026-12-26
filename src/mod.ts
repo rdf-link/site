@@ -3,9 +3,6 @@
 // Types
 export type * from './type/mod.ts'
 
-// Constants
-export * from './constant/mod.ts'
-
 // Build
 export * from './build/mod.ts'
 

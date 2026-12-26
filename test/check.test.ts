@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { test, type TestContext } from 'node:test'
 import { COLLECTION, PAGE, SITE } from '../src/content/check.ts'
-import { DEFAULT_TYPES, FILTERS, SiteError, type IDefaultPropertyEntry } from '../src/mod.ts'
+import { DEFAULT_TYPES, SEARCH_FILTERS, SiteError, type IDefaultPropertyEntry } from '../src/mod.ts'
 import { siteWith } from './fixture.ts'
 
 /* The problems found with an article that has the front matter given */
@@ -50,7 +50,7 @@ test('declares the types that every site has with the terms and labels of the on
     assert.match(files[file]!, new RegExp(`^:${name}$`, 'm'))
     checkAll(file, type.property)
   }
-  assert.deepEqual([...DEFAULT_TYPES.Site?.property?.searchFilter?.in ?? []].sort(), Object.keys(FILTERS).sort())
+  assert.deepEqual([...DEFAULT_TYPES.Site?.property?.searchFilter?.in ?? []].sort(), Object.keys(SEARCH_FILTERS).sort())
 })
 
 test('takes the links of authors by name, or as pages, and not what they are the author of', async (t) => {

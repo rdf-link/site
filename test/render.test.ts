@@ -324,10 +324,16 @@ test('has the filters of the site in the search window, with values in articles'
     [['type', 'Type'], ['tag', 'Tag'], ['author', 'Author'], ['dateIssued', 'Published']])
   for (const value of ['type:Article"', 'tag"', 'author"', 'dateIssued:2026-01-01"']) assert.ok(page.includes(`data-pagefind-filter="${value}`), value)
 
-  const without = render(await siteWith(t, { 'config.md': config('') })).get('one.html')!
+  const labels = async (more: string) => [...render(await siteWith(t, { 'config.md': config(more) })).get('one.html')!.matchAll(/<pagefind-filter-dropdown filter=".*?" label="(.*?)"/g)].map(([, label]) => label)
+  assert.deepEqual(await labels(''), ['Type', 'Author', 'Series', 'Tag'])
+  assert.deepEqual(await labels('searchFilter: tag\n'), ['Tag'])
+  assert.deepEqual(await labels('searchFilter: { dateIssued: , type: Kind }\n'), ['Published', 'Kind'])
+
+  const without = render(await siteWith(t, { 'config.md': config('searchFilter:\n') })).get('one.html')!
   assert.match(without, /<pagefind-modal>/)
   assert.doesNotMatch(without, /search-filters/)
   await assert.rejects(siteWith(t, { 'config.md': config('searchFilter: [colour]\n') }), /searchFilter must be one of author, dateIssued/)
+  await assert.rejects(siteWith(t, { 'config.md': config('searchFilter: { colour: Colour, tag: 1 }\n') }), /searchFilter: colour is not a property it can have[^]*searchFilter: tag must be text/)
 })
 
 test('has a page for bookmarks', async (t) => {
