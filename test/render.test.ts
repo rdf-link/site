@@ -6,6 +6,10 @@ import { siteWith } from './fixture.ts'
 /* The names of the files, without the default icons, which every site has */
 const pageFiles = (files: Map<string, string>) => [...files.keys()].filter((name) => !name.startsWith('icon/'))
 
+/* A page of the site for a collection */
+const collectionPage = (collection: string, url: string, more = '', body = '') =>
+  ({ [`page/show-${collection}.md`]: `---\ntype: CollectionPage\ntitle: Shown\nurl: ${url}\ncollection: ${collection}\n${more}---\n\n${body}` })
+
 test('writes a file for each page, the feed, robots.txt and the sitemap', async (t) => {
   const files = render(await siteWith(t, { 'page/index.md': '---\ntype: Page\ntitle: Home\nurl: /\n---\n' }))
   assert.deepEqual(pageFiles(files).sort(),
@@ -33,6 +37,120 @@ test('takes one tag as well as a list', async (t) => {
   const files = render(await siteWith(t, { 'page/one.md': '---\ntype: Article\ntitle: One\ntag: Ink & pen\n---\n' }))
   assert.ok(files.get('articles.html')!.includes('<li><a href="/articles?tag=Ink%20%26%20pen">Ink &amp; pen</a></li>'))
   assert.ok(files.get('one.html')!.includes('<li data-pagefind-filter="tag"><a href="/articles?tag=Ink%20%26%20pen">Ink &amp; pen</a></li>'))
+})
+
+test('has a homepage by default, which any page of the site can replace', async (t) => {
+  const home = async (files: Record<string, string> = {}) => render(await siteWith(t, files)).get('index.html')
+  const byDefault = (await home())!
+  assert.match(byDefault, /<h1>Test site<\/h1>\s*<p>A site for tests\.<\/p>\s*<h2>Latest articles<\/h2>/)
+  assert.deepEqual([.../<article>([\s\S]*)<\/article>/.exec(byDefault)![1]!.matchAll(/<a href="(.*?)"/g)].map((match) => match[1]), ['/two', '/one', '/help'])
+  assert.ok(render(await siteWith(t)).get('sitemap.xml')!.includes('<loc>https://example.org/</loc>'))
+
+  const page = (rest: string) => ({ 'page/index.md': `---\ntype: Page\ntitle: Welcome\nurl: /\n${rest}` })
+  const own = (await home(page('---\n\nHello.\n')))!
+  assert.match(own, /<h1>Welcome<\/h1>\s*<p>Hello\.<\/p>/)
+  assert.doesNotMatch(own, /Latest articles/)
+  assert.doesNotMatch((await home(page('---\n')))!, /Latest articles/)
+  assert.equal(await home(page('published: false\n---\n')), undefined)
+
+  const collection = (await home(collectionPage('article', '/')))!
+  assert.match(collection, /<h1>Shown<\/h1>[\s\S]*class="article-list"/)
+})
+
+test('splits a collection page into pages of its page size, with every member', async (t) => {
+  const page = async (collection: string, more = '') => render(await siteWith(t, collectionPage(collection, '/shown', more))).get('shown.html')!
+  assert.match(await page('article', 'pageSize: 1\n'), /<page-list [^>]*page-size="1">[\s\S]*href="\/two"[\s\S]*href="\/one"/)
+  assert.doesNotMatch(await page('article'), /page-size/)
+  assert.match(await page('author', 'pageSize: 1\n'), /<page-list page-size="1"><section class="author" id="ada"/)
+  assert.doesNotMatch(await page('author'), /<page-list/)
+})
+
+test('lists collections and series where Markdown names them', async (t) => {
+  const page = render(await siteWith(t, {
+    ...collectionPage('article', '/writing'),
+    'data/collection.yml': 'guides: { title: Guides, memberType: Documentation }\nnone: { title: None, memberType: Page }\n',
+    'data/link.yml': 'top:\n  title: Up\nexample:\n  title: Example\n  url: https://example.com/\n  dateReferenced: 2026-01-01\n',
+    'data/page-series.yml': 'examples:\n  title: Examples\n  description: Some.\n  page: [/two, /one]\n',
+    'page/index.md': '---\ntype: Article\ntitle: Home\nurl: /\ndateIssued: 2025-01-01\n---\n',
+    'page/help.md': '---\ntype: Documentation\ntitle: Help\n---\n\nBefore\n{{ list article limit=1 }}\nAfter\n\n{{list author}}\n\n{{ list page-series }}\n\n{{ list examples limit=1 }}\n\n{{ list guides }}\n\n{{ list link }}\n\n{{ list none }}\n\n```\n{{ list article }}\n```\n',
+  })).get('help.html')!.replace(/>\s+</g, '><')
+  const list = (content: string) => `<div class="list" data-pagefind-ignore>${content}</div>`
+  const two = '<li><a href="/two">Two</a>, <time datetime="2026-01-02T10:00:00Z">2 January 2026</time></li>'
+  for (const part of [
+    `<p>Before</p>${list(`<ul>${two}</ul><p><a href="/writing">All articles</a></p>`)}<p>After</p>`,
+    list('<ul><li><a href="/authors#ada">Ada</a></li></ul>'),
+    list('<ul><li><a href="/series#examples">Examples</a><p>Some.</p></li></ul>'),
+    list(`<ol>${two}</ol><p><a href="/series#examples">See all in Examples</a></p>`),
+    list('<ul><li><span aria-current="page">Help</span></li></ul>'),
+    /* Without the default link that the site changes */
+    list('<ul><li><a href="https://example.com/">Example</a>, <time datetime="2026-01-01">1 January 2026</time></li></ul>'),
+    list('<p>No pages yet.</p>'),
+    '<code>{{ list article }}\n</code>',
+  ]) assert.ok(page.includes(part), part)
+})
+
+test("shows the site's own data, on a page and in lists", async (t) => {
+  const files = {
+    'data/collection.yml': 'event: { title: Events, memberType: https://schema.org/Event }\n',
+    'data/event.yml': 'launch: { title: Launch, description: The first., url: https://example.com/launch }\nparty: { title: Party }\n',
+    'page/help.md': '---\ntype: Documentation\ntitle: Help\n---\n\n{{ list event limit=1 }}\n',
+  }
+  const launch = '<li><a href="https://example.com/launch">Launch</a><p>The first.</p></li>'
+  const rendered = render(await siteWith(t, { ...files, ...collectionPage('event', '/events', '', 'Come along.\n') }))
+  assert.ok(rendered.get('help.html')!.replace(/>\s+</g, '><').includes(`<ul>${launch}</ul><p><a href="/events">See all in Events</a></p>`))
+  assert.ok(rendered.get('events.html')!.replace(/>\s+</g, '><').includes(`<h1>Shown</h1><p>Come along.</p><ul>${launch}<li>Party</li></ul>`))
+  assert.doesNotMatch(render(await siteWith(t, files)).get('help.html')!, /See all/)
+})
+
+test("shows entries of the site's own types, with its template if it has one", async (t) => {
+  const property = (name: string, datatype: string, more = '') => `  ${name}: { path: https://schema.org/${name}, ${datatype === 'Page' ? 'class' : 'datatype'}: ${datatype}${more} }\n`
+  const files = {
+    ...collectionPage('gig', '/gigs'),
+    'data/collection.yml': 'gig: { title: Gigs, memberType: MusicEvent }\n',
+    'type/music-event.yml': `class: https://schema.org/MusicEvent\nproperty:\n${property('startDate', 'Date')}${property('location', 'Text', ', label: where')}${property('isAccessibleForFree', 'Boolean')}${property('sameAs', 'Url')}${property('performer', 'Text', ', multiple: true')}${property('image', 'File')}${property('subjectOf', 'Page', ', multiple: true')}  seats: { path: https://example.com/seats, datatype: Number }\n  note: { path: https://example.com/note, datatype: Markdown }\n`,
+    'page/later.md': '---\ntype: Article\ntitle: Later\npublished: false\n---\n',
+    'data/gig.yml': 'launch: { title: Launch, startDate: 2027-03-04T18:00:00Z, location: A & B, isAccessibleForFree: false, sameAs: /one, performer: [Ada, Bo], image: /img/gig.jpg, subjectOf: [/two, /later], seats: 0, note: "*Loud*" }\nparty: { title: Party, location: }\n',
+  }
+  const page = render(await siteWith(t, files)).get('gigs.html')!
+  assert.ok(page.replace(/>\s+</g, '><').includes('<li>Launch<dl><dt>Start date</dt><dd><time datetime="2027-03-04T18:00:00Z">4 March 2027, 18:00 +00:00</time></dd><dt>Where</dt><dd>A &amp; B</dd><dt>Is accessible for free</dt><dd>No</dd><dt>Same as</dt><dd><a href="/one">/one</a></dd><dt>Performer</dt><dd>Ada</dd><dd>Bo</dd><dt>Image</dt><dd><a href="/img/gig.jpg">/img/gig.jpg</a></dd><dt>Subject of</dt><dd><a href="/two">Two</a></dd><dt>Seats</dt><dd>0</dd><dt>Note</dt><dd><p><em>Loud</em></p>'), page)
+  assert.ok(page.includes('<li>Party</li>'))
+  const data = JSON.parse(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(page)![1]!)
+  assert.deepEqual(data['@graph'].filter((node: Record<string, unknown>) => node['@type'] === 'MusicEvent'), [
+    { '@type': 'MusicEvent', name: 'Launch', startDate: '2027-03-04T18:00:00Z', location: 'A & B', isAccessibleForFree: false, sameAs: 'https://example.org/one', performer: ['Ada', 'Bo'], image: 'https://example.org/img/gig.jpg', subjectOf: 'https://example.org/two', 'https://example.com/seats': 0, 'https://example.com/note': 'Loud' },
+    { '@type': 'MusicEvent', name: 'Party' },
+  ])
+
+  const template = 'export default ({ title, location }: { title: string, location?: string }, { html, optional }: any) => html`<b>${title}</b>${optional`, ${location}`}`\n'
+  const own = render(await siteWith(t, { ...files, 'template/music-event.ts': template })).get('gigs.html')!
+  assert.ok(own.includes('<li><b>Launch</b>, A &amp; B</li><li><b>Party</b></li>'), own)
+})
+
+test("shows pages of the site's own types, with its template if it has one", async (t) => {
+  const files = {
+    ...collectionPage('recipe', '/recipes'),
+    'config.md': '---\ntitle: Test site\nurl: https://example.org\nfeed: { collection: recipe }\ndefaults: [{ pageType: Recipe, description: Tasty. }]\n---\n',
+    'data/collection.yml': 'recipe: { title: Recipes, memberType: Recipe }\n',
+    'type/recipe.yml': 'class: https://schema.org/Recipe\nsubClassOf: Page\nproperty:\n  recipeYield: { path: https://schema.org/recipeYield, datatype: Number, label: servings }\n',
+    'page/cake.md': '---\ntype: Recipe\ntitle: Cake\ndateIssued: 2026-01-01\nrecipeYield: 8\n---\n\nMix it.\n',
+    'page/help.md': '---\ntype: Documentation\ntitle: Help\n---\n\nHelp.\n\n{{ list recipe }}\n',
+  }
+  const rendered = render(await siteWith(t, files))
+  assert.match(rendered.get('cake.html')!, /<p>Mix it\.<\/p>\s*<dl><dt>Servings<\/dt><dd>8<\/dd><\/dl>/)
+  assert.match(rendered.get('cake.html')!, /<meta name="description" content="Tasty\."/)
+  for (const name of ['recipes.html', 'help.html']) assert.match(rendered.get(name)!, /<li><a href="\/cake">Cake<\/a>, <time/, name)
+  assert.match(rendered.get('feed.xml')!, /<title>Cake<\/title>/)
+
+  const own = render(await siteWith(t, { ...files, 'template/recipe.js': 'export default ({ content, recipeYield }, { html }) => html`<p>For ${recipeYield}</p>${content}`\n' }))
+  assert.match(own.get('cake.html')!, /<p>For 8<\/p><p>Mix it\.<\/p>/)
+  assert.match(render(await siteWith(t, { ...files, 'page/cake.md': '---\ntitle: Cake\n---\n' })).get('recipes.html')!, /No pages yet/)
+})
+
+test('has a page for a series, which is not the series itself', async (t) => {
+  const files = render(await siteWith(t, { ...collectionPage('examples', '/examples'), 'data/page-series.yml': 'examples:\n  title: Examples\n  page: [/two, /one]\n' }))
+  assert.match(files.get('examples.html')!, /<ol><li><a href="\/two">Two<\/a>/)
+  assert.match(files.get('examples.html')!, /"@id": "https:\/\/example\.org\/examples#series-examples"/)
+  assert.match(files.get('series.html')!, /<h2 id="examples-title"><a href="\/examples">Examples<\/a><\/h2>/)
+  assert.match(files.get('one.html')!, /<span>Series<\/span> <a href="\/examples">Examples<\/a>/)
 })
 
 /* What is in the article element of the 404 page */
@@ -77,9 +195,9 @@ test('has the feed that the site describes, or neither it nor robots.txt when le
 
   assert.deepEqual(listed(render(await siteWithConfig('')).get('feed.xml')!), ['https://example.org/one'])
 
-  const site = await siteWithConfig('feed: { url: /blog/atom.xml, title: News, description: What is new., memberType: [Article, Documentation] }')
+  const site = await siteWithConfig('feed: { url: /blog/atom.xml, title: News, description: What is new., collection: [article, documentation] }')
   assert.equal(site.reference('/blog/atom.xml')?.title, 'News')
-  assert.equal(site.collectionUrl('Article'), '/articles')
+  assert.equal(site.collection('article')?.url, '/articles')
   const files = render(site)
   const feed = files.get('blog/atom.xml')!
   assert.deepEqual(listed(feed), ['https://example.org/help', 'https://example.org/one'])
@@ -102,30 +220,26 @@ test('opens the site to every crawler but those disallowed', async (t) => {
   assert.match(render(await siteWith(t, { 'config.md': config('GPTBot') })).get('robots.txt')!, /\nUser-agent: GPTBot\nDisallow: \/\n/)
 })
 
-/* An article with an author, a tag and a series, on a site with the collections given */
-const withCollections = async (t: TestContext, collections: string) => render(await siteWith(t, {
-  'data/page-collection.yml': collections,
+/* An article with an author, a tag and a series, on a site with the files given */
+const withArticle = async (t: TestContext, files: Record<string, string>) => render(await siteWith(t, {
+  ...files,
   'data/page-series.yml': 'examples:\n  title: Examples\n  page: /one\n',
   'page/one.md': '---\ntype: Article\ntitle: One\nauthor: ada\ntag: Ink\ndateIssued: 2026-01-01\n---\n',
 }))
 
 test('links to the pages that list articles, authors and series wherever they are', async (t) => {
-  const files = await withCollections(t, `
-article: { title: Articles, url: /writing, memberType: Article }
-author: { title: Authors, url: /people, memberType: Author }
-page-series: { title: Series, url: /sets, memberType: PageSeries }
-`)
+  const files = await withArticle(t, { ...collectionPage('article', '/writing'), ...collectionPage('author', '/people'), ...collectionPage('page-series', '/sets') })
   const page = files.get('one.html')!
   assert.match(page, /<dd data-pagefind-filter="author"><a href="\/people#ada" rel="author">Ada<\/a>/)
   assert.match(page, /<li data-pagefind-filter="tag"><a href="\/writing\?tag=Ink">Ink<\/a><\/li>/)
-  assert.match(page, /<h2 id="page-series-title"><span>Series<\/span> <a href="\/sets#examples">Examples<\/a>/)
+  assert.match(page, /<h2 id="title-of-page-series-examples"><span>Series<\/span> <a href="\/sets#examples">Examples<\/a>/)
   assert.match(files.get('writing.html')!, /href="\/writing\?tag=Ink"/)
   assert.match(files.get('feed.xml')!, /<uri>https:\/\/example\.org\/people#ada<\/uri>/)
   assert.doesNotMatch([...files.values()].join(''), /\/(articles|authors|series)\b/)
 })
 
 test('leaves out the links to those pages when a site has none', async (t) => {
-  const files = await withCollections(t, 'article:\nauthor:\npage-series:\n')
+  const files = await withArticle(t, { 'data/collection.yml': 'article:\nauthor:\npage-series:\n' })
   const page = files.get('one.html')!
   assert.match(page, /<dt>Author<\/dt><dd data-pagefind-filter="author">Ada<\/dd>/)
   assert.match(page, /<li data-pagefind-filter="tag"><span>Ink<\/span><\/li>/)
@@ -163,13 +277,29 @@ related: example
     '<dt>Published</dt><dd data-pagefind-filter="dateIssued:2026-01-01"><time datetime="2026-01-01">1 January 2026</time></dd>',
     '<dt>Updated</dt><dd data-pagefind-filter="dateModified:2026-01-02"><time datetime="2026-01-02T10:00:00Z">2 January 2026, 10:00 +00:00</time></dd>',
     '<dt>Version</dt><dd data-pagefind-filter="version">1.1</dd><dt>Status</dt><dd data-pagefind-filter="status">Draft</dd>',
-    '<dt>Series</dt><dd><a href="#page-series" data-pagefind-filter="series">Examples</a>, part 2 of 3</dd>',
+    '<dt>Series</dt><dd><a href="#page-series-examples" data-pagefind-filter="series">Examples</a>, part 2 of 3</dd>',
     '<dt>Prior versions</dt><dd><a href="/two" data-pagefind-filter="priorVersion">1.0</a></dd>',
     '<li data-pagefind-filter="tag"><a href="/articles?tag=Ink%20%26%20pen">Ink &amp; pen</a></li>',
     '<li><a href="/two">Two</a></li><li><span aria-current="page">One &amp; only</span></li><li><a href="/help">Help</a></li>',
     '<a href="/two" rel="prev"><span>Previous</span> Two</a><a class="next" href="/help" rel="next"><span>Next</span> Help</a>',
     '<li><a href="https://example.com/">Example</a></li>',
   ]) assert.ok(page.includes(part), part)
+})
+
+test('shows every series an article is in', async (t) => {
+  const pageWith = async (series: string) => render(await siteWith(t, { 'data/page-series.yml': series })).get('one.html')!.replace(/>\s+</g, '><')
+  const article = (page: string) => JSON.parse(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(page)![1]!)['@graph']
+    .find((node: Record<string, unknown>) => node['@type'] === 'TechArticle')
+  const examples = 'examples:\n  title: Examples\n  page: [/two, /one]\n'
+
+  const page = await pageWith(`${examples}basics:\n  title: Basics\n  page: [/one, /help]\n`)
+  assert.ok(page.includes('<dt>Series</dt><dd><a href="#page-series-examples" data-pagefind-filter="series">Examples</a>, part 2 of 2</dd><dd><a href="#page-series-basics" data-pagefind-filter="series">Basics</a>, part 1 of 2</dd>'))
+  assert.deepEqual([...page.matchAll(/<nav class="page-series" id="(.*?)"/g)].map((match) => match[1]), ['page-series-examples', 'page-series-basics'])
+  assert.deepEqual([...page.matchAll(/href="([^"]*)" rel="(?:prev|next)"/g)].map((match) => match[1]), ['/two', '/help'])
+  assert.deepEqual(article(page).isPartOf.map((part: Record<string, string>) => part['@id']),
+    ['https://example.org/#website', 'https://example.org/series#examples', 'https://example.org/series#basics'])
+  assert.equal(article(page).position, undefined)
+  assert.equal(article(await pageWith(examples)).position, 2)
 })
 
 test('has the filters of the site in the search window, with values in articles', async (t) => {
@@ -206,7 +336,7 @@ test('has a button to bookmark each page, but not the bookmarks or a missing one
 
 test('has the Open Graph properties of articles, and of no other page', async (t) => {
   const files = render(await siteWith(t, {
-    'data/page-collection.yml': 'author:\n  title: Authors\n  url: /authors\n  memberType: Author\n  dateIssued: 2026-01-01\n',
+    ...collectionPage('author', '/authors', 'dateIssued: 2026-01-01\n'),
     'page/one.md': '---\ntype: Article\ntitle: One\ndateIssued: 2026-01-01\ntag: [Ink, A & B]\n---\n',
   }))
   const properties = (name: string) => [...files.get(name)!.matchAll(/<meta property="article:(.*?)" content="(.*?)"/g)].map(([, property, content]) => [property, content])
@@ -245,7 +375,7 @@ test('leaves out pages with a date in the future, and what refers to them, but i
   }
   const site = await siteWith(t, files)
   assert.deepEqual(site.unpublished.map(({ url }) => url), ['/later'])
-  assert.equal(site.seriesOf(site.page('/one')!)?.position, 1)
+  assert.deepEqual(site.seriesOf(site.page('/one')!).map(({ position }) => position), [1])
   const prod = render(site)
   assert.ok(!prod.has('later.html'))
   for (const [name, content] of prod) assert.doesNotMatch(content, /later/i, name)
@@ -257,12 +387,12 @@ test('leaves out pages with a date in the future, and what refers to them, but i
 test('leaves out pages with published: false, even in dev', async (t) => {
   const site = await siteWith(t, {
     'config.md': '---\ntitle: Test site\nurl: https://example.org\nfeed: { published: false }\nrobots: { published: false }\nnotFoundPage: { published: false }\ndefaults: [{ pageType: Documentation, published: false }]\n---\n',
-    'data/page-collection.yml': 'page-series: { published: false }\n',
+    ...collectionPage('page-series', '/series', 'published: false\n'),
     'page/one.md': '---\ntype: Article\ntitle: One\npublished: false\n---\n',
     'page/two.md': '---\ntype: Article\ntitle: Two\nrelated: [/one, /help]\n---\n',
   }, 'dev')
   const files = render(site)
-  assert.deepEqual(pageFiles(files).sort(), ['articles.html', 'authors.html', 'bookmarks.html', 'sitemap.xml', 'two.html'])
+  assert.deepEqual(pageFiles(files).sort(), ['articles.html', 'authors.html', 'bookmarks.html', 'index.html', 'sitemap.xml', 'two.html'])
   assert.doesNotMatch([...files.values()].join(''), /\/(one|help|series|feed\.xml)\b/)
 })
 

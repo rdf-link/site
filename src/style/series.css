@@ -1,5 +1,5 @@
 /* Series page */
-.series + .series {
+.series:not([hidden]) ~ .series:not([hidden]) {
   border-top: 1px solid currentColor;
   margin-top: 2rem;
   padding-top: 1rem;

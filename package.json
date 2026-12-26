@@ -23,6 +23,10 @@
       "types": "./dist/content/mod.d.ts",
       "default": "./dist/content/mod.js"
     },
+    "./data": {
+      "types": "./dist/data/mod.d.ts",
+      "default": "./dist/data/mod.js"
+    },
     "./template": {
       "types": "./dist/template/mod.d.ts",
       "default": "./dist/template/mod.js"
@@ -54,7 +58,7 @@
   "scripts": {
     "build": "node src/cli.ts build",
     "dev": "node src/cli.ts serve --mode dev",
-    "prepack": "rm -rf dist && tsc && tsc -p src/component && cp -R src/style dist/",
+    "prepack": "rm -rf dist && tsc && tsc -p src/component && cp -R src/style dist/ && cp src/data/*.yml dist/data/",
     "start": "node src/cli.ts serve",
     "test": "tsc --noEmit && tsc -p src/component --noEmit && tsc -p test && node --test \"test/*.test.ts\""
   },

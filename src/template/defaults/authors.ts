@@ -4,12 +4,12 @@ import { html, optional } from '../../utils/markup.ts'
 import type { IAuthor, IPage, ISite } from '../../type/mod.ts'
 import linkList, { datedLink } from '../element/link-list.ts'
 
-/* The defaults of its entry in data/page-collection.yml */
+/* Unless the site has its own page for that collection */
 export const AUTHORS = {
-  type: 'Collection',
+  type: 'CollectionPage',
   url: '/authors',
   title: 'Authors',
-  memberType: 'Author',
+  collection: 'author',
 } satisfies IPage
 
 export default function authors(site: ISite) {

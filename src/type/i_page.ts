@@ -11,6 +11,9 @@ export interface IFrontMatter {
   about?: OneOrMore<string> | null
   author?: string | null
   citation?: OneOrMore<string> | null
+  /* What a page of type CollectionPage shows: a collection or a series, by name.
+     The feed can have several */
+  collection?: OneOrMore<string> | null
   contribution?: OneOrMore<{ author: string, description: string }> | null
   dateCreated?: string | null
   dateIssued?: string | null
@@ -24,11 +27,10 @@ export interface IFrontMatter {
   inSitemap?: boolean | null
   isReplacedBy?: string | null
   language?: string | null
-  /* What a page of type Collection lists: one class, or for the feed, one type
-     of page or more */
-  memberType?: OneOrMore<'Article' | 'Author' | 'Collection' | 'Documentation' | 'Page' | 'PageSeries'> | null
   outlineMaxLevel?: number | null
   outlineMinLevel?: number | null
+  /* How many members a page of type CollectionPage shows at a time: all, without it */
+  pageSize?: number | null
   parent?: string[] | null
   priorVersion?: OneOrMore<string | { version?: string, url: string }> | null
   /* With false, the page is left out of the site */
@@ -45,8 +47,8 @@ export interface IFrontMatter {
 }
 
 /* A page of the site, with its defaults and its rendered Markdown. A page of
-   type Collection, or the one for missing addresses, has no content of its own:
-   a template writes it */
+   type CollectionPage has its members after it, and the one for missing
+   addresses has none: a template writes them */
 export interface IPage extends IFrontMatter {
   type: string
   url: string

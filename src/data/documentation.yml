@@ -1,0 +1,3 @@
+# Pages that explain how something works or how to use it
+class: https://ns.rdf.link/page/Documentation
+subClassOf: Page

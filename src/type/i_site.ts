@@ -1,6 +1,8 @@
+import type { ICollection, ISeries } from './i_collection.ts'
 import type { ILink } from './i_link.ts'
 import type { Markup } from '../utils/markup.ts'
 import type { IFrontMatter, IPage, OneOrMore } from './i_page.ts'
+import type { IType } from './i_type.ts'
 
 /* The site's own properties, as written in config.md: terms of the site
    ontology, https://ns.rdf.link/site/, with the same names */
@@ -59,14 +61,9 @@ export interface IAuthor {
   authorBio?: Markup
 }
 
-/* A series, with the name of its entry in data/page-series.yml as its id */
-export interface ISeries {
-  id: string
-  /* On the page that lists series, if there is one */
-  url: string | undefined
-  title: string
-  description?: string | null
-  pages: IPage[]
+/* A series that a page is in, with the page's position in it, from 1 */
+export interface ISeriesPart extends ISeries {
+  position: number
 }
 
 /* The site that templates get */
@@ -85,15 +82,18 @@ export interface ISite extends Omit<IConfig, 'feed' | 'notFoundPage' | 'robots'>
   series: ISeries[]
   /* By name: those that every site has, and those of data/link.yml */
   links: Record<string, ILink>
+  /* Those of data/link.yml alone, without what it changes in the others */
+  ownLinks: ILink[]
 
   /* The page at an address, such as /articles */
   page(url: string): IPage | undefined
-  /* The address of the page that lists every member of a class, from
-     data/page-collection.yml: the first, if there are several */
-  collectionUrl(memberType: IPage['memberType']): string | undefined
+  /* A collection, or a series, by its name */
+  collection(name: string): ICollection | ISeries | undefined
+  /* A declared type, by its name, such as Documentation or one of the site's own */
+  type(name: string): IType | undefined
   findAuthor(id: string | null | undefined): IAuthor | undefined
-  /* The series a page is in, with the page's position in it, from 1 */
-  seriesOf(page: IPage): ISeries & { position: number } | undefined
+  /* Every series a page is in, in the order of data/page-series.yml */
+  seriesOf(page: IPage): ISeriesPart[]
   /* What a reference names: the address of a page on this site, or the
      name or address of one of the links, such as top or #body. Undefined when
      there is none */

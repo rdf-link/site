@@ -34,7 +34,7 @@ const KEY = 'bookmarks'
 
 /* The heading of each type of page in the list, in order. A page of any other
    type is with the last */
-const HEADINGS = { Article: 'Articles', Collection: 'Collections', Documentation: 'Documentation', Page: 'Pages' }
+const HEADINGS = { Article: 'Articles', CollectionPage: 'Collections', Documentation: 'Documentation', Page: 'Pages' }
 
 const typeOf = ({ type }: IBookmarkPage) => (Object.hasOwn(HEADINGS, type) ? type : 'Page')
 

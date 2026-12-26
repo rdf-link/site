@@ -1,9 +1,11 @@
 /* Markdown to HTML, with footnotes, definition lists, and an id on every
    heading: the one written after it, as in ## Dates {#dates}, or one made from
-   its text. */
+   its text. A line such as {{ list article limit=5 }} shows a
+   collection. */
 import MarkdownIt, { type Token } from 'markdown-it'
 import deflist from 'markdown-it-deflist'
 import footnote from 'markdown-it-footnote'
+import type { IListReference } from '../type/mod.ts'
 
 const markdown = new MarkdownIt({ html: true, typographer: true })
   .use(deflist)
@@ -49,7 +51,37 @@ markdown.renderer.rules.footnote_caption = (tokens, index) => {
 markdown.renderer.rules.footnote_block_open = () => '<section class="footnotes" role="doc-endnotes" aria-label="Footnotes">\n<ol>\n'
 markdown.renderer.rules.footnote_block_close = () => '</ol>\n</section>\n'
 
-export const renderMarkdown = (text: string) => markdown.render(text)
+/* Gives the markup of a list */
+type ListRenderer = (reference: IListReference) => string
+
+/* A line of its own. Without a renderer, it is text like any other */
+markdown.block.ruler.before('paragraph', 'site_list', (state, line, _end, silent) => {
+  if (!state.env?.list || state.sCount[line]! - state.blkIndent >= 4) return false
+  const text = state.src.slice(state.bMarks[line]! + state.tShift[line]!, state.eMarks[line])
+  const written = /^\{\{\s*list\s+(.*?)\s*\}\}\s*$/.exec(text)?.[1]
+  if (!written) return false
+  if (silent) return true
+  const token = state.push('site_list', '', 0)
+  token.content = written
+  token.map = [line, line + 1]
+  state.line = line + 1
+  return true
+}, { alt: ['paragraph', 'blockquote', 'list'] })
+markdown.renderer.rules.site_list = (tokens, index, _options, env) => (env?.list as ListRenderer)(readReference(tokens[index]!.content).reference)
+
+export const renderMarkdown = (text: string, list?: ListRenderer) => markdown.render(text, { list })
+
+/* A collection's name, then its options, and those that are not options */
+function readReference(written: string): { reference: IListReference, wrong: string[] } {
+  const [name = '', ...options] = written.split(/\s+/)
+  const isLimit = (option: string) => /^limit=[1-9]\d*$/.test(option)
+  const limit = options.find(isLimit)?.slice('limit='.length)
+  return { reference: { name, limit: limit ? Number(limit) : undefined }, wrong: options.filter((option) => !isLimit(option)) }
+}
+
+/* The lists that Markdown shows, as written and as read */
+export const listReferences = (text: string) => markdown.parse(text, { list: () => '' })
+  .filter(({ type }) => type === 'site_list').map(({ content }) => ({ written: content, ...readReference(content) }))
 
 /* The text of rendered Markdown: the ends of blocks become spaces */
 export function plainText(content: string): string {

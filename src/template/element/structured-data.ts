@@ -1,13 +1,15 @@
 /* The page's structured data, as schema.org JSON-LD: the WebSite and its
    author, who publishes it, on every page; on pages of type Article, a
-   TechArticle, its author, and the CreativeWorkSeries it is part of, with its
-   position in it; every author on the authors page, and every series on the
-   series page. */
+   TechArticle, its author, and every CreativeWorkSeries it is part of, with its
+   position in it when there is only one, as a position doesn't say in which; every author on the authors page, every series on the series
+   page, a series on its own page, and on the page of a collection with a type of
+   the site's own, every member, with the addresses that the type declares. */
 import { lastChanged, withTime } from '../../utils/date.ts'
+import { list } from '../../utils/list.ts'
 import { html, raw } from '../../utils/markup.ts'
 import { absoluteUrl } from '../../utils/url.ts'
-import { plainText } from '../../utils/markdown.ts'
-import type { IAuthor, IPage, ISeries, ISite } from '../../type/mod.ts'
+import { plainText, renderMarkdown } from '../../utils/markdown.ts'
+import type { EntryValue, IAuthor, IEntry, IPage, IPropertyEntry, ISeries, ISeriesPart, ISite, IType } from '../../type/mod.ts'
 
 export default function structuredData(site: ISite, page: IPage) {
   const publisher = site.findAuthor(site.author)
@@ -17,10 +19,16 @@ export default function structuredData(site: ISite, page: IPage) {
     const series = site.seriesOf(page)
     nodes.push(article(site, page, series, publisher))
     authors.push(site.findAuthor(page.author))
-    if (series) nodes.push(seriesNode(site, series, publisher))
+    nodes.push(...series.map((part) => seriesNode(site, part, publisher)))
   }
-  if (page.memberType === 'Author') authors.push(...site.authors)
-  if (page.memberType === 'PageSeries') nodes.push(...site.series.map((series) => seriesNode(site, series, publisher)))
+  if (page.type === 'CollectionPage') {
+    const shown = site.collection(String(page.collection))
+    const memberType = shown && 'memberType' in shown && shown.memberType
+    if (memberType === 'Author') authors.push(...site.authors)
+    if (memberType === 'PageSeries') nodes.push(...site.series.map((series) => seriesNode(site, series, publisher)))
+    if (shown && 'type' in shown && shown.type) for (const entry of shown.entries ?? []) nodes.push(entryNode(site, entry, shown.type))
+    if (shown && 'pages' in shown) nodes.push(seriesNode(site, shown, publisher))
+  }
   /* Each author once: the site's is often the article's too */
   nodes.push(...[...new Set(authors.filter((author) => author !== undefined))].map((author) => person(site, author)))
 
@@ -38,7 +46,8 @@ const authorReference = (site: ISite, author: IAuthor | undefined) => author && 
 /* On the homepage when no page lists them */
 const authorId = (site: ISite, { id, url }: IAuthor) => absoluteUrl(site.url, url ?? `/#author-${id}`)
 
-const seriesId = (site: ISite, { id, url }: ISeries) => absoluteUrl(site.url, url ?? `/#series-${id}`)
+/* Never that of a page alone, as a series is not one */
+const seriesId = (site: ISite, { id, url }: ISeries) => absoluteUrl(site.url, url?.includes('#') ? url : `${url ?? '/'}#series-${id}`)
 
 const websiteId = (site: ISite) => absoluteUrl(site.url, '/#website')
 
@@ -55,7 +64,7 @@ function website(site: ISite, publisher: IAuthor | undefined) {
   }
 }
 
-function article(site: ISite, page: IPage, series: ReturnType<ISite['seriesOf']>, publisher: IAuthor | undefined) {
+function article(site: ISite, page: IPage, series: ISeriesPart[], publisher: IAuthor | undefined) {
   const modified = lastChanged(page)
   return {
     '@type': 'TechArticle',
@@ -71,8 +80,8 @@ function article(site: ISite, page: IPage, series: ReturnType<ISite['seriesOf']>
     inLanguage: page.language,
     author: authorReference(site, site.findAuthor(page.author) ?? publisher),
     publisher: authorReference(site, publisher),
-    isPartOf: [reference(websiteId(site)), ...(series ? [reference(seriesId(site, series))] : [])],
-    position: series?.position,
+    isPartOf: [reference(websiteId(site)), ...series.map((part) => reference(seriesId(site, part)))],
+    position: series.length === 1 ? series[0]?.position : undefined,
   }
 }
 
@@ -88,6 +97,31 @@ function seriesNode(site: ISite, series: ISeries, publisher: IAuthor | undefined
       : { url: absoluteUrl(site.url, page.url) })),
     publisher: authorReference(site, publisher),
   }
+}
+
+function entryNode(site: ISite, entry: IEntry, type: IType) {
+  const own = Object.entries(type.property ?? {}).map(([name, property]) => {
+    const values = list(entry[name]).filter((value) => value !== '').map((value) => jsonValue(site, value, property))
+      .filter((value) => value !== undefined)
+    return [term(property.path), values.length > 1 ? values : values[0]]
+  })
+  return {
+    '@type': term(type.class),
+    url: absoluteUrl(site.url, entry.url),
+    name: entry.title,
+    description: entry.description ?? undefined,
+    ...Object.fromEntries(own),
+  }
+}
+
+/* The terms of schema.org go by their names, as the context has them */
+const term = (address: string) => address.replace(/^https?:\/\/schema\.org\/(?=\w+$)/, '')
+
+function jsonValue(site: ISite, value: EntryValue, property: IPropertyEntry) {
+  /* Nothing for a page that is left out of the site */
+  if (property.class === 'Page' && !site.page(String(value))) return undefined
+  if (property.class === 'Page' || property.datatype === 'File' || property.datatype === 'Url') return absoluteUrl(site.url, String(value))
+  return property.datatype === 'Markdown' ? plainText(renderMarkdown(String(value))) : value
 }
 
 function person(site: ISite, author: IAuthor) {

@@ -1,19 +1,20 @@
 /* The Atom feed: the latest 20 pages with a published date or an updated date,
-   newest first by when they last changed. Its memberType, in config.md, is the
-   types of page it lists, and inFeed adds or removes a page whatever its type.
+   newest first by when they last changed. Its collection, in config.md, is
+   the collections of pages it lists, and inFeed adds or removes a page whatever its type.
    It has the site's title, and its own description, or else the site's. */
 import { lastChanged, timestamp, withTime } from '../../utils/date.ts'
 import { html, optional } from '../../utils/markup.ts'
 import { list } from '../../utils/list.ts'
 import { absoluteUrl } from '../../utils/url.ts'
 import type { IPage, ISite } from '../../type/mod.ts'
+import { pagesIn } from '../element/list.ts'
 
 /* The defaults of feed in config.md */
 export const FEED = {
-  type: 'Collection',
+  type: 'CollectionPage',
   url: '/feed.xml',
   title: 'Feed',
-  memberType: 'Article',
+  collection: 'article',
   inFeed: false,
   inSearch: false,
   inSitemap: false,
@@ -21,11 +22,11 @@ export const FEED = {
 
 export default function feed(site: ISite, page: IPage) {
   // Defaults
-  const types: string[] = list(page.memberType)
+  const members = new Set(list(page.collection).flatMap((name) => pagesIn(site, name)))
   const entries = site.pages
     .flatMap((member) => {
       const changed = lastChanged(member)
-      return (member.inFeed ?? types.includes(member.type)) && changed ? [{ member, changed }] : []
+      return (member.inFeed ?? members.has(member)) && changed ? [{ member, changed }] : []
     })
     .sort((a, b) => timestamp(b.changed) - timestamp(a.changed))
     .slice(0, 20)

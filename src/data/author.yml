@@ -1,0 +1,21 @@
+# The authors of a site's pages, in its data/author.yml
+class: https://ns.rdf.link/page/Author
+property:
+  authorName:
+    path: https://ns.rdf.link/page/authorName
+    label: author name
+    datatype: Text
+    required: true
+  authorPicture:
+    path: https://ns.rdf.link/page/authorPicture
+    label: author picture
+    datatype: File
+  authorBio:
+    path: https://ns.rdf.link/page/authorBio
+    label: author bio
+    datatype: Markdown
+  authorLink:
+    path: https://ns.rdf.link/page/authorLink
+    label: author link
+    datatype: Url
+    multiple: true

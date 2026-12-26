@@ -1,0 +1,26 @@
+# Links to pages, on the site or another, in its data/link.yml. One to a page on
+# the site can do without a title, as the page has its own
+class: https://ns.rdf.link/page/Link
+property:
+  title:
+    path: https://ns.rdf.link/page/title
+    label: title
+    datatype: Text
+  url:
+    path: https://ns.rdf.link/page/url
+    label: URL
+    datatype: Url
+    required: true
+  icon:
+    path: https://ns.rdf.link/page/icon
+    label: icon
+    datatype: Text
+  tag:
+    path: https://ns.rdf.link/page/tag
+    label: tag
+    datatype: Text
+    multiple: true
+  dateReferenced:
+    path: https://ns.rdf.link/page/dateReferenced
+    label: date referenced
+    datatype: Date

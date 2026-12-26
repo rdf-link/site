@@ -1,5 +1,5 @@
 /* A list of tags, each linked to the articles with it, on the page at the
-   address given: see component/page-tag-filter.ts. Without an address, they
+   address given: see component/page-list.ts. Without an address, they
    are not links. With the name of a filter, each is a value of it in search.
    Styled in tags.css. */
 import { attributes, html } from '../../utils/markup.ts'

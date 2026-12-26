@@ -1,7 +1,7 @@
 /* The colophon, under the title of pages of type Article: the facts of its
    publication, as a list of names and values. In a book, it is the note on who
-   published it and when, often at its end. Its series is linked to the one at
-   the end of the page, by page-links.ts. Left out when there is nothing to
+   published it and when, often at its end. Each of its series is linked to the
+   one at the end of the page, by page-links.ts. Left out when there is nothing to
    show. A date without a time shows without one. Styled in colophon.css.
 
    Its text is not searched, but each value is a Pagefind filter, named after its
@@ -10,8 +10,9 @@
 import { formatDate } from '../../utils/date.ts'
 import { html, join, optional } from '../../utils/markup.ts'
 import { list } from '../../utils/list.ts'
-import type { IPage, ISite, SearchFilter } from '../../type/mod.ts'
+import type { IPage, ISeriesPart, ISite, SearchFilter } from '../../type/mod.ts'
 import authorLink from './author-link.ts'
+import { seriesAnchor } from './page-links.ts'
 import tags from './tags.ts'
 import time from './time.ts'
 
@@ -20,14 +21,14 @@ export default function colophon(site: ISite, page: IPage) {
   const series = site.seriesOf(page)
   const status = page.version && page.status
   const priorVersions = join(list(page.priorVersion).map(priorVersion), ', ')
-  const tagList = tags(list(page.tag), site.collectionUrl('Article'), { filter: 'tag' })
+  const tagList = tags(list(page.tag), site.collection('article')?.url, { filter: 'tag' })
   const items = join([
     optional`<dt>Author</dt><dd data-pagefind-filter="author">${authorLink(site, page)}</dd>`,
     page.dateIssued && date('Published', 'dateIssued', page.dateIssued),
     page.dateModified && date('Updated', 'dateModified', page.dateModified),
     optional`<dt>Version</dt><dd data-pagefind-filter="version">${page.version}</dd>`,
     optional`<dt>Status</dt><dd data-pagefind-filter="status">${status}</dd>`,
-    series && html`<dt>Series</dt><dd><a href="#page-series" data-pagefind-filter="series">${series.title}</a>, part ${series.position} of ${series.pages.length}</dd>`,
+    series.length > 0 && html`<dt>Series</dt>${series.map(seriesPart)}`,
     optional`<dt>Prior versions</dt><dd>${priorVersions}</dd>`,
     optional`<dt>Tags</dt><dd>${tagList}</dd>`,
   ], '\n    ')
@@ -40,6 +41,10 @@ export default function colophon(site: ISite, page: IPage) {
 
 function date(name: string, filter: SearchFilter, value: string) {
   return html`<dt>${name}</dt><dd data-pagefind-filter="${filter}:${value.slice(0, 10)}">${time(value, formatDate)}</dd>`
+}
+
+function seriesPart(series: ISeriesPart) {
+  return html`<dd><a href="#${seriesAnchor(series)}" data-pagefind-filter="series">${series.title}</a>, part ${series.position} of ${series.pages.length}</dd>`
 }
 
 function priorVersion(prior: string | { version?: string, url: string }) {

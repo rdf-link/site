@@ -6,7 +6,7 @@ import type { IPage } from '../../type/mod.ts'
 const SCRIPTS = [
   '/js/site-nav.js',
   '/js/page-bookmark.js',
-  '/js/page-tag-filter.js',
+  '/js/page-list.js',
   '/js/page-table-of-contents.js',
   '/pagefind/pagefind-component-ui.js',
 ]

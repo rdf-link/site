@@ -15,3 +15,8 @@
 .colophon dd, .colophon .tags {
   margin: 0;
 }
+
+/* Under one another when a name has several values, such as series */
+.colophon dd {
+  grid-column: 2;
+}

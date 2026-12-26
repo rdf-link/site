@@ -23,7 +23,6 @@ defaults:
 ---
 `,
   'data/author.yml': 'ada:\n  authorName: Ada\n',
-  'data/page-collection.yml': '',
   'data/link.yml': 'example:\n  title: Example\n  url: https://example.com/\n',
   'data/page-series.yml': '',
   'page/one.md': '---\ntype: Article\ntitle: One\ndateIssued: 2026-01-01\n---\n\nFirst.\n',

@@ -6,19 +6,28 @@
    as set, so it turns its default off. */
 import { readFile, readdir } from 'node:fs/promises'
 import path from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { parse } from 'yaml'
+import { DEFAULT_TYPES, typeName } from '../data/mod.ts'
 import { checkSite, SiteError } from './check.ts'
-import { timestamp } from '../utils/date.ts'
+import { byDateIssued, timestamp } from '../utils/date.ts'
 import { raw } from '../utils/markup.ts'
 import { list } from '../utils/list.ts'
 import { renderMarkdown } from '../utils/markdown.ts'
-import { BOOKMARKS_PAGE, COLLECTIONS, FEED, linksOf, NOT_FOUND_PAGE, ROBOTS } from '../template/mod.ts'
-import type { IAuthor, IConfig, IFrontMatter, ILink, ILinkEntry, IPage, ISeries, ISite, Mode, OneOrMore } from '../type/mod.ts'
+import { BOOKMARKS_PAGE, collectionPages, collectionPageUrl, collectionsOf, FEED, HOME_PAGE, isDefaultLink, linksOf, listElement, NOT_FOUND_PAGE, ROBOTS } from '../template/mod.ts'
+import type { IAuthor, ICollection, ICollectionEntry, IConfig, IEntry, IFrontMatter, ILink, ILinkEntry, IPage, ISeries, ISite, IType, ITypeEntry, ITypeTemplate, Mode, OneOrMore } from '../type/mod.ts'
 
 /* The files of data, as written, each entry by its name */
 type Entries<Entry> = Record<string, Entry>
 type AuthorEntry = Omit<IAuthor, 'id' | 'url' | 'authorBio'> & { authorBio?: string | null }
 type SeriesEntry = Pick<ISeries, 'title' | 'description'> & { page?: OneOrMore<string> | null }
+
+/* The files of data that this package has a use for. Any other has the members of
+   the collection with its name */
+const DATA = ['author', 'collection', 'link', 'page-series']
+
+/* The type of a page that doesn't say */
+const DEFAULT_PAGE_TYPE = 'Article'
 
 /* Pages with published: false and, in prod, those with a dateIssued in the
    future are checked like the others, then left out, with what refers to them.
@@ -27,21 +36,32 @@ export async function loadSite(source: string, mode: Mode = 'prod'): Promise<ISi
   const { data: config } = await readMarkdown<IConfig>(source, 'config.md')
   const readData = async <Entry>(name: string): Promise<Entries<Entry>> =>
     parseYaml(`data/${name}.yml`, await readFile(path.join(source, 'data', `${name}.yml`), 'utf8'))
-  const [authorData, collectionData, linkData, seriesData] = await Promise.all([
+  /* For those that a site can do without */
+  const readOptional = <Entry>(name: string) => readData<Entry>(name).catch((error): Entries<Entry> => {
+    if (error.code === 'ENOENT') return {}
+    throw error
+  })
+  const [authorData, linkData, seriesData, collectionData, typeData, templates] = await Promise.all([
     readData<AuthorEntry>('author'),
-    readData<IFrontMatter | null>('page-collection'),
     readData<ILinkEntry | null>('link'),
     readData<SeriesEntry>('page-series'),
+    readOptional<Partial<ICollectionEntry> | null>('collection'),
+    readTypes(source),
+    readTemplates(source),
   ])
+
+  const ownNames = (await readdir(path.join(source, 'data'))).filter((file) => file.endsWith('.yml'))
+    .map((file) => path.basename(file, '.yml')).filter((name) => !DATA.includes(name)).sort()
+  const ownData = Object.fromEntries(await Promise.all(ownNames.map(async (name): Promise<[string, Entries<IEntry>]> => [name, await readData(name)])))
 
   const names = (await readdir(path.join(source, 'page'))).filter((name) => name.endsWith('.md')).sort()
   const files = await Promise.all(names.map(async (name) => {
-    const { data, body } = await readMarkdown<IFrontMatter & { type: string }>(source, `page/${name}`)
+    const { data, body } = await readMarkdown<IFrontMatter>(source, `page/${name}`)
     return { file: `page/${name}`, url: data.url ?? `/${path.basename(name, '.md')}`, data, body }
   }))
 
   /* From here on, the data is as its types say */
-  checkSite({ config, author: authorData, collection: collectionData, link: linkData, series: seriesData, pages: files })
+  checkSite({ config, author: authorData, collection: collectionData, link: linkData, series: seriesData, types: typeData, own: ownData, templates, pages: files })
 
   const withDefaults = (page: IPage): IPage => {
     const defaults = (config.defaults ?? []).filter(({ pageType }) => !pageType || pageType === page.type)
@@ -54,26 +74,25 @@ export async function loadSite(source: string, mode: Mode = 'prod'): Promise<ISi
   const sitePage = (page: IPage, changes?: IFrontMatter | null) =>
     withDefaults({ ...page, ...changes, type: changes?.type ?? page.type, url: changes?.url ?? page.url })
 
-  /* Those that every site has, unless left empty, then the site's own, which are
-     checked to have a url */
-  const pages = Object.entries({ ...COLLECTIONS, ...collectionData }).flatMap(([name, entry]) => {
-    if (!entry) return []
-    const page = COLLECTIONS[name] ?? { type: 'Collection', url: entry.url! }
-    return [sitePage(page, { ...entry, memberType: entry.memberType ?? page.memberType ?? null })]
-  })
-  for (const { url, data, body } of files) {
-    pages.push({ ...withDefaults({ ...data, url }), content: raw(renderMarkdown(body)) })
-  }
+  /* Their Markdown is rendered last, as it can show collections of the site */
+  const bodies = new Map(files.map(({ url, data, body }) => [withDefaults({ ...data, type: data.type ?? DEFAULT_PAGE_TYPE, url }), body]))
+  /* Checked to have a title and a memberType */
+  const collectionEntries = collectionsOf(collectionData) as Entries<ICollectionEntry>
+  const pages = [...collectionPages([...bodies.keys()], collectionEntries).map(withDefaults), ...bodies.keys()]
+  const pagesWithoutFeed = [...pages]
+
+  /* Unless the site has its own, even one left out */
+  if (!pages.some(({ url }) => url === HOME_PAGE.url)) pages.push(withDefaults({ ...HOME_PAGE, title: config.title }))
 
   const feed = config.feed === null ? undefined : sitePage(FEED, config.feed)
   const robots = config.robots === null ? undefined : sitePage(ROBOTS, config.robots)
   pages.push(...[feed, robots].filter((page) => page !== undefined))
 
-  /* The address of the page that lists every member of a class, or of the
-     place of one of them in it. Undefined on a site without that page, which
-     the feed is not */
-  const collectionUrl = (memberType: IFrontMatter['memberType'], id?: string) => {
-    const url = [...byUrl.values()].find((page) => page !== feed && page.type === 'Collection' && page.memberType === memberType)?.url
+  /* The address of the page that shows a collection or a series, or of the place
+   of one of its members in it. Undefined without that page, which the feed is
+   not */
+  const urlOf = (name: string, id?: string) => {
+    const url = collectionPageUrl(pagesWithoutFeed.filter((page) => byUrl.get(page.url) === page), name)
     return url && (id ? `${url}#${id}` : url)
   }
 
@@ -97,16 +116,28 @@ export async function loadSite(source: string, mode: Mode = 'prod'): Promise<ISi
   const authors = Object.entries(authorData).map(([id, { authorBio, ...author }]): IAuthor => ({
     ...author,
     id,
-    url: collectionUrl('Author', id),
+    url: urlOf('author', id),
     ...(authorBio && { authorBio: raw(renderMarkdown(authorBio)) }),
   }))
   const isUnpublished = (address: string) => unpublished.some(({ url }) => url === address)
-  const links = Object.fromEntries(Object.entries(linksOf(config, collectionData, linkData, (url) => byUrl.has(url)))
+  const links = Object.fromEntries(Object.entries(linksOf(config, (name) => collectionPageUrl(pagesWithoutFeed, name), linkData, (url) => byUrl.has(url)))
     .filter(([, { url }]) => !isUnpublished(url))
     .map(([name, link]): [string, ILink] => [name, { ...link, title: link.title ?? byUrl.get(link.url)?.title ?? link.url }]))
-  const series = readSeries(seriesData, byUrl, (id) => collectionUrl('PageSeries', id))
+  const series = readSeries(seriesData, byUrl, (id) => urlOf(id) ?? urlOf('page-series', id))
+  const types = new Map<string, IType>(Object.entries(DEFAULT_TYPES))
+  /* The site's own, which can't have the same names */
+  for (const [name, type] of Object.entries(typeData)) {
+    const template = Object.entries(templates).find(([file]) => path.parse(file).name === name)?.[1]
+    /* Checked to be a function */
+    types.set(typeName(name), { ...type, ...(template !== undefined && { template: template as ITypeTemplate }) })
+  }
+  const collections = new Map<string, ICollection | ISeries>([
+    ...Object.entries(collectionEntries).map(([id, entry]): [string, ICollection] =>
+      [id, { ...entry, id, url: urlOf(id), ...(ownData[id] && { entries: Object.values(ownData[id]), ...(types.has(entry.memberType) && { type: types.get(entry.memberType)! }) }) }]),
+    ...series.map((item): [string, ISeries] => [item.id, item]),
+  ])
 
-  return {
+  const site: ISite = {
     ...config,
     pages: published,
     unpublished,
@@ -114,18 +145,20 @@ export async function loadSite(source: string, mode: Mode = 'prod'): Promise<ISi
     notFoundPage,
     robots: published.find((page) => page === robots),
     articles: published.filter(({ type }) => type === 'Article')
-      .sort((a, b) => (b.dateIssued ? timestamp(b.dateIssued) : -Infinity) - (a.dateIssued ? timestamp(a.dateIssued) : -Infinity) || 0),
+      .sort(byDateIssued),
     authors,
     series,
     links,
+    ownLinks: Object.entries(links).filter(([name]) => linkData[name] && !isDefaultLink(name, config)).map(([, link]) => link),
 
     page: (url) => byUrl.get(url),
-    collectionUrl: (memberType) => collectionUrl(memberType),
+    collection: (name) => collections.get(name),
+    type: (name) => types.get(name),
     findAuthor: (id) => authors.find((author) => author.id === id),
 
     seriesOf(page) {
-      const found = series.find((candidate) => candidate.pages.includes(page))
-      return found && { ...found, position: found.pages.indexOf(page) + 1 }
+      return series.filter(({ pages }) => pages.includes(page))
+        .map((found) => ({ ...found, position: found.pages.indexOf(page) + 1 }))
     },
 
     reference(name) {
@@ -133,15 +166,45 @@ export async function loadSite(source: string, mode: Mode = 'prod'): Promise<ISi
       return links[name] ?? Object.values(links).find(({ url }) => url === name) ?? (page && { title: page.title ?? page.url, url: page.url })
     },
   }
+
+  for (const [page, body] of bodies) page.content = raw(renderMarkdown(body, (reference) => String(listElement(site, page, reference) ?? '')))
+  return site
 }
 
-/* Every series, with its published pages rather than their addresses. A page is in one
-   series at most */
+/* The names of what is in a folder that a site can do without */
+const readFolder = async (folder: string): Promise<string[]> => (await readdir(folder).catch((error) => {
+  if (error.code === 'ENOENT') return []
+  throw error
+})).sort()
+
+/* The site's own types, by file, without its extension */
+async function readTypes(source: string): Promise<Entries<ITypeEntry>> {
+  const files = (await readFolder(path.join(source, 'type'))).filter((name) => name.endsWith('.yml'))
+  return Object.fromEntries(await Promise.all(files.map(async (file): Promise<[string, ITypeEntry]> =>
+    [path.basename(file, '.yml'), parseYaml(`type/${file}`, await readFile(path.join(source, 'type', file), 'utf8'))])))
+}
+
+/* What each of the site's templates, for its own types, exports by default. Any
+   in a folder are for those to import */
+async function readTemplates(source: string): Promise<Record<string, unknown>> {
+  const folder = path.join(source, 'template')
+  const files = (await readFolder(folder)).filter((name) => /\.[jt]s$/.test(name))
+  return Object.fromEntries(await Promise.all(files.map(async (file): Promise<[string, unknown]> => {
+    try {
+      return [file, (await import(pathToFileURL(path.resolve(folder, file)).href)).default]
+    } catch (error) {
+      throw new SiteError(`template/${file}: ${error instanceof Error ? error.message : error}`, { cause: error })
+    }
+  })))
+}
+
+/* Every series, with its published pages rather than their addresses. A page can
+   be in several series, but only once in each */
 function readSeries(data: Entries<SeriesEntry>, byUrl: Map<string, IPage>, urlOf: (id: string) => string | undefined): ISeries[] {
-  const seen = new Set<string>()
   return Object.entries(data).map(([id, { page: urls, ...series }]) => {
+    const seen = new Set<string>()
     const pages = list(urls).map((url) => {
-      if (seen.has(url)) throw new SiteError(`data/page-series.yml: ${id} lists ${url}, which is already in a series`)
+      if (seen.has(url)) throw new SiteError(`data/page-series.yml: ${id} lists ${url} more than once`)
       seen.add(url)
       /* Checked to be there, unless it is left out */
       return byUrl.get(url)

@@ -1,0 +1,17 @@
+# Series of pages to read in order, in its data/page-series.yml
+class: https://ns.rdf.link/page/PageSeries
+property:
+  title:
+    path: https://ns.rdf.link/page/title
+    label: title
+    datatype: Text
+    required: true
+  description:
+    path: https://ns.rdf.link/page/description
+    label: description
+    datatype: Text
+  page:
+    path: https://ns.rdf.link/page/page
+    label: page
+    class: Page
+    multiple: true

@@ -1,5 +1,5 @@
-/* The links at the end of a page: its series, with the previous and next
-   pages side by side in equal halves, and its related content, each under a
+/* The links at the end of a page: each of its series, with the previous and
+   next pages side by side in equal halves, and its related content, each under a
    line the main content's full width. Like its metadata, they are about the page
    rather than part of it, so in the interface's font */
 .page-links, .page-links h2 {

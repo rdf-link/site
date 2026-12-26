@@ -1,22 +1,24 @@
 /* The links that every site has, by the names that references can use, and that
    data/link.yml can change or, left empty, remove. A link to a page has the
    page's title, unless it has its own. */
-import type { IConfig, IFrontMatter, ILinkEntry } from '../../type/mod.ts'
-import { COLLECTIONS } from '../page/collection.ts'
+import type { IConfig, ILinkEntry } from '../../type/mod.ts'
+import { ARTICLES } from './articles.ts'
+import { AUTHORS } from './authors.ts'
 import { BOOKMARKS_PAGE } from './bookmarks.ts'
 import { FEED } from './feed.xml.ts'
 import { iconOf } from './icon.ts'
+import { SERIES } from './series.ts'
 
-type Collections = Record<string, IFrontMatter | null>
+/* The address of the page that shows a collection, by its name */
+type UrlOf = (name: string) => string | undefined
 
-function defaultLinks(config: IConfig, collections: Collections): Record<string, ILinkEntry> {
-  const collectionUrl = (name: string) => collections[name]?.url ?? COLLECTIONS[name]!.url
+function defaultLinks(config: IConfig, urlOf: UrlOf): Record<string, ILinkEntry> {
   const isOnGitHub = String(config.repository).startsWith('https://github.com/')
   return {
     home: { title: 'Home', url: '/' },
-    articles: { url: collectionUrl('article') },
-    authors: { url: collectionUrl('author'), icon: iconOf('author') },
-    series: { url: collectionUrl('page-series') },
+    articles: { url: urlOf('article') ?? ARTICLES.url },
+    authors: { url: urlOf('author') ?? AUTHORS.url, icon: iconOf('author') },
+    series: { url: urlOf('page-series') ?? SERIES.url },
     bookmarks: { url: BOOKMARKS_PAGE.url, icon: iconOf('bookmark') },
     feed: { url: config.feed?.url ?? FEED.url, icon: iconOf('rss') },
     top: { title: 'Back to top', url: '#body', icon: iconOf('up') },
@@ -31,8 +33,8 @@ function defaultLinks(config: IConfig, collections: Collections): Record<string,
 
 /* A site's links, by name: its own, each with the default's properties that it
    doesn't set, then the other defaults, without those to pages it doesn't have */
-export function linksOf(config: IConfig, collections: Collections, own: Record<string, ILinkEntry | null>, hasPage: (url: string) => boolean): Record<string, ILinkEntry> {
-  const defaults = defaultLinks(config, collections)
+export function linksOf(config: IConfig, urlOf: UrlOf, own: Record<string, ILinkEntry | null>, hasPage: (url: string) => boolean): Record<string, ILinkEntry> {
+  const defaults = defaultLinks(config, urlOf)
   const links: Record<string, ILinkEntry> = {}
   for (const [name, link] of Object.entries(own)) if (link) links[name] = { ...defaults[name], ...link }
   for (const [name, link] of Object.entries(defaults)) {
@@ -42,4 +44,4 @@ export function linksOf(config: IConfig, collections: Collections, own: Record<s
 }
 
 /* Whether a name is that of a default, which can be left empty */
-export const isDefaultLink = (name: string, config: IConfig, collections: Collections) => Object.hasOwn(defaultLinks(config, collections), name)
+export const isDefaultLink = (name: string, config: IConfig) => Object.hasOwn(defaultLinks(config, () => undefined), name)

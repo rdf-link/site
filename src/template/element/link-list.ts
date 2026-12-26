@@ -25,7 +25,7 @@ export default function linkList(links: IItem[], { ordered = false } = {}) {
   return ordered ? html`<ol>${items}</ol>` : html`<ul>${items}</ul>`
 }
 
-function linkItem({ title, url, date, isCurrent }: IItem) {
+export function linkItem({ title, url, date, isCurrent }: IItem) {
   // Defaults
   const name = title ?? url
   const link = isCurrent ? html`<span aria-current="page">${name}</span>` : html`<a href="${url}">${name}</a>`

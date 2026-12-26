@@ -26,3 +26,7 @@ export const timestamp = (date: string) => Date.parse(withTime(date))
 
 /* When a page last changed: when it was updated, or else published */
 export const lastChanged = ({ dateModified, dateIssued }: Pick<IFrontMatter, 'dateModified' | 'dateIssued'>) => dateModified ?? dateIssued
+
+/* Sorts pages newest first, then those without a date */
+export const byDateIssued = (a: Pick<IFrontMatter, 'dateIssued'>, b: Pick<IFrontMatter, 'dateIssued'>) =>
+  (b.dateIssued ? timestamp(b.dateIssued) : -Infinity) - (a.dateIssued ? timestamp(a.dateIssued) : -Infinity) || 0

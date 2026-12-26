@@ -5,5 +5,11 @@ export interface ISiteFiles {
   collection: unknown
   link: unknown
   series: unknown
-  pages: { file: string, url: unknown, data: unknown }[]
+  /* The site's own data files, by file */
+  own: Record<string, unknown>
+  /* The site's own types, by file, without its extension */
+  types: Record<string, unknown>
+  /* What the site's templates export by default, by file */
+  templates: Record<string, unknown>
+  pages: { file: string, url: unknown, data: unknown, body: string }[]
 }
