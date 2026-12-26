@@ -1,12 +1,14 @@
 /* The head: the page's title, description and address, for
    browsers, search engines and link previews, its stylesheets and its
    structured data. */
+import { formatOf } from '../../config/mod.ts'
 import { attributes, html, optional } from '../../utils/markup.ts'
 import { list } from '../../utils/list.ts'
 import { absoluteUrl } from '../../utils/url.ts'
 import { plainText } from '../../utils/markdown.ts'
 import type { IPage, ISite } from '../../type/mod.ts'
 import articleMetadata from '../element/article-metadata.ts'
+import pageFiles from '../element/page-files.ts'
 import structuredData from '../element/structured-data.ts'
 
 export default function head(site: ISite, page: IPage) {
@@ -19,7 +21,7 @@ export default function head(site: ISite, page: IPage) {
   const image = absoluteUrl(site.url, page.image ?? siteDefaults.image)
   const imageDescription = page.image ? page.imageDescription : siteDefaults.imageDescription
   const type = page.type === 'Article' ? 'article' : 'website'
-  const isSvg = /\.svg(#|$)/.test(site.favicon ?? '')
+  const [, ...otherFiles] = pageFiles(site, page)
   const locale = page.language?.replace('-', '_')
 
   // Template
@@ -31,7 +33,7 @@ export default function head(site: ISite, page: IPage) {
     ${optional`<meta name="theme-color" content="${site.themeColor}">`}
 
     <link rel="canonical" href="${url}">
-    ${site.favicon && html`<link rel="icon"${attributes({ type: isSvg && 'image/svg+xml', href: site.favicon })}>`}
+    ${site.favicon && html`<link rel="icon"${attributes({ type: formatOf(site.favicon)?.mediaType, href: site.favicon })}>`}
     ${optional`<link rel="apple-touch-icon" sizes="180x180" href="${site.touchIcon}">`}
 
     <meta property="og:title" content="${title}" />
@@ -45,6 +47,7 @@ export default function head(site: ISite, page: IPage) {
     ${page.type === 'Article' && articleMetadata(site, page)}
 
     ${optional`<link type="application/atom+xml" rel="alternate" href="${absoluteUrl(site.url, site.feed?.url)}" title="${site.title}" />`}
+    ${otherFiles.map((file) => html`<link type="${file.format?.mediaType}" rel="alternate" href="${absoluteUrl(site.url, file.url)}" />`)}
 
     ${list(site.stylesheet).map((url) => html`<link rel="stylesheet" href="${url}" />`)}
     <link href="/pagefind/pagefind-component-ui.css" rel="stylesheet" media="print" onload="this.media='all'">

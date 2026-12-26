@@ -1,0 +1,56 @@
+# The formats of files: the media type of each, and its extensions. They are those of the
+# file ontology, by name
+Css:
+  mediaType: text/css
+  extension: css
+Gif:
+  mediaType: image/gif
+  extension: gif
+Html:
+  mediaType: text/html
+  extension: html
+Ico:
+  mediaType: image/vnd.microsoft.icon
+  extension: ico
+JavaScript:
+  mediaType: text/javascript
+  extension: [js, mjs]
+Jpeg:
+  mediaType: image/jpeg
+  extension: [jpg, jpeg]
+Json:
+  mediaType: application/json
+  extension: json
+JsonLd:
+  mediaType: application/ld+json
+  extension: jsonld
+Markdown:
+  mediaType: text/markdown
+  extension: [md, markdown]
+Pdf:
+  mediaType: application/pdf
+  extension: pdf
+Png:
+  mediaType: image/png
+  extension: png
+Svg:
+  mediaType: image/svg+xml
+  extension: svg
+Text:
+  mediaType: text/plain
+  extension: txt
+Turtle:
+  mediaType: text/turtle
+  extension: ttl
+Wasm:
+  mediaType: application/wasm
+  extension: wasm
+Webp:
+  mediaType: image/webp
+  extension: webp
+Woff2:
+  mediaType: font/woff2
+  extension: woff2
+Xml:
+  mediaType: application/xml
+  extension: xml

@@ -264,7 +264,7 @@ test('has the icons of the site when it sets them, and a default favicon', async
   assert.doesNotMatch(byDefault, /rel="apple-touch-icon"/)
   assert.doesNotMatch(render(await siteWith(t, { 'config.md': '---\nurl: https://example.org\nfavicon:\n---\n' })).get('one.html')!, /rel="icon"/)
   const page = render(await siteWith(t, { 'config.md': '---\ntitle: Test site\nurl: https://example.org\nfavicon: /a.ico\ntouchIcon: /b.png\n---\n' })).get('one.html')!
-  assert.match(page, /<link rel="icon" href="\/a\.ico">\s+<link rel="apple-touch-icon" sizes="180x180" href="\/b\.png">/)
+  assert.match(page, /<link rel="icon" type="image\/vnd\.microsoft\.icon" href="\/a\.ico">\s+<link rel="apple-touch-icon" sizes="180x180" href="\/b\.png">/)
 })
 
 test('writes the colophon, series, tags and links of an article in the page itself', async (t) => {

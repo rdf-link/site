@@ -54,6 +54,15 @@ test('has the links that every site has, which the site can change, remove or ad
   assert.equal(without.reference('source-code'), undefined)
 })
 
+test('has the files of its asset folder, each with the format of its extension', async (t) => {
+  const { assets } = await siteWith(t, { 'asset/CNAME': '', 'asset/.DS_Store': '', 'asset/img/My photo.JPG': '' })
+  const formats = Object.fromEntries(assets.map(({ url, format }) => [url, format?.mediaType]))
+  assert.equal(formats['/img/My%20photo.JPG'], 'image/jpeg')
+  assert.equal(formats['/a.svg'], 'image/svg+xml')
+  assert.ok('/CNAME' in formats && formats['/CNAME'] === undefined)
+  assert.ok(!('/.DS_Store' in formats))
+})
+
 test('finds the series of a page', async (t) => {
   const site = await siteWith(t, { 'data/page-series.yml': series('/two', '/one') })
   assert.deepEqual(site.seriesOf(site.page('/one')!).map(({ id, position }) => [id, position]), [['examples', 2]])

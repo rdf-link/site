@@ -16,7 +16,7 @@ property:
   icon:
     path: https://ns.rdf.link/page/icon
     label: icon
-    datatype: Text
+    datatype: File
     maxCount: 1
   tag:
     path: https://ns.rdf.link/page/tag

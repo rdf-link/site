@@ -4,7 +4,7 @@
    is fine, unless it has a minCount. */
 import { CONFIG, configWith, SEARCH_FILTERS } from '../config/mod.ts'
 import { DEFAULT_TYPES, typeName } from '../data/mod.ts'
-import { BOOKMARKS_PAGE, collectionPages, collectionPageUrl, collectionsOf, defaultCollection, HOME_PAGE, isDefaultLink, linksOf, MEMBER_TYPES, PAGE_TYPES } from '../template/mod.ts'
+import { BOOKMARKS_PAGE, collectionPages, collectionPageUrl, collectionsOf, defaultCollection, HOME_PAGE, ICONS, iconUrl, isDefaultLink, linksOf, MEMBER_TYPES, PAGE_TYPES, SCRIPTS, SITEMAP } from '../template/mod.ts'
 import { timestamp } from '../utils/date.ts'
 import { listReferences } from '../utils/markdown.ts'
 import type { Datatype, ICollectionEntry, IConfig, IDefaultPropertyEntry, IDescribed, ILinkEntry, IPage, IPropertyEntry, ISiteFiles, ITypeEntry, ValueClass } from '../type/mod.ts'
@@ -18,6 +18,8 @@ interface IKnown {
   /* By name and by address */
   links: Set<unknown>
   authors: Set<unknown>
+  /* The addresses of its files, and of those that this package publishes with them */
+  files: Set<unknown>
   /* With the series */
   collections: Set<unknown>
   /* Those of them whose members are pages */
@@ -58,7 +60,15 @@ const filePath = matches('the address of a file on this site, such as /feed.xml'
 
 const fullUrl = matches('a full address, such as https://example.org/', /^https?:\/\/\S+$/)
 
-const fileUrl = matches('an address on this site, such as /img/photo.jpg, or a full one, such as https://example.org/photo.jpg', /^(\/(?!\/)|https?:\/\/)\S+$/)
+const fileAddress = matches('an address on this site, such as /img/photo.jpg, or a full one, such as https://example.org/photo.jpg', /^(\/(?!\/)|https?:\/\/)\S+$/)
+
+/* One of the site has to be there. Those elsewhere aren't looked for */
+const fileUrl: Check = (name, value, known) => {
+  const problems = fileAddress(name, value, known)
+  if (problems.length > 0) return problems
+  const address = String(value).replace(/[?#].*$/, '')
+  return !address.startsWith('/') || known.files.has(address) ? [] : [`${name} names ${address}, which is not a file in asset`]
+}
 
 const entryName = /^[a-z0-9-]+$/
 
@@ -197,7 +207,15 @@ function entryOf(declared: unknown, more: Record<string, Check> = {}, ...require
 }
 
 /* The types of page depend on those that the site declares */
-export const PAGE: Record<string, Check> = { ...checksOf(DEFAULT_TYPES.Page), type: pageType }
+export const PAGE: Record<string, Check> = {
+  ...checksOf(DEFAULT_TYPES.Page),
+  type: pageType,
+  /* HTML is what the address of a page has by default */
+  format: (name, value, known) => {
+    const problems = valueOf(DEFAULT_TYPES.Page!.property!.format!)(name, value, known)
+    return problems.length > 0 || [value].flat().includes('html') ? problems : [`${name} must have html, with any others`]
+  },
+}
 
 /* The page's own type says whether it needs a collection, and what other
    properties it has. Without one, it is an Article */
@@ -278,11 +296,12 @@ const both = (first: Check, second: Check): Check => (name, value, known) => [..
 export const SITE: Record<string, Check> = {
   ...checksOf(DEFAULT_TYPES.Site),
   defaults: oneOrMore(properties({ ...without(SITE_PAGE, 'title'), pageType })),
-  feed: properties({ ...SITE_PAGE, ...checksOf(DEFAULT_TYPES.FeedPage), collection: oneOrMore(pageCollection), url: filePath }),
+  /* This and robots.txt have one format, which their address says */
+  feed: properties({ ...without(SITE_PAGE, 'format'), ...checksOf(DEFAULT_TYPES.FeedPage), collection: oneOrMore(pageCollection), url: filePath }),
   notFoundPage: properties({ ...SITE_PAGE, type: pageType, url: oneOf(CONFIG.notFoundPage.url) }),
   /* Names, or what each is called, by name */
   searchFilter: either(isObject, properties(Object.fromEntries(Object.keys(SEARCH_FILTERS).map((name) => [name, text]))), checksOf(DEFAULT_TYPES.Site).searchFilter!),
-  robots: both(properties({ ...SITE_PAGE, ...checksOf(DEFAULT_TYPES.RobotsPage), url: oneOf(CONFIG.robots.url) }), userAgents),
+  robots: both(properties({ ...without(SITE_PAGE, 'format'), ...checksOf(DEFAULT_TYPES.RobotsPage), url: oneOf(CONFIG.robots.url) }), userAgents),
 }
 
 /* The types of page that only config.md has, such as RobotsPage */
@@ -313,6 +332,9 @@ export function checkSite(files: ISiteFiles): void {
     types,
     links: new Set(),
     authors: new Set(Object.keys(entriesOf(files.author))),
+    files: new Set([...files.assets, ...Object.keys(ICONS).map(iconUrl), ...SCRIPTS, CONFIG.stylesheet, SITEMAP.url, config.feed?.url, config.robots?.url,
+      /* Only published for a site without its own */
+      ...(config.favicon === CONFIG.favicon ? [CONFIG.favicon] : [])]),
   }
 
   const links = linksOf(config, (name) => collectionPageUrl(shownPages, name), entriesOf(files.link) as Record<string, ILinkEntry | null>, (url) => known.pages.has(url))

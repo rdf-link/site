@@ -8,7 +8,7 @@ import { readFile, readdir } from 'node:fs/promises'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { parse } from 'yaml'
-import { configWith } from '../config/mod.ts'
+import { configWith, formatOf } from '../config/mod.ts'
 import { DEFAULT_TYPES, typeName } from '../data/mod.ts'
 import { checkSite, SiteError } from './check.ts'
 import { byDateIssued, timestamp } from '../utils/date.ts'
@@ -46,13 +46,14 @@ export async function loadSite(source: string, mode: Mode = 'prod'): Promise<ISi
     if (error.code === 'ENOENT') return {}
     throw error
   })
-  const [authorData, linkData, seriesData, collectionData, typeData, templates] = await Promise.all([
+  const [authorData, linkData, seriesData, collectionData, typeData, templates, assets] = await Promise.all([
     readData<AuthorEntry>('author'),
     readData<ILinkEntry | null>('link'),
     readData<SeriesEntry>('page-series'),
     readOptional<Partial<ICollectionEntry> | null>('collection'),
     readTypes(source),
     readTemplates(source),
+    readAssets(source),
   ])
 
   const ownNames = (await readdir(path.join(source, 'data'))).filter((file) => file.endsWith('.yml'))
@@ -61,12 +62,12 @@ export async function loadSite(source: string, mode: Mode = 'prod'): Promise<ISi
 
   const names = (await readdir(path.join(source, 'page'))).filter((name) => name.endsWith('.md')).sort()
   const files = await Promise.all(names.map(async (name) => {
-    const { data, body } = await readMarkdown<IFrontMatter>(source, `page/${name}`)
-    return { file: `page/${name}`, url: data.url ?? `/${path.basename(name, '.md')}`, data, body }
+    const { data, body, text } = await readMarkdown<IFrontMatter>(source, `page/${name}`)
+    return { file: `page/${name}`, url: data.url ?? `/${path.basename(name, '.md')}`, data, body, text }
   }))
 
   /* From here on, the data is as its types say */
-  checkSite({ config: ownConfig, author: authorData, collection: collectionData, link: linkData, series: seriesData, types: typeData, own: ownData, templates, pages: files })
+  checkSite({ config: ownConfig, author: authorData, collection: collectionData, link: linkData, series: seriesData, types: typeData, own: ownData, templates, assets, pages: files })
 
   const config = configWith(ownConfig)
 
@@ -75,11 +76,12 @@ export async function loadSite(source: string, mode: Mode = 'prod'): Promise<ISi
     const values: IFrontMatter = {}
     for (const { pageType, ...properties } of defaults) Object.assign(values, properties)
     const shown = { ...values, ...page }
-    return withTextsIn(shown, shown.language)
+    const { title, description, imageDescription } = shown
+    return { ...withTextsIn(shown, shown.language), texts: { title, description, imageDescription } }
   }
 
   /* Their Markdown is rendered last, as it can show collections of the site */
-  const bodies = new Map(files.map(({ url, data, body }) => [withDefaults({ ...data, type: data.type ?? DEFAULT_PAGE_TYPE, url }), body]))
+  const bodies = new Map(files.map(({ url, data, body, text }) => [{ ...withDefaults({ ...data, type: data.type ?? DEFAULT_PAGE_TYPE, url }), source: text }, body]))
   /* Checked to have a title and a memberType */
   const collectionEntries = collectionsOf(collectionData) as Entries<ICollectionEntry>
   const pages = [...collectionPages([...bodies.keys()], collectionEntries).map(withDefaults), ...bodies.keys()]
@@ -88,8 +90,8 @@ export async function loadSite(source: string, mode: Mode = 'prod'): Promise<ISi
   /* Unless the site has its own, even one left out */
   if (!pages.some(({ url }) => url === HOME_PAGE.url)) pages.push(withDefaults({ ...HOME_PAGE, title: config.title }))
 
-  const feed = config.feed ? withDefaults({ ...config.feed, type: 'FeedPage' }) : undefined
-  const robots = config.robots ? withDefaults({ ...config.robots, type: 'RobotsPage' }) as IPage & IUserAgents : undefined
+  const feed = config.feed ? withDefaults({ ...config.feed, type: 'FeedPage', format: 'xml' }) : undefined
+  const robots = config.robots ? withDefaults({ ...config.robots, type: 'RobotsPage', format: 'txt' }) as IPage & IUserAgents : undefined
   pages.push(...[feed, robots].filter((page) => page !== undefined))
 
   /* The address of the page that shows a collection or a series, or of the place
@@ -156,6 +158,7 @@ export async function loadSite(source: string, mode: Mode = 'prod'): Promise<ISi
   const site: ISite = {
     ...config,
     ...textsIn(byUrl.get(HOME_PAGE.url)?.language),
+    texts: { title, description, imageDescription },
     textsIn,
     pages: published,
     unpublished,
@@ -166,10 +169,12 @@ export async function loadSite(source: string, mode: Mode = 'prod'): Promise<ISi
       .sort(byDateIssued),
     authors,
     series,
+    assets: assets.map((url) => ({ url, format: formatOf(url) })),
     links,
     ownLinks: Object.entries(links).filter(([name]) => linkData[name] && !isDefaultLink(name, config)).map(([, link]) => link),
 
     page: (url) => byUrl.get(url),
+    collections: [...collections.values()],
     collection: (name) => collections.get(name),
     type: (name) => types.get(name),
     findAuthor: (id) => authors.find((author) => author.id === id),
@@ -194,6 +199,18 @@ const readFolder = async (folder: string): Promise<string[]> => (await readdir(f
   if (error.code === 'ENOENT') return []
   throw error
 })).sort()
+
+/* The addresses of the site's own files, in its asset folder, which are published as
+   they are */
+async function readAssets(source: string): Promise<string[]> {
+  const folder = path.join(source, 'asset')
+  const entries = await readdir(folder, { recursive: true, withFileTypes: true }).catch((error) => {
+    if (error.code === 'ENOENT') return []
+    throw error
+  })
+  return entries.filter((entry) => entry.isFile() && entry.name !== '.DS_Store')
+    .map((entry) => encodeURI(`/${path.relative(folder, path.join(entry.parentPath, entry.name)).split(path.sep).join('/')}`)).sort()
+}
 
 /* The site's own types, by file, without its extension */
 async function readTypes(source: string): Promise<Entries<ITypeEntry>> {
@@ -231,12 +248,12 @@ function readSeries(data: Entries<SeriesEntry>, byUrl: Map<string, IPage>, urlOf
   })
 }
 
-/* A Markdown file's front matter, as data, and the Markdown that follows */
-async function readMarkdown<Data>(source: string, file: string): Promise<{ data: Data, body: string }> {
+/* A Markdown file's front matter, as data, the Markdown that follows, and the whole text */
+async function readMarkdown<Data>(source: string, file: string): Promise<{ data: Data, body: string, text: string }> {
   const text = await readFile(path.join(source, file), 'utf8')
   const match = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(text)
   if (!match?.[1]) throw new SiteError(`${file} has no front matter`)
-  return { data: parseYaml(file, match[1]), body: text.slice(match[0].length) }
+  return { data: parseYaml(file, match[1]), body: text.slice(match[0].length), text }
 }
 
 /* Not checked yet to be what its type says: see checkSite */

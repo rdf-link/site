@@ -10,6 +10,8 @@ export const BOOKMARKS_PAGE = {
   url: '/bookmarks',
   title: 'Bookmarks',
   description: 'Bookmarking uses local storage so it only works in the current browser.',
+  /* Its list is only known to the reader's browser */
+  format: 'html',
   inSearch: false,
   inSitemap: false,
 } satisfies IPage

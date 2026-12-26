@@ -3,12 +3,16 @@
    is added to them as they are served, and isn't in the files.
 
    Addresses work as on GitHub Pages: /articles is articles.html, and a missing
-   page is 404.html. */
+   page is 404.html. Unlike there, /articles can also be articles.ttl, for a request that
+   prefers Turtle. */
 import { spawn } from 'node:child_process'
 import { readFile, readdir, stat } from 'node:fs/promises'
 import { createServer, type ServerResponse } from 'node:http'
 import path from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
+import { formatOf } from '../config/mod.ts'
+import { PAGE_FORMATS } from '../data/mod.ts'
+import { preferredType } from '../utils/negotiation.ts'
 import type { IBuildOptions, Mode } from '../type/mod.ts'
 
 const PACKAGE = path.join(import.meta.dirname, '..')
@@ -16,19 +20,10 @@ const PACKAGE = path.join(import.meta.dirname, '..')
 /* cli.ts, or cli.js once compiled */
 const CLI = path.join(PACKAGE, `cli${path.extname(import.meta.filename)}`)
 
-const TYPES: Record<string, string> = {
-  '.css': 'text/css; charset=utf-8',
-  '.html': 'text/html; charset=utf-8',
-  '.ico': 'image/x-icon',
-  '.jpeg': 'image/jpeg',
-  '.jpg': 'image/jpeg',
-  '.js': 'text/javascript; charset=utf-8',
-  '.json': 'application/json',
-  '.png': 'image/png',
-  '.svg': 'image/svg+xml',
-  '.txt': 'text/plain; charset=utf-8',
-  '.wasm': 'application/wasm',
-  '.xml': 'application/xml; charset=utf-8',
+/* The media type of a file, with its encoding if it is text */
+function contentType(file: string): string {
+  const mediaType = formatOf(file)?.mediaType ?? 'application/octet-stream'
+  return /^text\/|^application\/xml$/.test(mediaType) ? `${mediaType}; charset=utf-8` : mediaType
 }
 
 /* Where open pages wait to be told of a build */
@@ -50,10 +45,11 @@ export async function serve({ source, output, mode = 'prod', port = 8080 }: IBui
       response.on('close', () => open.delete(response))
       return
     }
-    const found = await find(output, request.url ?? '/').catch(() => null)
+    const found = await find(output, request.url ?? '/', request.headers.accept).catch(() => null)
     const { content, type } = found ?? await find(output, '/404') ?? { content: 'Not found', type: 'text/plain; charset=utf-8' }
+    if (found?.isNegotiated) response.setHeader('Vary', 'Accept')
     response.writeHead(found ? 200 : 404, { 'Content-Type': type, 'Cache-Control': 'no-store' })
-    response.end(type === TYPES['.html'] ? String(content).replace('</body>', () => `${RELOAD_SCRIPT}</body>`) : content)
+    response.end(type === contentType('.html') ? String(content).replace('</body>', () => `${RELOAD_SCRIPT}</body>`) : content)
   })
   server.listen(port, () => console.log(`Serving http://localhost:${port}, and building on changes. Ctrl+C stops it.`))
 
@@ -96,14 +92,19 @@ async function snapshot(folders: string[]): Promise<string> {
   return states.sort().join('\n')
 }
 
-async function find(output: string, url: string): Promise<{ content: Buffer, type: string } | null> {
+/* The file at an address, or that of the page there, in the format that the request
+   prefers of those it has */
+async function find(output: string, url: string, accept?: string): Promise<{ content: Buffer, type: string, isNegotiated: boolean } | null> {
   const { pathname } = new URL(url, 'http://localhost')
   const name = path.join(output, decodeURIComponent(pathname))
   if (name !== output && !name.startsWith(output + path.sep)) return null
-  const candidates = pathname.endsWith('/') ? [path.join(name, 'index.html')] : [name, `${name}.html`]
-  for (const file of candidates) {
-    const content = await readFile(file).catch(() => null)
-    if (content) return { content, type: TYPES[path.extname(file)] ?? 'application/octet-stream' }
-  }
-  return null
+  const read = async (file: string) => ({ content: await readFile(file).catch(() => null), type: contentType(file) })
+  const { content, type } = await read(name)
+  if (content) return { content, type, isNegotiated: false }
+
+  const page = pathname.endsWith('/') ? path.join(name, 'index') : name
+  const files = (await Promise.all(PAGE_FORMATS.map((extension) => read(`${page}.${extension}`)))).filter((file) => file.content)
+  const mediaTypes = files.map((file) => file.type.split(';')[0]!)
+  const found = files[mediaTypes.indexOf(preferredType(accept, mediaTypes) ?? '')]
+  return found?.content ? { content: found.content, type: found.type, isNegotiated: files.length > 1 } : null
 }

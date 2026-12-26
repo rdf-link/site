@@ -9,6 +9,8 @@ import path from 'node:path'
 import { parse } from 'yaml'
 import type { IDefaultTypeEntry } from '../type/mod.ts'
 
+export { LISTED_CLASSES, RANGES } from './ontology.ts'
+
 /* The name of the type that a file declares: MusicEvent for music-event */
 export const typeName = (file: string) =>
   file.split('-').map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join('')
@@ -18,3 +20,6 @@ const files = readdirSync(import.meta.dirname).filter((file) => file.endsWith('.
 /* By name, such as PageSeries */
 export const DEFAULT_TYPES: Record<string, IDefaultTypeEntry> = Object.fromEntries(files.map((file) =>
   [typeName(path.basename(file, '.yml')), parse(readFileSync(path.join(import.meta.dirname, file), 'utf8'))]))
+
+/* The formats that a page can have, by extension. HTML is first, and every page has it */
+export const PAGE_FORMATS = DEFAULT_TYPES.Page?.property?.format?.in ?? []

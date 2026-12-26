@@ -86,6 +86,35 @@ title:
 Each page shows its own and the site's in its `language`, or else in the same language elsewhere, such as `en` for `en-GB`, or else in the first. Lists of pages have the texts of each in its own language.
 
 
+## Files
+
+Files in the `asset` folder, such as images, are published as they are, at the same addresses: `asset/img/photo.jpg` is `/img/photo.jpg`. Unlike a page, a file has one format, which its extension says. `src/config/format.yml` has the formats, each with its media type and extensions. A file with any other extension is published too, without a format.
+
+The build stops when a property, such as `image`, `script` or an `icon` in `data/link.yml`, names a file of the site that isn't there. It doesn't check files on other sites, or those that Markdown shows.
+
+Templates get them as `site.assets`, each with its `url` and `format`.
+
+
+## Formats of pages
+
+A page is available as HTML, and as Markdown and Turtle too when its `format` says so, by extension. `defaults` in `config.md` can say it for every page, or for those of a type:
+
+```yaml
+defaults:
+  - format: [html, md, ttl]
+```
+
+`/articles` is then published as `articles.html` and `articles.ttl`, and the HTML links to the other. A server that can negotiate chooses between them for `/articles`, by the `Accept` header of the request, as `site serve` does. One that only serves files, such as GitHub Pages, has HTML there, and Turtle at `/articles.ttl`.
+
+The colophon of an article lists its formats, with links to their files.
+
+The Markdown is the page's file as written, comments in its front matter included, at the page's address: `page/one.md` is at `/one.md`. The Turtle links to it with `page:content`. A page without a file, such as a default one, has no Markdown.
+
+The Turtle describes the page in the terms of the ontologies, with what has its address there, such as the authors on `/authors`. That of the homepage describes the site, with its files and links. It has every property of a page, even those that the HTML doesn't show, such as its `status`, but not its text.
+
+The 404 page and `/bookmarks` are only HTML, and the feed and `robots.txt` have a single format, which their address says.
+
+
 ## Default pages
 
 Every site has these pages, without a Markdown file for them:
@@ -197,7 +226,7 @@ property:
   - `maxCount`: the most values it can have, optional. By default, any number, as a list, or alone if there is one. With `1`, it is never a list.
   - `label`: what it is called, such as `start date`, which shows with a capital letter, optional. By default, it is the property's name in words.
 
-The types that every site has are declared in the same way, in this package's `src/data`: `Site`, for `config.md`, `Page`, for front matter, `PageContribution`, `FeedPage`, `RobotsPage`, `Author`, `Documentation`, `Link` and `PageSeries`. They have only the properties they declare. They also use keys that your own types can't have:
+The types that every site has are declared in the same way, in this package's `src/data`: `Site`, for `config.md`, `Page`, for front matter, `PageContribution`, `FeedPage`, `RobotsPage`, `File`, `Format`, `Author`, `Documentation`, `Link` and `PageSeries`. They have only the properties they declare. They also use keys that your own types can't have:
 
 - `class`: `Author`, `Collection` or `Link` too. A `Link` is a page of the site, or an entry of `data/link.yml`.
 - `node`: the type of values written in place, such as `PageContribution`, or `property`, for their properties when no type has them.
@@ -287,7 +316,7 @@ In `src`:
   - `defaults`: pages that every site has, with their default properties: homepage, articles, authors, series, bookmarks and sitemap, and the 404 page, feed and `robots.txt`, whose properties are in `config`. `link.ts` has the links that every site has, `icon.ts` their icons, `favicon.ts` the default favicon, and `collection.ts` its collections.
   - `element`: smaller parts of layouts and pages. `list.ts` has the classes that collections can have as members, each with the template of one, and `entry.ts` shows those of a site's own types.
 - `content`: reads the website's `content` and checks it.
-- `config`: the default configuration of every site, in a YAML file written like a site's `config.md`, and the filters that search can have.
+- `config`: the default configuration of every site, in a YAML file written like a site's `config.md`, the filters that search can have, and the formats of files.
 - `data`: the types that every site has, each declared in a YAML file, with the site itself and what any page has. `Article` and `CollectionPage` are in `template` instead.
 - `utils`: shared functions for dates, lists, Markdown, markup and URLs.
 - `component`: web components, which run in the browser.

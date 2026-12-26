@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { test, type TestContext } from 'node:test'
 import { COLLECTION, PAGE, SITE } from '../src/content/check.ts'
-import { DEFAULT_TYPES, SEARCH_FILTERS, SiteError, type IDefaultPropertyEntry } from '../src/mod.ts'
+import { DEFAULT_TYPES, FORMATS, SEARCH_FILTERS, SiteError, type IDefaultPropertyEntry } from '../src/mod.ts'
 import { siteWith } from './fixture.ts'
 
 /* The problems found with an article that has the front matter given */
@@ -20,37 +20,62 @@ const ontology = (name: string) => readFile(new URL(`../ontology/${name}.ttl`, i
 
 test('has a check for every term of the ontologies, and no other', async () => {
   const terms = async (name: string) => [...(await ontology(name)).matchAll(/^:([a-z]\w*)$/gm)].map((match) => match[1])
-  const { Site, ...pageTypes } = DEFAULT_TYPES
-  const declared = Object.values(pageTypes).flatMap(({ property }) => Object.keys(property ?? {}))
+  const { File, Format, Site, ...pageTypes } = DEFAULT_TYPES
+  const propertiesOf = (types: (typeof Site)[]) => types.flatMap((type) => Object.keys(type?.property ?? {}))
+  const declared = propertiesOf(Object.values(pageTypes))
+  assert.deepEqual(propertiesOf([File, Format]).sort(), (await terms('file')).sort())
   /* type is RDF's own, a page's series is where data/page-series.yml lists it,
-     whether it is bookmarked is known to its reader's browser, and a site's pages and links are in files rather than config.md */
-  assert.deepEqual([...new Set([...declared, ...Object.keys(COLLECTION), 'bookmarked', 'series'])].filter((key) => key !== 'type').sort(), (await terms('page')).sort())
-  assert.deepEqual([...Object.keys(Site?.property ?? {}), 'link', 'page', 'pageType'].sort(), (await terms('site')).sort())
+     whether it is bookmarked is known to its reader's browser, and a site's assets, pages and links are in files rather than config.md */
+  /* The format of a page is a term of the file ontology */
+  assert.deepEqual([...new Set([...declared, ...Object.keys(COLLECTION), 'bookmarked', 'content', 'series'])].filter((key) => !['format', 'type'].includes(key)).sort(), (await terms('page')).sort())
+  assert.deepEqual([...Object.keys(Site?.property ?? {}), 'asset', 'link', 'page', 'pageType'].sort(), (await terms('site')).sort())
   assert.deepEqual(Object.keys(PAGE), Object.keys(DEFAULT_TYPES.Page?.property ?? {}))
   assert.deepEqual(Object.keys(SITE), Object.keys(Site?.property ?? {}))
 })
 
 test('declares the types that every site has with the terms and labels of the ontologies', async () => {
-  assert.deepEqual(Object.keys(DEFAULT_TYPES), ['Author', 'Documentation', 'FeedPage', 'Link', 'PageContribution', 'PageSeries', 'Page', 'RobotsPage', 'Site'])
-  const files: Record<string, string> = { page: await ontology('page'), site: await ontology('site') }
+  assert.deepEqual(Object.keys(DEFAULT_TYPES), ['Author', 'Documentation', 'FeedPage', 'File', 'Format', 'Link', 'PageContribution', 'PageSeries', 'Page', 'RobotsPage', 'Site'])
+  const files: Record<string, string> = { file: await ontology('file'), page: await ontology('page'), site: await ontology('site') }
+  const ontologyOf = (name: string, term: string) => (term === 'format' ? 'file' : name)
   const labelOf = (name: string, term: string) => new RegExp(`^:${term}$[^]*?rdfs:label "([^"]*)"@en`, 'm').exec(files[name]!)?.[1]
   const checkAll = (name: string, properties: Record<string, IDefaultPropertyEntry> | null | undefined) => {
     for (const [key, { path, inversePath, label, property, node, pattern, minInclusive, maxInclusive, message }] of Object.entries(properties ?? {})) {
       if (key === 'type') continue
-      if (!inversePath) assert.equal(path, `https://ns.rdf.link/${name}/${key}`)
-      assert.equal(label, labelOf(name, key), key)
+      if (!inversePath) assert.equal(path, `https://ns.rdf.link/${ontologyOf(name, key)}/${key}`)
+      assert.equal(label, labelOf(ontologyOf(name, key), key), key)
       if (node) assert.ok(DEFAULT_TYPES[node], node)
       if (pattern ?? minInclusive ?? maxInclusive) assert.ok(message, key)
       checkAll('page', property)
     }
   }
   for (const [name, type] of Object.entries(DEFAULT_TYPES)) {
-    const file = name === 'Site' ? 'site' : 'page'
+    const file = name === 'Site' ? 'site' : ['File', 'Format'].includes(name) ? 'file' : 'page'
     assert.equal(type.class, `https://ns.rdf.link/${file}/${name}`)
     assert.match(files[file]!, new RegExp(`^:${name}$`, 'm'))
     checkAll(file, type.property)
   }
   assert.deepEqual([...DEFAULT_TYPES.Site?.property?.searchFilter?.in ?? []].sort(), Object.keys(SEARCH_FILTERS).sort())
+})
+
+test('has the formats of the ontology, each with its media type and extensions', async () => {
+  const written = [...(await ontology('file')).matchAll(/^:(\w+)\n    a owl:NamedIndividual, :Format ;\n    :mediaType "(.*)" ;\n    :extension (.*) ;$/gm)]
+    .map(([, name, mediaType, extensions]) => [name, mediaType, extensions!.replaceAll('"', '')])
+  assert.deepEqual(Object.entries(FORMATS).map(([name, { mediaType, extension }]) => [name, mediaType, [extension].flat().join(', ')]), written)
+})
+
+test('finds files that are not there, but for those elsewhere', async (t) => {
+  assert.deepEqual(await problems(t, 'image: /img/none.jpg\nscript: [/js/a.js, /js/site-nav.js, https://example.com/none.js]', {
+    'asset/img/my photo.png': '',
+    'config.md': '---\nurl: https://example.org\nimage: /img/my%20photo.png\nlogo: /icon/favicon.svg#root\nfavicon: /none.ico\n---\n',
+    'data/author.yml': 'ada: { authorName: Ada, authorPicture: /img }\n',
+    'data/link.yml': 'one: { url: /one, icon: "/none.svg#root" }\ntwo: { url: /two, icon: "/icon/rss.svg#root" }\n',
+  }), [
+    'config.md: logo names /icon/favicon.svg, which is not a file in asset',
+    'config.md: favicon names /none.ico, which is not a file in asset',
+    'data/author.yml: ada: authorPicture names /img, which is not a file in asset',
+    'data/link.yml: one: icon names /none.svg, which is not a file in asset',
+    'image names /img/none.jpg, which is not a file in asset',
+  ])
 })
 
 test('takes the links of authors by name, or as pages, and not what they are the author of', async (t) => {
@@ -148,6 +173,14 @@ test('finds values of the wrong kind', async (t) => {
     'tag must be text, in quotes, not 2026',
     'contribution: description is missing',
   ])
+})
+
+test('takes the formats that a page can have, with HTML', async (t) => {
+  assert.deepEqual(await problems(t, 'format: [html, md, ttl]'), [])
+  assert.deepEqual(await problems(t, 'format:'), [])
+  assert.deepEqual(await problems(t, 'format: ttl'), ['format must have html, with any others'])
+  assert.deepEqual(await problems(t, 'format: [html, pdf]'), ['format must be one of html, md, ttl, not "pdf"'])
+  assert.deepEqual(await problems(t, '', { 'config.md': '---\nurl: https://example.org\nfeed: { format: html }\n---\n' }), ['config.md: feed: format is not a property it can have'])
 })
 
 test('finds images without an address', async (t) => {

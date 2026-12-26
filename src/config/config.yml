@@ -41,6 +41,7 @@ notFoundPage:
   type: Page
   url: /404
   title: Page not found
+  format: html
   description: There is no page at this address. It may have moved, or the link may be wrong.
   # Links that every site has, wherever these pages are
   related:

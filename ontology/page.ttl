@@ -6,6 +6,7 @@ prefix :                <https://ns.rdf.link/page/>
 prefix dc:              <http://purl.org/dc/terms/>
 prefix dcat:            <http://www.w3.org/ns/dcat#>
 prefix dcmitype:        <http://purl.org/dc/dcmitype/>
+prefix file:            <https://ns.rdf.link/file/>
 prefix foaf:            <http://xmlns.com/foaf/0.1/>
 prefix o:               <https://ns.rdf.link/ontology/>
 prefix owl:             <http://www.w3.org/2002/07/owl#>
@@ -22,7 +23,9 @@ prefix xsd:             <http://www.w3.org/2001/XMLSchema#>
     a owl:Ontology ;
     rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
     rdfs:seeAlso <https://ontology.rdf.link/page/> ;
-    owl:imports <https://ns.rdf.link/ontology/0.1.0> ;
+    owl:imports
+        <https://ns.rdf.link/file/0.1.0>,
+        <https://ns.rdf.link/ontology/0.1.0> ;
     owl:versionInfo "0.1.0" ;
     owl:versionIRI <https://ns.rdf.link/page/0.1.0> ;
     owl:deprecated false ;
@@ -90,7 +93,7 @@ prefix xsd:             <http://www.w3.org/2001/XMLSchema#>
 
 :FeedPage
     a owl:Class ;
-    rdfs:subClassOf :CollectionPage ;
+    rdfs:subClassOf :CollectionPage, file:File ;
     rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
     rdfs:label "Feed page"@en, "Page de flux"@fr, "Página de canal"@es, "Página de feed"@pt ;
     rdfs:comment "A page that lists the latest pages of a site for feed readers."@en, "Une page qui liste les dernières pages d'un site pour les lecteurs de flux."@fr, "Una página que lista las últimas páginas de un sitio para los lectores de canales."@es, "Uma página que lista as últimas páginas de um site para os leitores de feeds."@pt ;
@@ -146,7 +149,7 @@ prefix xsd:             <http://www.w3.org/2001/XMLSchema#>
 
 :RobotsPage
     a owl:Class ;
-    rdfs:subClassOf :Page ;
+    rdfs:subClassOf :Page, file:File ;
     rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
     rdfs:label "Robots page"@en, "Page pour robots"@fr, "Página para robots"@es, "Página para robôs"@pt ;
     rdfs:comment "A page that tells crawlers whether they may visit a site, such as robots.txt."@en, "Une page qui indique aux robots d'exploration s'ils peuvent visiter un site, comme robots.txt."@fr, "Una página que indica a los rastreadores si pueden visitar un sitio, como robots.txt."@es, "Uma página que indica aos rastreadores se podem visitar um site, como robots.txt."@pt ;
@@ -229,7 +232,7 @@ prefix xsd:             <http://www.w3.org/2001/XMLSchema#>
     a owl:ObjectProperty ;
     rdfs:subPropertyOf foaf:depiction, schema:image ;
     rdfs:domain :Author ;
-    rdfs:range foaf:Image ;
+    rdfs:range file:File ;
     rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
     rdfs:label "author picture"@en, "photo de profil de l'auteur"@fr, "foto de perfil del autor"@es, "foto de perfil do autor"@pt ;
     rdfs:comment "The profile picture of an author."@en, "La photo de profil d'un auteur."@fr, "La foto de perfil de un autor."@es, "A foto de perfil de um autor."@pt ;
@@ -263,6 +266,16 @@ prefix xsd:             <http://www.w3.org/2001/XMLSchema#>
     rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
     rdfs:label "collection"@en, "collection"@fr, "colección"@es, "coleção"@pt ;
     rdfs:comment "The collection whose members a page shows."@en, "La collection dont une page présente les membres."@fr, "La colección cuyos miembros muestra una página."@es, "A coleção cujos membros uma página mostra."@pt ;
+.
+
+:content
+    a owl:ObjectProperty ;
+    rdfs:subPropertyOf schema:encoding ;
+    rdfs:domain :Page ;
+    rdfs:range file:File ;
+    rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
+    rdfs:label "content"@en, "contenu"@fr, "contenido"@es, "conteúdo"@pt ;
+    rdfs:comment "The file that the content of a page is written in, such as a Markdown file."@en, "Le fichier dans lequel le contenu d'une page est écrit, comme un fichier Markdown."@fr, "El archivo en que está escrito el contenido de una página, como un archivo Markdown."@es, "O arquivo em que o conteúdo de uma página está escrito, como um arquivo Markdown."@pt ;
 .
 
 :contribution
@@ -347,7 +360,7 @@ prefix xsd:             <http://www.w3.org/2001/XMLSchema#>
     a owl:ObjectProperty ;
     rdfs:subPropertyOf schema:image ;
     rdfs:domain :Page ;
-    rdfs:range rdfs:Resource ;
+    rdfs:range file:File ;
     rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
     rdfs:label "icon"@en, "icône"@fr, "icono"@es, "ícone"@pt ;
     rdfs:comment "The icon that stands for a page in links to it."@en, "L'icône qui représente une page dans les liens vers elle."@fr, "El icono que representa una página en los enlaces a ella."@es, "O ícone que representa uma página nos links para ela."@pt ;
@@ -357,7 +370,7 @@ prefix xsd:             <http://www.w3.org/2001/XMLSchema#>
     a owl:ObjectProperty ;
     rdfs:subPropertyOf schema:image ;
     rdfs:domain :Page ;
-    rdfs:range rdfs:Resource ;
+    rdfs:range file:File ;
     rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
     rdfs:label "image"@en, "image"@fr, "imagen"@es, "imagem"@pt ;
     rdfs:comment "An image that represents a page, such as in link previews."@en, "Une image qui représente une page, par exemple dans les aperçus de liens."@fr, "Una imagen que representa una página, por ejemplo en las vistas previas de enlaces."@es, "Uma imagem que representa uma página, por exemplo nas prévias de links."@pt ;
@@ -511,7 +524,7 @@ prefix xsd:             <http://www.w3.org/2001/XMLSchema#>
     a owl:ObjectProperty ;
     rdfs:subPropertyOf dc:requires ;
     rdfs:domain :Page ;
-    rdfs:range rdfs:Resource ;
+    rdfs:range file:File ;
     rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
     rdfs:label "script"@en, "script"@fr, "script"@es, "script"@pt ;
     rdfs:comment "A script that a page loads."@en, "Un script que charge une page."@fr, "Un script que carga una página."@es, "Um script que uma página carrega."@pt ;

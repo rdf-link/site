@@ -11,5 +11,7 @@ export interface ISiteFiles {
   types: Record<string, unknown>
   /* What the site's templates export by default, by file */
   templates: Record<string, unknown>
+  /* The addresses of those of the asset folder, such as /img/photo.jpg */
+  assets: string[]
   pages: { file: string, url: unknown, data: unknown, body: string }[]
 }

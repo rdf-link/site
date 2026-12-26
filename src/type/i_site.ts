@@ -1,4 +1,5 @@
 import type { ICollection, ISeries } from './i_collection.ts'
+import type { IFile } from './i_file.ts'
 import type { ILink } from './i_link.ts'
 import type { Markup } from '../utils/markup.ts'
 import type { ByLanguage, IContribution, IFrontMatter, InLanguage, IPage, IUserAgents, OneOrMore, TextName } from './i_page.ts'
@@ -90,15 +91,21 @@ export interface ISite extends Omit<InLanguage<IConfig>, 'feed' | 'notFoundPage'
   articles: IPage[]
   authors: IAuthor[]
   series: ISeries[]
+  /* The site's own files, in its asset folder, by address */
+  assets: IFile[]
   /* By name: those that every site has, and those of data/link.yml */
   links: Record<string, ILink>
   /* Those of data/link.yml alone, without what it changes in the others */
   ownLinks: ILink[]
 
+  /* Its texts as written, which can be in several languages */
+  texts: Pick<IConfig, TextName>
   /* Its texts in a language, or else in the closest there is */
   textsIn(language: string | null | undefined): Pick<ISite, TextName>
   /* The page at an address, such as /articles */
   page(url: string): IPage | undefined
+  /* Every collection, then every series */
+  collections: (ICollection | ISeries)[]
   /* A collection, or a series, by its name */
   collection(name: string): ICollection | ISeries | undefined
   /* A declared type, by its name, such as Documentation or one of the site's own */

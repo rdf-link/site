@@ -4,6 +4,7 @@
    position in it when there is only one, as a position doesn't say in which; every author on the authors page, every series on the series
    page, a series on its own page, and on the page of a collection with a type of
    the site's own, every member, with the addresses that the type declares. */
+import { authorId, seriesId, websiteId } from '../../utils/address.ts'
 import authorsNamed from '../../utils/authors.ts'
 import { lastChanged, withTime } from '../../utils/date.ts'
 import { list } from '../../utils/list.ts'
@@ -47,14 +48,6 @@ const authorReferences = (site: ISite, authors: IAuthor[]) => {
   const references = authors.map((author) => reference(authorId(site, author)))
   return references.length > 1 ? references : references[0]
 }
-
-/* On the homepage when no page lists them */
-const authorId = (site: ISite, { id, url }: IAuthor) => absoluteUrl(site.url, url ?? `/#author-${id}`)
-
-/* Never that of a page alone, as a series is not one */
-const seriesId = (site: ISite, { id, url }: ISeries) => absoluteUrl(site.url, url?.includes('#') ? url : `${url ?? '/'}#series-${id}`)
-
-const websiteId = (site: ISite) => absoluteUrl(site.url, '/#website')
 
 const articleId = (site: ISite, page: IPage) => `${absoluteUrl(site.url, page.url)}#article`
 

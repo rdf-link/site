@@ -43,6 +43,8 @@ export interface IFrontMatter {
   dateIssued?: string | null
   dateModified?: string | null
   description?: ByLanguage | null
+  /* The formats it is available in, by extension: html alone, without it */
+  format?: OneOrMore<string> | null
   headingStyle?: 'Numbered' | null
   image?: string | null
   imageDescription?: ByLanguage | null
@@ -78,4 +80,8 @@ export interface IPage extends InLanguage<IFrontMatter> {
   type: string
   url: string
   content?: Markup
+  /* Its Markdown file as written, with its front matter. A default page has none */
+  source?: string
+  /* Its texts as written, which can be in several languages */
+  texts?: { [Name in TextName]?: ByLanguage | null | undefined }
 }

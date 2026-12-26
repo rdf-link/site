@@ -3,7 +3,7 @@ import { html } from '../../utils/markup.ts'
 import { list } from '../../utils/list.ts'
 import type { IPage } from '../../type/mod.ts'
 
-const SCRIPTS = [
+export const SCRIPTS = [
   '/js/site-nav.js',
   '/js/page-bookmark.js',
   '/js/page-list.js',

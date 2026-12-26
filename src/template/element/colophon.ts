@@ -13,9 +13,13 @@ import { html, join, optional } from '../../utils/markup.ts'
 import { list } from '../../utils/list.ts'
 import type { IPage, ISeriesPart, ISite, SearchFilter } from '../../type/mod.ts'
 import authorLink from './author-link.ts'
+import pageFiles from './page-files.ts'
 import { seriesAnchor } from './page-links.ts'
 import tags from './tags.ts'
 import time from './time.ts'
+
+/* What the formats of a page are called, by extension */
+const FORMAT_NAMES: Record<string, string> = { html: 'HTML', md: 'Markdown', ttl: 'Turtle' }
 
 export default function colophon(site: ISite, page: IPage) {
   // Defaults
@@ -23,6 +27,8 @@ export default function colophon(site: ISite, page: IPage) {
   const series = site.seriesOf(page)
   const status = page.version && page.status
   const priorVersions = join(list(page.priorVersion).map(priorVersion), ', ')
+  const files = pageFiles(site, page)
+  const formats = files.length > 1 && join(files.map(({ url }) => formatLink(url)), ', ')
   const tagList = tags(list(page.tag), site.collection('article')?.url, { filter: 'tag' })
   const items = join([
     authors.length > 0 && html`<dt>${authors.length > 1 ? 'Authors' : 'Author'}</dt>${authors.map((author) => html`<dd data-pagefind-filter="author">${authorLink(author)}</dd>`)}`,
@@ -33,6 +39,7 @@ export default function colophon(site: ISite, page: IPage) {
     series.length > 0 && html`<dt>Series</dt>${series.map(seriesPart)}`,
     optional`<dt>Prior versions</dt><dd>${priorVersions}</dd>`,
     optional`<dt>Tags</dt><dd>${tagList}</dd>`,
+    formats && html`<dt>Formats</dt><dd>${formats}</dd>`,
   ], '\n    ')
 
   // Template
@@ -47,6 +54,16 @@ function date(name: string, filter: SearchFilter, value: string) {
 
 function seriesPart(series: ISeriesPart) {
   return html`<dd><a href="#${seriesAnchor(series)}" data-pagefind-filter="series">${series.title}</a>, part ${series.position} of ${series.pages.length}</dd>`
+}
+
+/* A link to the file of the page in a format, but for HTML, which is the page itself */
+function formatLink(url: string) {
+  // Defaults
+  const extension = url.slice(url.lastIndexOf('.') + 1)
+  const name = FORMAT_NAMES[extension] ?? extension
+
+  // Template
+  return extension === 'html' ? html`<span aria-current="page">${name}</span>` : html`<a href="${url}">${name}</a>`
 }
 
 function priorVersion(prior: string | { version?: string, url: string }) {

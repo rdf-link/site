@@ -30,10 +30,14 @@ defaults:
   'page/help.md': '---\ntype: Documentation\ntitle: Help\n---\n\nHelp.\n',
 }
 
+/* The files that tests refer to, all of them empty */
+const ASSETS = ['a.css', 'a.ico', 'a.png', 'a.svg', 'b.png', 'later.svg', 'one.svg', 'own.css', 'css/a.css', 'js/a.js',
+  'img/gig.jpg', 'img/home.png', 'img/lost.png', 'img/one.jpg', 'img/site.png']
+
 export async function siteWith(test: TestContext, files: Record<string, string> = {}, mode?: Mode): Promise<ISite> {
   const folder = await mkdtemp(path.join(tmpdir(), 'site-'))
   test.after(() => rm(folder, { recursive: true }))
-  for (const [name, content] of Object.entries({ ...FILES, ...files })) {
+  for (const [name, content] of Object.entries({ ...FILES, ...Object.fromEntries(ASSETS.map((name) => [`asset/${name}`, ''])), ...files })) {
     const file = path.join(folder, name)
     await mkdir(path.dirname(file), { recursive: true })
     await writeFile(file, content)

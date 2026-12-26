@@ -27,6 +27,12 @@ property:
     pattern: '^/([^\s?#]*[^\s?#/])?$'
     message: an address on this site, such as /articles
     maxCount: 1
+  format:
+    path: https://ns.rdf.link/file/format
+    label: format
+    # By extension, as in config/format.yml
+    datatype: Text
+    in: [html, md, ttl]
   author:
     path: https://ns.rdf.link/page/author
     label: author

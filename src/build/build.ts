@@ -3,8 +3,9 @@
 import { mkdir, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { loadSite } from '../content/mod.ts'
+import { PAGE_FORMATS } from '../data/mod.ts'
 import { publishAssets } from './assets.ts'
-import { htmlFile, render } from './render.ts'
+import { fileOf, render } from './render.ts'
 import { publishScripts } from './scripts.ts'
 import { publishSearch } from './search.ts'
 import { publishStyles } from './styles.ts'
@@ -21,9 +22,14 @@ export async function build({ source, output, mode = 'prod' }: IBuildOptions): P
     await mkdir(path.dirname(file), { recursive: true })
     await writeFile(file, content)
   }
+  /* In a format that a page no longer has */
+  for (const page of site.pages) {
+    for (const name of PAGE_FORMATS.map((extension) => fileOf(page, extension))) if (!files.has(name)) await rm(path.join(output, name), { force: true })
+  }
   for (const page of site.unpublished) {
+    const written = PAGE_FORMATS.map((extension) => fileOf(page, extension))
     /* The feed and robots.txt are at their address itself */
-    const names = path.extname(page.url) ? [htmlFile(page), page.url.slice(1)] : [htmlFile(page)]
+    const names = path.extname(page.url) ? [...written, page.url.slice(1)] : written
     for (const name of names) await rm(path.join(output, name), { force: true })
     console.log(`Left out ${page.url}: ${page.published === false ? 'published is false' : `its dateIssued, ${page.dateIssued}, is in the future`}`)
   }
