@@ -1,11 +1,11 @@
 /* Checks the RDF of a site against its shapes. What is written is already checked, with the file
-   and the name of each property, by content/check.ts: this finds what only shows once it is
+   and the name of each property, by read/check.ts: this finds what only shows once it is
    all together, such as a page that two others give different languages, and what the
    site's own objects or this package get wrong. */
 import type { Term } from '@rdfjs/types'
 import { DataFactory, Store } from 'n3'
 import { Validator, type Result } from 'shacl-engine'
-import { SiteError } from '../content/mod.ts'
+import { SiteError } from '../utils/error.ts'
 import { localName } from '../utils/words.ts'
 
 const factory = { ...DataFactory, dataset: () => new Store() }

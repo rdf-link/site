@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { paginate } from '../src/utils/mod.ts'
+import { paginate } from '../src/utils/pagination.ts'
 
 test('gives the items of a page', () => {
   assert.deepEqual(paginate(5, 2), { page: 1, pageCount: 3, start: 0, end: 2 })

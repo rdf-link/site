@@ -1,7 +1,6 @@
 /* The full addresses of what a site has. What isn't a page itself has a place in one: that of
    the page that lists it, or shows it, or else the homepage. */
-import { collectionPageUrl } from '../content/mod.ts'
-import type { ISiteData } from '../type/mod.ts'
+import { collectionPageUrl, type ISiteData } from '../read/mod.ts'
 import { absoluteUrl } from '../utils/url.ts'
 
 export function addresses(site: ISiteData) {

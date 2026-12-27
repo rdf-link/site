@@ -20,7 +20,7 @@
    The part of the button is button, and those of the list heading and list. */
 import { LitElement, css, html, nothing, type PropertyDeclarations } from 'lit'
 import { formatDay } from '../utils/date.ts'
-import type { IBookmarkPage } from '../type/i_component.ts'
+import type { IBookmarkPage } from '../utils/component.ts'
 
 /*! Icon: Font Awesome Free by @fontawesome - https://fontawesome.com
    License - https://fontawesome.com/license/free Copyright 2026 Fonticons, Inc. */

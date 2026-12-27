@@ -24,3 +24,10 @@ export const withSeconds = (date: string | null | undefined) => date?.replace(/T
 
 /* As a number, to compare dates with and without times */
 export const timestamp = (date: string) => Date.parse(withTime(date))
+
+/* A time needs its offset, such as Z, and the day has to exist */
+export function isDate(value: unknown): value is string {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}(T([01]\d|2[0-3]):[0-5]\d(:[0-5]\d(\.\d+)?)?(Z|[+-](0\d|1[0-3]):[0-5]\d|[+-]14:00))?$/.test(value)) return false
+  const day = new Date(`${value.slice(0, 10)}T00:00:00Z`)
+  return !Number.isNaN(timestamp(value)) && !Number.isNaN(day.getTime()) && day.toISOString().slice(0, 10) === value.slice(0, 10)
+}

@@ -1,30 +1,29 @@
 /* The head: the page's title, description and address, for
    browsers, search engines and link previews, its stylesheets and its
    structured data. */
-import type { Page } from '@rdf-link/object/page'
 import { PAGE } from '@rdf-link/vocabulary'
-import type { Website } from '../../object/mod.ts'
-import { textIn } from '../../utils/language.ts'
 import { plainText } from '../../utils/markdown.ts'
 import { attributes, html, optional } from '../../utils/markup.ts'
 import { titleOf } from '../../utils/order.ts'
 import articleMetadata from '../element/article-metadata.ts'
 import pageFiles from '../element/page-files.ts'
 import structuredData from '../element/structured-data.ts'
+import type { View } from '../view.ts'
 
-export default function head(site: Website, page: Page) {
+export default function head(view: View) {
   // Defaults
+  const { page, site, text } = view
   const isHome = page.url === '/'
   const isArticle = page.types.has(PAGE.Article)
-  const siteTitle = textIn(site.title, page.languageTag)
+  const siteTitle = text(site.title)
   const pageTitle = titleOf(page)
   const title = isHome || !pageTitle ? siteTitle : `${pageTitle} - ${siteTitle}`
   /* The homepage has those of the site that it doesn't have itself */
-  const description = plainText(textIn(page.description, page.languageTag) ?? (isHome ? textIn(site.description, page.languageTag) : undefined) ?? '')
+  const description = plainText(text(page.description) ?? (isHome ? text(site.description) : undefined) ?? '')
   const image = page.image ?? (isHome ? site.image : undefined)
-  const imageDescription = textIn((page.image ? page : site).imageDescription, page.languageTag)
+  const imageDescription = text((page.image ? page : site).imageDescription)
   const type = isArticle ? 'article' : 'website'
-  const [, ...otherFiles] = pageFiles(site, page)
+  const [, ...otherFiles] = pageFiles(view)
   const locale = page.languageTag?.replace('-', '_')
 
   // Template
@@ -47,7 +46,7 @@ export default function head(site: Website, page: Page) {
     <meta property="og:type" content="${type}" />
     <meta property="og:site_name" content="${siteTitle}" />
     ${optional`<meta property="og:locale" content="${locale}" />`}
-    ${isArticle && articleMetadata(site, page)}
+    ${isArticle && articleMetadata(view)}
 
     ${optional`<link type="application/atom+xml" rel="alternate" href="${site.feed?.value}" title="${siteTitle}" />`}
     ${otherFiles.map((file) => html`<link type="${file.mediaType}" rel="alternate" href="${site.absolute(file.url)}" />`)}
@@ -55,6 +54,6 @@ export default function head(site: Website, page: Page) {
     ${[...site.stylesheets].map(({ value }) => html`<link rel="stylesheet" href="${site.local(value)}" />`)}
     <link href="/pagefind/pagefind-component-ui.css" rel="stylesheet" media="print" onload="this.media='all'">
 
-    ${structuredData(site, page)}
+    ${structuredData(view)}
   </head>`
 }

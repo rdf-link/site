@@ -2,15 +2,13 @@
    dates, its authors, or else the site's, as the addresses of their places on the
    page that lists authors, and its tags. In the head: what readers see is in
    colophon.ts. */
-import type { Page } from '@rdf-link/object/page'
-import type { Website } from '../../object/mod.ts'
 import { html, optional } from '../../utils/markup.ts'
-import { byName } from '../../utils/order.ts'
-import { tagsOf } from './tags.ts'
+import { authorsOf, tagsOf } from '../../utils/order.ts'
+import type { View } from '../view.ts'
 
-export default function articleMetadata(site: Website, page: Page) {
+export default function articleMetadata({ page, site }: View) {
   // Defaults
-  const authors = [...(page.authors.size > 0 ? page.authors : site.authors)].sort(byName).filter((author) => site.placeOf(author))
+  const authors = authorsOf(page.authors.size > 0 ? page : site).filter((author) => site.placeOf(author))
 
   // Template
   return html`

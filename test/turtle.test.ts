@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Parser, Store } from 'n3'
-import { preferredType, render } from '../src/mod.ts'
+import { render } from '../src/mod.ts'
+import { preferredType } from '../src/utils/negotiation.ts'
 import { siteWith } from './fixture.ts'
 
 const FILE = 'https://ns.rdf.link/file/'

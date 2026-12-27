@@ -1,28 +1,12 @@
-/* The package: builds a website from a folder of Markdown pages and data. */
+/* The package: builds a website from a folder of Markdown pages and data. This is what a site's
+   own files, or a program that builds one, can use. */
 
-// Types
-export type * from './type/mod.ts'
+// To build a site, or serve it
+export { build, loadSite, render, serve, type IBuildOptions, type ILoadedSite } from './build/mod.ts'
+export type { Mode } from './read/mod.ts'
+export { SiteError } from './utils/error.ts'
 
-// Build
-export * from './build/mod.ts'
-
-// Content
-export * from './content/mod.ts'
-
-// RDF
-export * from './rdf/mod.ts'
-
-// Objects
-export * from './object/mod.ts'
-
-// Templates
-export * from './template/mod.ts'
-
-// Default configuration
-export * from './config/mod.ts'
-
-// Shapes of the default types
-export * from './shape/mod.ts'
-
-// Utils
-export * from './utils/mod.ts'
+// For the files of a site's template and object folders
+export type { IObjectExtension } from './shape/mod.ts'
+export type { Website } from './site/mod.ts'
+export type { ITypeTemplate, View } from './template/mod.ts'

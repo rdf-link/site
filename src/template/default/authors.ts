@@ -3,29 +3,31 @@
    and contributions to pages. */
 import type { Author, Page, PageContribution } from '@rdf-link/object/page'
 import { PAGE } from '@rdf-link/vocabulary'
-import type { Website } from '../../object/mod.ts'
-import { textIn } from '../../utils/language.ts'
 import { html, optional } from '../../utils/markup.ts'
 import { titleOf } from '../../utils/order.ts'
 import linkList, { datedLink } from '../element/link-list.ts'
+import type { View } from '../view.ts'
 
-export default function authors(site: Website) {
+export default function authors(view: View) {
   // Defaults
+  const { site } = view
   /* Only shown on the page of this collection */
   const members = site.members<Author>(site.collection('author')!)
   if (members.length === 0) return html`<p>No authors yet.</p>`
 
   // Template
-  return members.map((author) => authorSection(site, author))
+  return members.map((author) => authorSection(author, view))
 }
 
-function authorSection(site: Website, author: Author) {
+function authorSection(author: Author, view: View) {
   // Defaults
+  const { renderMarkdown, raw, site } = view
+  const bio = site.markdownOf(author)
   const id = site.nameOf(author)
   const { written, contributed } = site.pagesBy(author)
   const articles = written.filter((page) => page.types.has(PAGE.Article))
   const others = written.filter((page) => !page.types.has(PAGE.Article))
-  const contributions = contributed.flatMap(({ page, contributions: own }) => own.map((contribution) => contributionItem(page, contribution)))
+  const contributions = contributed.flatMap(({ page, contributions: own }) => own.map((contribution) => contributionItem(contribution, page, view)))
   const picture = author.picture && site.local(author.picture.value)
 
   // Template
@@ -34,17 +36,17 @@ function authorSection(site: Website, author: Author) {
       ${optional`<img class="author-image" src="${picture}" alt="" width="96" height="96">`}
       <h2 id="${id}-name">${author.name}</h2>
     </div>
-    ${site.contentOf(author)}
+    ${bio && raw(renderMarkdown(bio))}
     ${articles.length > 0 && html`<h3>Articles</h3>`}
-    ${linkList(articles.map(datedLink(site)))}
+    ${linkList(articles.map((page) => datedLink(page, site)))}
     ${others.length > 0 && html`<h3>Pages</h3>`}
-    ${linkList(others.map(datedLink(site)))}
+    ${linkList(others.map((page) => datedLink(page, site)))}
     ${contributions.length > 0 && html`<h3>Contributions</h3>
     <ul>${contributions}</ul>`}
   </section>`
 }
 
-function contributionItem(page: Page, contribution: PageContribution) {
+function contributionItem(contribution: PageContribution, page: Page, { text }: View) {
   // Template
-  return html`<li><a href="${page.url}">${titleOf(page) ?? page.url}</a>: ${textIn(contribution.description, page.languageTag)}</li>`
+  return html`<li><a href="${page.url}">${titleOf(page) ?? page.url}</a>: ${text(contribution.description)}</li>`
 }

@@ -7,7 +7,7 @@
    attribute, such as rendered examples, are left out. With fewer than two
    sections there is nothing to navigate, and the list is empty. */
 import { plainText } from './markdown.ts'
-import type { ISection } from '../type/mod.ts'
+import type { ISection } from './component.ts'
 
 export function outline(content: string, minLevel: number, maxLevel: number): ISection[] {
   const root: ISection[] = []

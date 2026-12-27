@@ -217,3 +217,11 @@ test('has default templates that any page can name, and a site can replace', asy
   const named = render(await siteWith(t, { 'template/people.js': own, 'config.yml': config('pageDefaults: { override: { targetNode: [/authors, /404], template: people } }') }))
   for (const name of ['authors.html', '404.html']) assert.match(named.get(name)!, /<b>Own<\/b>/, name)
 })
+
+test('gives templates links to pages, authors and series, or only their names without a page', async (t) => {
+  const files = (template: string) => ({ 'type/note.yml': 'class: https://example.org/Note\nsubClassOf: Page\n', 'page/note.md': '---\ntype: Note\ntitle: A note\nurl: /note\n---\n', 'data/page-series.yml': series('/one'), 'template/note.ts': template })
+  const template = "export default (page, { html, link, site }) => html`<p>${[link(site.page('/one')), link(site.author('ada')), link(site.collection('examples'))].map((one) => html`[${one}]`)}</p>`\n"
+  assert.match(render(await siteWith(t, files(template))).get('note.html')!, /<p>\[<a href="\/one">One<\/a>\]\[<a href="\/authors#ada">Ada<\/a>\]\[<a href="\/series#examples">Examples<\/a>\]<\/p>/)
+  const without = { ...files(template), 'data/collection.yml': 'author:\n' }
+  assert.match(render(await siteWith(t, without)).get('note.html')!, /\[Ada\]/)
+})

@@ -4,10 +4,10 @@
    data/page-series.yml, by name. One left empty stays so, as that turns its default
    off. */
 import { parseDocument } from 'yaml'
+import type { IPageData, ISiteData } from '../../read/mod.ts'
 import { list } from '../../utils/list.ts'
-import type { IPageData, ISiteData } from '../../type/mod.ts'
 
-export default function markdown(site: ISiteData, page: IPageData): string {
+export default function markdown(page: IPageData, site: ISiteData): string {
   const { body: _body, source = '', ...properties } = page
   const series = Object.entries(site.series).filter(([, { page: urls }]) => list(urls).includes(page.url)).map(([name]) => name)
   /* Checked to have front matter */

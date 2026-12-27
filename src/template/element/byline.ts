@@ -1,15 +1,14 @@
 /* The byline of a page in a list: its authors, then other parts, such as its
    date. Left out when it has none. */
 import type { Page } from '@rdf-link/object/page'
-import type { Website } from '../../object/mod.ts'
-import { join, optional } from '../../utils/markup.ts'
-import { byName } from '../../utils/order.ts'
-import type { IHtmlValue } from '../../type/mod.ts'
-import authorLink from './author-link.ts'
+import { join, optional, type IHtmlValue } from '../../utils/markup.ts'
+import { authorsOf } from '../../utils/order.ts'
+import type { View } from '../view.ts'
+import { authorLink } from './link.ts'
 
-export default function byline(site: Website, page: Page, ...parts: IHtmlValue[]) {
+export default function byline(page: Page, view: View, ...parts: IHtmlValue[]) {
   // Defaults
-  const authors = join([...page.authors].sort(byName).map((author) => authorLink(site, author)), ', ')
+  const authors = join(authorsOf(page).map((author) => authorLink(author, view)), ', ')
   const content = join([optional`By ${authors}`, ...parts], ' · ')
 
   // Template

@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { DataFactory, Parser, Store } from 'n3'
 import { Validator } from 'shacl-engine'
-import { PUBLISHED, render } from '../src/mod.ts'
+import { render } from '../src/mod.ts'
+import { PUBLISHED } from '../src/rdf/mod.ts'
 import { siteWith } from './fixture.ts'
 
 const FILES = {

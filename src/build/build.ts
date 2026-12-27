@@ -2,7 +2,7 @@
    stylesheets and assets, then indexes it for search. */
 import { mkdir, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import { SHAPES } from '../content/mod.ts'
+import { SHAPES_FILE, type Mode } from '../read/mod.ts'
 import { PAGE_FORMATS } from '../shape/mod.ts'
 import { publishAssets } from './assets.ts'
 import { loadSite } from './load.ts'
@@ -10,7 +10,14 @@ import { fileOf, render } from './render.ts'
 import { publishScripts } from './scripts.ts'
 import { publishSearch } from './search.ts'
 import { publishStyles } from './styles.ts'
-import type { IBuildOptions } from '../type/mod.ts'
+
+export interface IBuildOptions {
+  /* Where the site is read from, and where its website is written */
+  source: string
+  output: string
+  /* prod by default */
+  mode?: Mode
+}
 
 /* From the source folder to the output folder. Files already there are kept,
    unless one of the site's has the same name, or it is that of a page left out,
@@ -27,7 +34,7 @@ export async function build({ source, output, mode = 'prod' }: IBuildOptions): P
   for (const page of site.written.pages) {
     for (const name of PAGE_FORMATS.map((extension) => fileOf(page, extension))) if (!files.has(name)) await rm(path.join(output, name), { force: true })
   }
-  if (!files.has(SHAPES.slice(1))) await rm(path.join(output, SHAPES), { force: true })
+  if (!files.has(SHAPES_FILE.slice(1))) await rm(path.join(output, SHAPES_FILE), { force: true })
   for (const page of site.written.unpublished) {
     const written = PAGE_FORMATS.map((extension) => fileOf(page, extension))
     /* The feed and robots.txt are at their address itself */

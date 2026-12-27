@@ -1,5 +1,7 @@
 /* Texts in one language, of those that a thing has in several, by their tags. */
-import type { ByLanguage } from '../type/mod.ts'
+
+/* A text, or one for each language, by its tag, such as { en: Hello, fr: Bonjour } */
+export type ByLanguage = string | Record<string, string>
 
 /* The one with the tag of the language, or else one for the same language
    elsewhere, such as en for en-GB, or else the first */

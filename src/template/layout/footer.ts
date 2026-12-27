@@ -1,14 +1,15 @@
 /* The footer: its navigation, as icons, then the copyright notice and the
    licence of the code. */
-import { Link, type Page } from '@rdf-link/object/page'
-import type { Website } from '../../object/mod.ts'
+import { Link } from '@rdf-link/object/page'
 import { attributes, html, join, optional } from '../../utils/markup.ts'
 import { navigationLink } from '../element/link-list.ts'
+import type { View } from '../view.ts'
 
-export default function footer(site: Website, page: Page) {
+export default function footer(view: View) {
   // Defaults
-  const items = (site.footerNavigation ?? []).map((item) => navigationLink(site, page, item))
-  const license = site.codeLicense && navigationLink(site, page, new Link(site.codeLicense, site.dataset, site.factory))
+  const { site } = view
+  const items = (site.footerNavigation ?? []).map((item) => navigationLink(item, view))
+  const license = site.codeLicense && navigationLink(new Link(site.codeLicense, site.dataset, site.factory), view)
   const codeLicense = license && html`Code under <a href="${license.url}">${license.title}</a>`
   const notice = join([site.copyrightNotice, codeLicense], ' · ')
 

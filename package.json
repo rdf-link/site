@@ -10,42 +10,6 @@
     ".": {
       "types": "./dist/mod.d.ts",
       "default": "./dist/mod.js"
-    },
-    "./build": {
-      "types": "./dist/build/mod.d.ts",
-      "default": "./dist/build/mod.js"
-    },
-    "./config": {
-      "types": "./dist/config/mod.d.ts",
-      "default": "./dist/config/mod.js"
-    },
-    "./content": {
-      "types": "./dist/content/mod.d.ts",
-      "default": "./dist/content/mod.js"
-    },
-    "./object": {
-      "types": "./dist/object/mod.d.ts",
-      "default": "./dist/object/mod.js"
-    },
-    "./rdf": {
-      "types": "./dist/rdf/mod.d.ts",
-      "default": "./dist/rdf/mod.js"
-    },
-    "./shape": {
-      "types": "./dist/shape/mod.d.ts",
-      "default": "./dist/shape/mod.js"
-    },
-    "./template": {
-      "types": "./dist/template/mod.d.ts",
-      "default": "./dist/template/mod.js"
-    },
-    "./type": {
-      "types": "./dist/type/mod.d.ts",
-      "default": "./dist/type/mod.js"
-    },
-    "./utils": {
-      "types": "./dist/utils/mod.d.ts",
-      "default": "./dist/utils/mod.js"
     }
   },
   "files": [
@@ -66,7 +30,7 @@
   "scripts": {
     "build": "node src/cli.ts build",
     "dev": "node src/cli.ts serve --mode dev",
-    "prepack": "rm -rf dist && tsc && tsc -p src/component && cp -R src/style dist/ && cp src/config/*.yml dist/config/",
+    "prepack": "rm -rf dist && tsc && tsc -p src/component && cp -R src/style dist/ && cp src/read/default/*.yml dist/read/default/ && cp src/shape/*.yml dist/shape/",
     "start": "node src/cli.ts serve",
     "test": "tsc --noEmit && tsc -p src/component --noEmit && tsc -p test && node --test \"test/*.test.ts\""
   },

@@ -1,6 +1,6 @@
 /* The icons of the default links, by name. Each is published at its address,
    unless the site's assets have a file there. */
-import type { ICON_NAMES } from '../../content/mod.ts'
+import type { ICON_NAMES } from '../../read/mod.ts'
 import { svg, type Markup } from '../../utils/markup.ts'
 
 /* From Font Awesome Free, whose license asks to keep the comment. The id is what

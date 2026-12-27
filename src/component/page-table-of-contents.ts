@@ -27,7 +27,7 @@
 
    The parts are button, panel, heading, list and link. */
 import { LitElement, css, html, nothing, type PropertyValues, type TemplateResult } from 'lit'
-import type { ISection } from '../type/i_component.ts'
+import type { ISection } from '../utils/component.ts'
 
 /*! Icon: Font Awesome Free by @fontawesome - https://fontawesome.com
    License - https://fontawesome.com/license/free Copyright 2026 Fonticons, Inc. */

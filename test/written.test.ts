@@ -2,7 +2,7 @@
    with a mistake has to be one */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import type { IAuthorEntry, IContribution, IFrontMatter } from '../src/mod.ts'
+import type { IAuthorEntry, IFrontMatter } from '../src/read/mod.ts'
 
 test('has types that the shapes say', () => {
   const authors: IAuthorEntry[] = [
@@ -14,7 +14,7 @@ test('has types that the shapes say', () => {
     // @ts-expect-error authorOf is worked out
     { authorName: 'Ada', authorOf: '/one' },
   ]
-  const contribution: IContribution = { author: 'ada', description: 'Review' }
+  const contribution = { author: 'ada', description: 'Review' }
   const pages: IFrontMatter[] = [
     { title: { en: 'One', fr: 'Un' }, contribution, status: 'Draft', pageSize: 5, inFeed: true, priorVersion: ['/two', { url: '/one', version: '1.0' }] },
     // @ts-expect-error status is one of a list

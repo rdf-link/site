@@ -3,14 +3,13 @@
    the collections of pages it lists, and inFeed adds or removes a page whatever its type.
    It has the site's title, and its own description, or else the site's. */
 import type { Author, FeedPage, Page, PageDate } from '@rdf-link/object/page'
-import type { Website } from '../../object/mod.ts'
+import type { Website } from '../../site/mod.ts'
 import { withTime } from '../../utils/date.ts'
 import { textIn } from '../../utils/language.ts'
 import { html, optional } from '../../utils/markup.ts'
-import { byName, lastChanged, titleOf } from '../../utils/order.ts'
-import { tagsOf } from '../element/tags.ts'
+import { authorsOf, lastChanged, tagsOf, titleOf } from '../../utils/order.ts'
 
-export default function feed(site: Website, page: FeedPage) {
+export default function feed(page: FeedPage, site: Website) {
   // Defaults
   const members = new Set([...page.collections].flatMap((collection) => site.members(collection)).map(({ value }) => value))
   const entries = [...site.pages]
@@ -23,7 +22,7 @@ export default function feed(site: Website, page: FeedPage) {
   const url = site.absolute('/')
   const title = textIn(site.title, page.languageTag)
   const updated = entries[0] ? withTime(entries[0].changed.text) : new Date().toISOString()
-  const authorNames = [...site.authors].sort(byName).map(({ name }) => name)
+  const authorNames = authorsOf(site).map(({ name }) => name)
 
   // Template
   return html`<?xml version="1.0" encoding="UTF-8"?>
@@ -37,11 +36,11 @@ export default function feed(site: Website, page: FeedPage) {
   ${(authorNames.length > 0 ? authorNames : [title]).map((name) => html`<author>
     <name>${name}</name>
   </author>`)}
-  ${entries.map(({ member, changed }) => entry(site, member, changed))}
+  ${entries.map(({ member, changed }) => entry(member, changed, site))}
 </feed>`
 }
 
-function entry(site: Website, page: Page, changed: PageDate) {
+function entry(page: Page, changed: PageDate, site: Website) {
   // Defaults
   const published = page.dateIssued && withTime(page.dateIssued.text)
 
@@ -52,13 +51,13 @@ function entry(site: Website, page: Page, changed: PageDate) {
     <link href="${page.value}" rel="alternate" type="text/html"/>
     ${optional`<published>${published}</published>`}
     <updated>${withTime(changed.text)}</updated>
-    ${[...page.authors].sort(byName).map((author) => entryAuthor(site, author))}
+    ${authorsOf(page).map((author) => entryAuthor(author, site))}
     ${tagsOf(page).map((tag) => html`<category term="${tag}"/>`)}
     ${optional`<summary>${textIn(page.description, page.languageTag)}</summary>`}
   </entry>`
 }
 
-function entryAuthor(site: Website, author: Author) {
+function entryAuthor(author: Author, site: Website) {
   // Template
   return html`<author>
       <name>${author.name}</name>

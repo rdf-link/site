@@ -1,8 +1,8 @@
 /* The favicon of a site without its own: an icon in white, on a circle of the site's
    themeColor. The others are in icon.ts. */
-import { CONFIG } from '../../config/mod.ts'
+import { CONFIG } from '../../read/mod.ts'
+import type { Website } from '../../site/mod.ts'
 import { svg } from '../../utils/markup.ts'
-import type { Website } from '../../object/mod.ts'
 
 export default function favicon(site: Website) {
   // Defaults

@@ -24,7 +24,7 @@ Pages with `published: false` are left out, as are those with a `dateIssued` in 
 
 ## Configuration
 
-A site's configuration is its `config.yml`. Only `url` is needed, as the other properties are optional or have defaults, in this package's `src/config/config.yml`:
+A site's configuration is its `config.yml`. Only `url` is needed, as the other properties are optional or have defaults, in this package's `src/read/default/config.yml`:
 
 | Property | Default |
 | --- | --- |
@@ -45,7 +45,7 @@ stylesheet:
   - /css/own.css
 ```
 
-The search window can filter pages by `author`, `dateIssued`, `dateModified`, `priorVersion`, `series`, `status`, `tag`, `type` and `version`. List those to show, in order, or give each a name of your own. One left empty keeps its default, in `src/config/search-filter.yml`:
+The search window can filter pages by `author`, `dateIssued`, `dateModified`, `priorVersion`, `series`, `status`, `tag`, `type` and `version`. List those to show, in order, or give each a name of your own. One left empty keeps its default, in `src/read/default/search-filter.yml`:
 
 ```yaml
 searchFilter:
@@ -119,7 +119,7 @@ Each page shows its own and the site's in its `language`, or else in the same la
 
 ## Files
 
-Files in the `asset` folder, such as images, are published as they are, at the same addresses: `asset/img/photo.jpg` is `/img/photo.jpg`. Unlike a page, a file has one format, which its extension says. `src/config/format.yml` has the formats, each with its media type and extensions. A file with any other extension is published too, without a format.
+Files in the `asset` folder, such as images, are published as they are, at the same addresses: `asset/img/photo.jpg` is `/img/photo.jpg`. Unlike a page, a file has one format, which its extension says. `src/shape/format.yml` has the formats, each with its media type and extensions. A file with any other extension is published too, without a format.
 
 The build stops when a property, such as `image`, `script` or an `icon` in `data/link.yml`, names a file of the site that isn't there. It doesn't check files on other sites, or those that Markdown shows.
 
@@ -263,21 +263,15 @@ property:
   - `maxCount`: the most values it can have, optional. By default, any number, as a list, or alone if there is one. With `1`, it is never a list.
   - `label`: what it is called, such as `start date`, which shows with a capital letter, optional. By default, it is the property's name in words.
 
-The types that every site has are declared in the same way, in this package's `src/shape`, in TypeScript: `Site`, for `config.yml`, `PageDefaults`, `Page`, for front matter, `PageContribution`, `FeedPage`, `RobotsPage`, `File`, `Format`, `Author`, `Collection`, `Documentation`, `Link`, `PageSeries`, `NodeShape` and `PropertyShape`. They have only the properties they declare. They also use keys that your own types can't have:
-
-- `class`: `Author`, `Collection` or `Link` too. A `Link` is a page of the site, or an entry of `data/link.yml`.
-- `node`: the type of values written in place, such as `PageContribution`, or `property`, for their properties when no type has them.
-- `inversePath`: instead of a `path`, for a property that is worked out from what refers to the thing, so never written.
-- `uniqueLang`: `true` for one value at most in each language, with the `datatype` `LangString`, for text in a language.
-- `in`, `pattern`, `minInclusive` and `maxInclusive`: what values can be, with a `message` that says it in words.
-
-A type says what its entries must have, as a shape does in [SHACL](https://www.w3.org/TR/shacl/), so these keys are SHACL's terms. `NodeShape` declares the keys of a type, and `PropertyShape` those of a property, each with its address as its `path`: `minCount` is `http://www.w3.org/ns/shacl#minCount`. All have the name of their term, except:
+These keys are the terms of [SHACL](https://www.w3.org/TR/shacl/), as a type says what its entries must have, like a shape does. All have the name of their term, except:
 
 | Key | Term |
-|---|---|
+| --- | --- |
 | `class`, of a type | `sh:targetClass` |
 | `subClassOf` | `rdfs:subClassOf` |
 | `label` | `sh:name` |
+
+A type of your own can't have the name of one that every site has, such as `Article` or `Link`. Those are in this package's `src/shape`.
 
 The build stops on entries that don't have the properties of their type. The page of the collection has its members in its structured data, with these addresses.
 
@@ -293,6 +287,7 @@ The second argument has:
 - `html`, which escapes the values in it, and `optional`, the same, but nothing when a value is missing.
 - `join`, for the values there are, with a separator, and `raw`, for markup that is not escaped.
 - `text`, for a title or a description, which can be in several languages: that of the page.
+- `link`, for a link to a page, an author, a collection or a series, with its title or name.
 - `time`, with `formatDay` or `formatDate`, for a date.
 - `list`, for the members of a collection, or series, `content`, for the rendered Markdown of the page, and `renderMarkdown`, for any other.
 - `site` and `page`, for anything else.
@@ -343,7 +338,7 @@ property:
     maxCount: 1
 ```
 
-A page with `type: Recipe` can then have a `recipeYield` in its front matter, with all that any page can have, which a type can't declare again. an override of `pageDefaults` can have `targetClass: Recipe`, and a collection `memberType: Recipe`.
+A page with `type: Recipe` can then have a `recipeYield` in its front matter, with all that any page can have, which a type can't declare again. An override of `pageDefaults` can have `targetClass: Recipe`, and a collection `memberType: Recipe`.
 
 The page shows its Markdown, then these properties. A template, such as `template/recipe.ts`, replaces both. With `list`, it can show collections, or series, each with a limit, which is optional:
 
@@ -420,25 +415,43 @@ Its folders are:
 - `test`: tests of the package.
 - `dist`: compiled package (not committed).
 
-In `src`:
+In `src`, `cli.ts` is the command, `mod.ts` has what a site's own files, or another program, can import, and the folders are:
 
-- `build`: writes the website, and serves it locally.
-- `template`: renders the website's files.
+- `build`: runs the steps, writes the website, and serves it locally.
+- `template`: renders the website's files. Each template of a page gets a `view`, in `view.ts`: the page, the site, and what it needs to write HTML.
   - `layout`: HTML document around every page.
   - `page`: content of each type of page.
   - `default`: the pages and icons that every site has.
-  - `element`: smaller parts of layouts and pages. `list.ts` shows the members of collections, and `entry.ts` those of a site's own types.
-- `object`: the site as an object, for templates.
-- `rdf`: writes what a site says as RDF, with the classes of its own types, checks it against the shapes, and writes it as Turtle.
-- `content`: reads the website's `content`, checks it, and adds the defaults. Its `default` folder has the properties of the pages, links and collections that every site has.
-- `config`: the default configuration of every site, in a `config.yml` like that of a site, the filters that search can have, and the formats of files.
-- `shape`: how the files of a site are written: the properties of each type that every site has, with their terms in RDF. The shapes of the RDF itself are in `@rdf-link/shapes`.
+  - `element`: smaller parts of layouts and pages. `member.ts` has how each kind of member shows in a list.
+- `site`: the site as an object, for templates, with ways to find what it has.
+- `rdf`: writes what a site says as RDF, checks it against the shapes, and writes it as Turtle.
+- `read`: reads the files, checks them, and adds the defaults, which are in its `default` folder.
+- `shape`: what the files of a site can have.
 - `utils`: shared functions for dates, lists, Markdown, markup and URLs.
 - `component`: web components, which run in the browser.
 - `style`: stylesheets, combined into one.
-- `type`: shared TypeScript types.
 
-`build`, `template`, `object`, `rdf`, `content`, `config`, `shape` and `utils` are modules: each has a `mod.ts` with its exports, and only depends on those after it. `type` is too, and any of them can use it. Its types of what a site's files have, such as `IFrontMatter`, are worked out from the shapes in `shape`.
+From `build` to `utils`, each folder only depends on those after it, and is used through its `mod.ts`, but for `utils`, whose files are used on their own.
+
+
+### Shapes
+
+`src/shape` says once what each type can have, in a line for each property:
+
+```ts
+export const Link = new Shape(LinkObject, PAGE.Link, {
+  title: optional(PAGE.title, PageText),
+  url: required(PAGE.url, LinkAddress),
+  tag: many(PAGE.tag, Tag, 'tags'),
+})
+```
+
+- The class of its objects, from `@rdf-link/object`, and its class in RDF.
+- For each property, how many values it has: `required`, `optional`, `many`, or `ordered`. `derived` is for one that is worked out, so never written.
+- Its term, and the kind of its values, in `value.ts`, which has how each is checked, and what it is on the object.
+- Its name on the object, when it has another there, such as `tags`. TypeScript checks that the object has it. `null` is for one that `src/rdf` writes itself.
+
+The checks, the RDF and the TypeScript types of what is written, such as `IFrontMatter`, all come from these. To add a property, add its line, then show it in a template. The shapes of the RDF itself are in `@rdf-link/shapes`.
 
 
 ## Container

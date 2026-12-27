@@ -2,9 +2,10 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { test, type TestContext } from 'node:test'
 import { FILE, PAGE as TERMS, SHACL, SITE as SITE_TERMS } from '@rdf-link/vocabulary'
-import { COLLECTION, PAGE, SITE } from '../src/content/check.ts'
-import { readSite } from '../src/content/mod.ts'
-import { DEFAULT_TYPES, FORMATS, PUBLISHED, SEARCH_FILTERS, SiteError, type IDefaultPropertyEntry } from '../src/mod.ts'
+import { PUBLISHED } from '../src/rdf/mod.ts'
+import { filtersOf, readSite } from '../src/read/mod.ts'
+import { Entry, FORMATS, PropertyDeclaration, SHAPES, Site, TypeDeclaration } from '../src/shape/mod.ts'
+import { SiteError } from '../src/mod.ts'
 import { siteWith } from './fixture.ts'
 
 /* The problems found with an article that has the front matter given */
@@ -21,75 +22,61 @@ async function problems(t: TestContext, frontMatter: string, files: Record<strin
 /* The names of the properties of a vocabulary, which start in lowercase, as its classes don't */
 const propertiesIn = (terms: Record<string, string>) => Object.keys(terms).filter((name) => /^[a-z]/.test(name)).sort()
 
-test('has a check for every property of the vocabularies, and no other', () => {
-  const { File, Format, NodeShape, PageDefaults, PropertyShape, Site, ...pageTypes } = DEFAULT_TYPES
-  const propertiesOf = (types: (typeof Site)[]) => types.flatMap((type) => Object.keys(type?.property ?? {}))
-  const declared = propertiesOf(Object.values(pageTypes))
-  assert.deepEqual(propertiesOf([File, Format]).sort(), propertiesIn(FILE))
+test('has every property of the vocabularies, and no other', () => {
+  const { Format, PageDefaults, Site, ...others } = SHAPES
+  const namesOf = (...shapes: { property: object }[]) => [...new Set(shapes.flatMap(({ property }) => Object.keys(property)))]
+  /* The url of a file is where it is */
+  assert.deepEqual([...namesOf(Format), 'format', 'url'].sort(), propertiesIn(FILE))
   /* type is RDF's own, a page's series is where data/page-series.yml lists it,
-     whether it is bookmarked is known to its reader's browser, and a site's assets, pages and links are in files rather than config.yml. The targets of an override are SHACL's */
-  assert.deepEqual(Object.keys(PageDefaults?.property ?? {}), ['override', 'targetClass', 'targetNode'])
-  /* The format of a page is a term of the file ontology */
-  assert.deepEqual([...new Set([...declared, ...Object.keys(COLLECTION), 'bookmarked', 'content', 'series'])].filter((key) => !['format', 'type'].includes(key)).sort(), propertiesIn(TERMS))
-  assert.deepEqual([...Object.keys(Site?.property ?? {}), 'asset', 'link', 'notFoundPage', 'override', 'page'].sort(), propertiesIn(SITE_TERMS))
-  assert.deepEqual(Object.keys(PAGE), Object.keys(DEFAULT_TYPES.Page?.property ?? {}))
-  assert.deepEqual(Object.keys(SITE), Object.keys(Site?.property ?? {}))
+     whether it is bookmarked is known to its reader's browser, and a site's assets, pages and links are in files rather than config.yml */
+  assert.deepEqual([...namesOf(...Object.values(others)), 'bookmarked', 'content', 'series'].filter((key) => !['format', 'type'].includes(key)).sort(), propertiesIn(TERMS))
+  assert.deepEqual([...namesOf(Site), 'asset', 'link', 'notFoundPage', 'override', 'page'].sort(), propertiesIn(SITE_TERMS))
+  assert.ok(Object.hasOwn(PageDefaults.property, 'override'))
 })
 
-/* What the published shapes say of a property of a class: its English name, and the most values it has */
-function publishedOf(address: string, path: string): { name: string | undefined, maxCount: number | undefined }[] {
+/* What the published shapes say of a property of a class: the most values it has */
+function publishedOf(address: string, path: string): (number | undefined)[] {
   const shapes = PUBLISHED.getSubjects(SHACL.targetClass, address, null)
   return shapes.flatMap((shape) => PUBLISHED.getObjects(shape, SHACL.property, null))
     .filter((property) => PUBLISHED.getObjects(property, SHACL.path, null).some(({ value }) => value === path))
-    .map((property) => ({
-      name: PUBLISHED.getObjects(property, SHACL.name, null).find((term) => 'language' in term && term.language === 'en')?.value,
-      maxCount: PUBLISHED.getObjects(property, SHACL.maxCount, null).map(({ value }) => Number(value))[0],
-    }))
+    .map((property) => PUBLISHED.getObjects(property, SHACL.maxCount, null).map(({ value }) => Number(value))[0])
 }
 
-test('declares what is written as the published shapes have it: its names, and what has one value', () => {
-  for (const [name, type] of Object.entries(DEFAULT_TYPES)) {
-    /* In SHACL: see the next test */
-    if (['NodeShape', 'PropertyShape'].includes(name)) continue
-    assert.ok([FILE, TERMS, SITE_TERMS].some((terms) => Object.values<string>(terms).includes(type.class)), type.class)
-    for (const [key, { path, label, maxCount, uniqueLang, node, pattern, minInclusive, maxInclusive, message }] of Object.entries(type.property ?? {})) {
-      if (key === 'type' || !path) continue
-      if (node) assert.ok(DEFAULT_TYPES[node], node)
-      if (pattern ?? minInclusive ?? maxInclusive) assert.ok(message, key)
-      /* A collection and a page size are declared for any page, and checked by its type */
-      const published = [type.class, TERMS.CollectionPage, TERMS.Page].map((address) => publishedOf(address, path)).find((found) => found.length > 0) ?? []
+/* Written once, in the language of the page that shows it, or in several */
+const LANGUAGED = ['title', 'description', 'imageDescription', 'authorBio']
+
+test('has what the published shapes have, with one value where they do', () => {
+  for (const [name, shape] of Object.entries(SHAPES)) {
+    assert.ok([FILE, TERMS, SITE_TERMS].some((terms) => Object.values<string>(terms).includes(shape.class)), shape.class)
+    for (const [key, { path, max, how }] of Object.entries(shape.property)) {
+      if (key === 'type' || how === 'derived') continue
+      /* A collection and a page size are those of any page, and checked by its type */
+      const published = [shape.class, TERMS.CollectionPage, TERMS.Page].map((address) => publishedOf(address, path)).find((found) => found.length > 0) ?? []
       assert.ok(published.length > 0, `${name} ${key}`)
-      for (const { name: publishedName } of published) assert.equal(label, publishedName, `${name} ${key}`)
-      /* One in each language is several values, and a list is one. A page has one collection, but
-         the feed can have several, which its shape says in another way */
-      const counts = published.map((one) => one.maxCount).filter((count) => count !== undefined)
-      if (maxCount === 1 && !uniqueLang) assert.ok(counts.includes(1) || LANGUAGED.includes(key) || key === 'collection', `${name} ${key} has one value`)
-      if (maxCount === undefined && counts.length > 0) assert.ok(LISTS.includes(key), `${name} ${key} has several values`)
+      /* A list is one value. A page has one collection, but the feed can have several, which its shape says in another way */
+      const counts = published.filter((count) => count !== undefined)
+      if (max === 1) assert.ok(counts.includes(1) || LANGUAGED.includes(key) || key === 'collection', `${name} ${key} has one value`)
+      else if (counts.length > 0) assert.equal(how, 'ordered', `${name} ${key} has several values`)
     }
   }
-  assert.deepEqual([...DEFAULT_TYPES.Site?.property?.searchFilter?.in ?? []].sort(), Object.keys(SEARCH_FILTERS).sort())
 })
 
-/* Written once, in the language of the page that shows it */
-const LANGUAGED = ['title', 'description', 'authorBio']
+test('has a name for every filter that search can have', () => {
+  const terms = [...PUBLISHED.getObjects(null, SHACL.path, null)].map(({ value }) => value)
+  assert.ok(terms.includes(Site.property.searchFilter.path))
+  const names = ['author', 'dateIssued', 'dateModified', 'priorVersion', 'series', 'status', 'tag', 'type', 'version'] as const
+  for (const [name, label] of filtersOf({ searchFilter: [...names] })) assert.ok(label, name)
+})
 
-/* Several values, in one list */
-const LISTS = ['parent', 'page', 'headerNavigation', 'footerNavigation', 'searchFilter']
-
-test('declares every key that declares a type, with its address in SHACL', () => {
-  const { NodeShape, PropertyShape } = DEFAULT_TYPES
-  const keysOf = (properties: Record<string, IDefaultPropertyEntry> | null | undefined): string[] =>
-    Object.values(properties ?? {}).flatMap((property) => [...Object.keys(property), ...keysOf(property.property)])
-  const types = Object.values(DEFAULT_TYPES)
-  assert.deepEqual([...new Set(types.flatMap((type) => Object.keys(type)))].sort(), Object.keys(NodeShape!.property!).sort())
-  assert.deepEqual([...new Set(types.flatMap(({ property }) => keysOf(property)))].sort(), Object.keys(PropertyShape!.property!).sort())
-
+test('has the address in SHACL of every key that declares a type', () => {
   const SHACL = 'http://www.w3.org/ns/shacl#'
-  const others: Record<string, string> = { 'NodeShape class': `${SHACL}targetClass`, 'NodeShape subClassOf': 'http://www.w3.org/2000/01/rdf-schema#subClassOf', 'PropertyShape label': `${SHACL}name` }
-  for (const [name, type] of Object.entries({ NodeShape, PropertyShape })) {
-    assert.equal(type!.class, SHACL + name)
-    for (const [key, { path }] of Object.entries(type!.property!)) assert.equal(path, others[`${name} ${key}`] ?? SHACL + key)
-  }
+  const pathsOf = ({ property }: { property: Record<string, { path: string }> }) => Object.fromEntries(Object.entries(property).map(([key, { path }]) => [key, path]))
+  assert.deepEqual([TypeDeclaration.class, PropertyDeclaration.class], [`${SHACL}NodeShape`, `${SHACL}PropertyShape`])
+  assert.deepEqual(pathsOf(TypeDeclaration), { class: `${SHACL}targetClass`, subClassOf: 'http://www.w3.org/2000/01/rdf-schema#subClassOf', property: `${SHACL}property` })
+  const { label, ...others } = pathsOf(PropertyDeclaration)
+  assert.equal(label, `${SHACL}name`)
+  for (const [key, path] of Object.entries(others)) assert.equal(path, SHACL + key)
+  assert.deepEqual(Object.keys(Entry.property), ['title', 'description', 'url'])
 })
 
 test('has the formats of the vocabulary, but for its other terms', () => {
@@ -140,7 +127,7 @@ version: "1.1"`), [])
 })
 
 test('has defaults that a site could write itself, for all it needs but its address', async (t) => {
-  const written = await readFile(new URL('../src/config/config.yml', import.meta.url), 'utf8')
+  const written = await readFile(new URL('../src/read/default/config.yml', import.meta.url), 'utf8')
   assert.deepEqual(await problems(t, '', { 'config.yml': `${written}url: https://example.org\n` }), [])
   assert.deepEqual(await problems(t, '', { 'config.yml': 'url: https://example.org\n' }), [])
   assert.deepEqual(await problems(t, '', { 'config.yml': 'title:\n' }), ['config.yml: title is missing', 'config.yml: url is missing'])
@@ -156,7 +143,7 @@ test('has types of page for the feed and robots.txt, which are only in config.ym
   }), [
     'type/feed-page.yml: FeedPage is already the name of a type that every site has',
     'disallowedUserAgent is not a property it can have',
-    'page/two.md: type must be one of Article, CollectionPage, Documentation, FeedPage, Page, not "RobotsPage"',
+    'page/two.md: type must be one of Article, CollectionPage, Documentation, Page, not "RobotsPage"',
   ])
 })
 

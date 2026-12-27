@@ -5,7 +5,13 @@
 import MarkdownIt, { type Token } from 'markdown-it'
 import deflist from 'markdown-it-deflist'
 import footnote from 'markdown-it-footnote'
-import type { IListReference } from '../type/mod.ts'
+
+/* A collection as a page's Markdown lists it, as in {{ list article limit=5 }} */
+export interface IListReference {
+  name: string
+  /* The most members it shows: all, without it */
+  limit?: number | undefined
+}
 
 const markdown = new MarkdownIt({ html: true, typographer: true })
   .use(deflist)
