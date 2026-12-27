@@ -20,7 +20,7 @@ const ontology = (name: string) => readFile(new URL(`../ontology/${name}.ttl`, i
 
 test('has a check for every term of the ontologies, and no other', async () => {
   const terms = async (name: string) => [...(await ontology(name)).matchAll(/^:([a-z]\w*)$/gm)].map((match) => match[1])
-  const { File, Format, Site, ...pageTypes } = DEFAULT_TYPES
+  const { File, Format, NodeShape, PropertyShape, Site, ...pageTypes } = DEFAULT_TYPES
   const propertiesOf = (types: (typeof Site)[]) => types.flatMap((type) => Object.keys(type?.property ?? {}))
   const declared = propertiesOf(Object.values(pageTypes))
   assert.deepEqual(propertiesOf([File, Format]).sort(), (await terms('file')).sort())
@@ -34,7 +34,7 @@ test('has a check for every term of the ontologies, and no other', async () => {
 })
 
 test('declares the types that every site has with the terms and labels of the ontologies', async () => {
-  assert.deepEqual(Object.keys(DEFAULT_TYPES), ['Author', 'Documentation', 'FeedPage', 'File', 'Format', 'Link', 'PageContribution', 'PageSeries', 'Page', 'RobotsPage', 'Site'])
+  assert.deepEqual(Object.keys(DEFAULT_TYPES), ['Author', 'Documentation', 'FeedPage', 'File', 'Format', 'Link', 'NodeShape', 'PageContribution', 'PageSeries', 'Page', 'PropertyShape', 'RobotsPage', 'Site'])
   const files: Record<string, string> = { file: await ontology('file'), page: await ontology('page'), site: await ontology('site') }
   const ontologyOf = (name: string, term: string) => (term === 'format' ? 'file' : name)
   const labelOf = (name: string, term: string) => new RegExp(`^:${term}$[^]*?rdfs:label "([^"]*)"@en`, 'm').exec(files[name]!)?.[1]
@@ -49,12 +49,30 @@ test('declares the types that every site has with the terms and labels of the on
     }
   }
   for (const [name, type] of Object.entries(DEFAULT_TYPES)) {
+    /* In SHACL: see the next test */
+    if (['NodeShape', 'PropertyShape'].includes(name)) continue
     const file = name === 'Site' ? 'site' : ['File', 'Format'].includes(name) ? 'file' : 'page'
     assert.equal(type.class, `https://ns.rdf.link/${file}/${name}`)
     assert.match(files[file]!, new RegExp(`^:${name}$`, 'm'))
     checkAll(file, type.property)
   }
   assert.deepEqual([...DEFAULT_TYPES.Site?.property?.searchFilter?.in ?? []].sort(), Object.keys(SEARCH_FILTERS).sort())
+})
+
+test('declares every key that declares a type, with its address in SHACL', () => {
+  const { NodeShape, PropertyShape } = DEFAULT_TYPES
+  const keysOf = (properties: Record<string, IDefaultPropertyEntry> | null | undefined): string[] =>
+    Object.values(properties ?? {}).flatMap((property) => [...Object.keys(property), ...keysOf(property.property)])
+  const types = Object.values(DEFAULT_TYPES)
+  assert.deepEqual([...new Set(types.flatMap((type) => Object.keys(type)))].sort(), Object.keys(NodeShape!.property!).sort())
+  assert.deepEqual([...new Set(types.flatMap(({ property }) => keysOf(property)))].sort(), Object.keys(PropertyShape!.property!).sort())
+
+  const SHACL = 'http://www.w3.org/ns/shacl#'
+  const others: Record<string, string> = { 'NodeShape class': `${SHACL}targetClass`, 'NodeShape subClassOf': 'http://www.w3.org/2000/01/rdf-schema#subClassOf', 'PropertyShape label': `${SHACL}name` }
+  for (const [name, type] of Object.entries({ NodeShape, PropertyShape })) {
+    assert.equal(type!.class, SHACL + name)
+    for (const [key, { path }] of Object.entries(type!.property!)) assert.equal(path, others[`${name} ${key}`] ?? SHACL + key)
+  }
 })
 
 test('has the formats of the ontology, each with its media type and extensions', async () => {

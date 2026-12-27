@@ -10,8 +10,8 @@ import type { formatDate, formatDay } from '../utils/date.ts'
 export type Datatype = 'Boolean' | 'Date' | 'File' | 'Integer' | 'Markdown' | 'Number' | 'Text' | 'Url'
 export type ValueClass = 'Page'
 
-/* A property of a type, as declared: path, datatype and class are named after the
-   terms of SHACL. It has either a datatype or a class */
+/* A property of a type, as declared. The address of each key, in SHACL, is in
+   data/property-shape.yml, and those of a type are in data/node-shape.yml. It has either a datatype or a class */
 export type IPropertyEntry = IPropertyBase & (
   | { datatype: Datatype, class?: null }
   | { class: ValueClass, datatype?: null }

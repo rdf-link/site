@@ -1,0 +1,89 @@
+# What the declaration of a property can have, in a type. A site's own types can only have
+# path, datatype, class, minCount, maxCount and label. The values that datatype, class and
+# node take are names, listed in content/check.ts and type/i_type.ts
+class: http://www.w3.org/ns/shacl#PropertyShape
+property:
+  path:
+    path: http://www.w3.org/ns/shacl#path
+    label: path
+    datatype: Url
+    pattern: '^https?://\S+$'
+    message: a full address, such as https://example.org/
+    maxCount: 1
+  inversePath:
+    # In the path of the shape, in SHACL
+    path: http://www.w3.org/ns/shacl#inversePath
+    label: inverse path
+    datatype: Url
+    pattern: '^https?://\S+$'
+    message: a full address, such as https://example.org/
+    maxCount: 1
+  label:
+    path: http://www.w3.org/ns/shacl#name
+    label: name
+    datatype: Text
+    maxCount: 1
+  datatype:
+    path: http://www.w3.org/ns/shacl#datatype
+    label: datatype
+    datatype: Text
+    maxCount: 1
+  class:
+    path: http://www.w3.org/ns/shacl#class
+    label: class
+    datatype: Text
+    maxCount: 1
+  node:
+    path: http://www.w3.org/ns/shacl#node
+    label: node
+    datatype: Text
+    maxCount: 1
+  property:
+    # By name
+    path: http://www.w3.org/ns/shacl#property
+    label: property
+    node: PropertyShape
+  minCount:
+    path: http://www.w3.org/ns/shacl#minCount
+    label: min count
+    datatype: Integer
+    minInclusive: 0
+    message: a whole number, from 0
+    maxCount: 1
+  maxCount:
+    path: http://www.w3.org/ns/shacl#maxCount
+    label: max count
+    datatype: Integer
+    minInclusive: 1
+    message: a whole number, from 1
+    maxCount: 1
+  uniqueLang:
+    path: http://www.w3.org/ns/shacl#uniqueLang
+    label: unique languages
+    datatype: Boolean
+    maxCount: 1
+  in:
+    path: http://www.w3.org/ns/shacl#in
+    label: in
+    datatype: Text
+  pattern:
+    path: http://www.w3.org/ns/shacl#pattern
+    label: pattern
+    datatype: Text
+    maxCount: 1
+  minInclusive:
+    path: http://www.w3.org/ns/shacl#minInclusive
+    label: minimum inclusive
+    datatype: Number
+    maxCount: 1
+  maxInclusive:
+    path: http://www.w3.org/ns/shacl#maxInclusive
+    label: maximum inclusive
+    datatype: Number
+    maxCount: 1
+  message:
+    # Completes "must be"
+    path: http://www.w3.org/ns/shacl#message
+    label: message
+    datatype: Text
+    maxCount: 1

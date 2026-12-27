@@ -1,0 +1,23 @@
+# What a file that declares a type can have, such as those of this folder, or of a site's
+# type folder. The values that subClassOf takes are in content/check.ts
+class: http://www.w3.org/ns/shacl#NodeShape
+property:
+  class:
+    path: http://www.w3.org/ns/shacl#targetClass
+    label: target class
+    datatype: Url
+    pattern: '^https?://\S+$'
+    message: a full address, such as https://example.org/
+    minCount: 1
+    maxCount: 1
+  subClassOf:
+    # Of the class, rather than of the shape
+    path: http://www.w3.org/2000/01/rdf-schema#subClassOf
+    label: subclass of
+    datatype: Text
+    maxCount: 1
+  property:
+    # By name
+    path: http://www.w3.org/ns/shacl#property
+    label: property
+    node: PropertyShape

@@ -226,7 +226,7 @@ property:
   - `maxCount`: the most values it can have, optional. By default, any number, as a list, or alone if there is one. With `1`, it is never a list.
   - `label`: what it is called, such as `start date`, which shows with a capital letter, optional. By default, it is the property's name in words.
 
-The types that every site has are declared in the same way, in this package's `src/data`: `Site`, for `config.md`, `Page`, for front matter, `PageContribution`, `FeedPage`, `RobotsPage`, `File`, `Format`, `Author`, `Documentation`, `Link` and `PageSeries`. They have only the properties they declare. They also use keys that your own types can't have:
+The types that every site has are declared in the same way, in this package's `src/data`: `Site`, for `config.md`, `Page`, for front matter, `PageContribution`, `FeedPage`, `RobotsPage`, `File`, `Format`, `Author`, `Documentation`, `Link`, `PageSeries`, `NodeShape` and `PropertyShape`. They have only the properties they declare. They also use keys that your own types can't have:
 
 - `class`: `Author`, `Collection` or `Link` too. A `Link` is a page of the site, or an entry of `data/link.yml`.
 - `node`: the type of values written in place, such as `PageContribution`, or `property`, for their properties when no type has them.
@@ -234,7 +234,13 @@ The types that every site has are declared in the same way, in this package's `s
 - `uniqueLang`: `true` for one value at most in each language, with the `datatype` `LangString`, for text in a language.
 - `in`, `pattern`, `minInclusive` and `maxInclusive`: what values can be, with a `message` that says it in words.
 
-These keys, except `label`, are named after the terms of [SHACL](https://www.w3.org/TR/shacl/), as a type says what its entries must have.
+A type says what its entries must have, as a shape does in [SHACL](https://www.w3.org/TR/shacl/), so these keys are SHACL's terms. `NodeShape` declares the keys of a type, and `PropertyShape` those of a property, each with its address as its `path`: `minCount` is `http://www.w3.org/ns/shacl#minCount`. All have the name of their term, except:
+
+| Key | Term |
+|---|---|
+| `class`, of a type | `sh:targetClass` |
+| `subClassOf` | `rdfs:subClassOf` |
+| `label` | `sh:name` |
 
 The build stops on entries that don't have the properties of their type. The page of the collection has its members in its structured data, with these addresses.
 

@@ -1,7 +1,8 @@
 /* The types that every site has, each declared in a file here, in the same way as a
    site declares its own in its type folder: the site itself, in Site, what any
    page has, in Page, the types of page that this is enough for, with what they
-   declare, and those of data. These have only the properties they declare, while a
+   declare, those of data, and the declarations themselves, in NodeShape and
+   PropertyShape, which give the keys used here their addresses in SHACL. These have only the properties they declare, while a
    site's own also have a title, description and url. They can also use the keys of
    IDefaultPropertyEntry. Article and CollectionPage are in the templates. */
 import { readdirSync, readFileSync } from 'node:fs'

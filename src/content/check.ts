@@ -58,8 +58,6 @@ const linkUrl = matches('an address on this site, such as /feed.xml, a place in 
 
 const filePath = matches('the address of a file on this site, such as /feed.xml', /^\/([^\s?#/]+\/)*[^\s?#/]+\.[a-z0-9]+$/)
 
-const fullUrl = matches('a full address, such as https://example.org/', /^https?:\/\/\S+$/)
-
 const fileAddress = matches('an address on this site, such as /img/photo.jpg, or a full one, such as https://example.org/photo.jpg', /^(\/(?!\/)|https?:\/\/)\S+$/)
 
 /* One of the site has to be there. Those elsewhere aren't looked for */
@@ -237,13 +235,17 @@ export const ENTRY = {
   url: linkUrl,
 } satisfies Record<keyof IDescribed, Check>
 
+/* The check of a key that declares a type, or a property, as it is itself declared */
+const keyOf = (shape: 'NodeShape' | 'PropertyShape', key: string) => valueOf(DEFAULT_TYPES[shape]!.property![key]!)
+
+/* Those that a site's own types can have, with fewer classes and datatypes */
 const PROPERTY = {
   class: oneOf('Page' satisfies ValueClass),
   datatype: oneOf(...Object.keys(DATATYPES)),
-  label: text,
-  maxCount: rule('a whole number, from 1', (value) => Number.isInteger(value) && Number(value) >= 1),
-  minCount: rule('a whole number, from 0', (value) => Number.isInteger(value) && Number(value) >= 0),
-  path: fullUrl,
+  label: keyOf('PropertyShape', 'label'),
+  maxCount: keyOf('PropertyShape', 'maxCount'),
+  minCount: keyOf('PropertyShape', 'minCount'),
+  path: keyOf('PropertyShape', 'path'),
 } satisfies Record<keyof IPropertyEntry, Check>
 
 /* With either a datatype or a class, and counts that values can meet */
@@ -268,7 +270,7 @@ const ownProperties = (isPage: boolean): Check => (name, value, known) => {
 }
 
 const TYPE = {
-  class: fullUrl,
+  class: keyOf('NodeShape', 'class'),
   property: ownProperties(false),
   subClassOf: oneOf('Page'),
 } satisfies Record<keyof ITypeEntry, Check>
