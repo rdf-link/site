@@ -4,35 +4,43 @@
    position in it when there is only one, as a position doesn't say in which; every author on the authors page, every series on the series
    page, a series on its own page, and on the page of a collection with a type of
    the site's own, every member, with the addresses that the type declares. */
-import { authorId, seriesId, websiteId } from '../../utils/address.ts'
-import authorsNamed from '../../utils/authors.ts'
-import { lastChanged, withTime } from '../../utils/date.ts'
-import { list } from '../../utils/list.ts'
-import { html, raw } from '../../utils/markup.ts'
-import { absoluteUrl } from '../../utils/url.ts'
+import type { File } from '@rdf-link/object/file'
+import type { Author, CollectionPage, Page, PageDate, PageSeries } from '@rdf-link/object/page'
+import { PAGE } from '@rdf-link/vocabulary'
+import type { IOwnType, Website } from '../../object/mod.ts'
+import { kindOf } from '../../rdf/mod.ts'
+import { withTime } from '../../utils/date.ts'
+import { textIn } from '../../utils/language.ts'
 import { plainText, renderMarkdown } from '../../utils/markdown.ts'
-import type { EntryValue, IAuthor, IEntry, IPage, IPropertyEntry, ISeries, ISeriesPart, ISite, IType } from '../../type/mod.ts'
+import { html, raw } from '../../utils/markup.ts'
+import { byName, lastChanged, titleOf } from '../../utils/order.ts'
+import { localName } from '../../utils/words.ts'
+import type { IPropertyEntry } from '../../type/mod.ts'
+import { valuesOf } from './entry.ts'
+import { tagsOf } from './tags.ts'
 
-export default function structuredData(site: ISite, page: IPage) {
-  const publishers = authorsNamed(site, site.author)
-  const nodes: object[] = [website(site, publishers)]
+export default function structuredData(site: Website, page: Page) {
+  const publishers = [...site.authors].sort(byName)
+  const nodes: object[] = [website(site, page, publishers)]
   const authors = [...publishers]
-  if (page.type === 'Article') {
+  if (page.types.has(PAGE.Article)) {
     const series = site.seriesOf(page)
     nodes.push(article(site, page, series, publishers))
-    authors.push(...authorsNamed(site, page.author))
-    nodes.push(...series.map((part) => seriesNode(site, part, publishers)))
+    authors.push(...[...page.authors].sort(byName))
+    nodes.push(...series.map((part) => seriesNode(site, part.series, publishers)))
   }
-  if (page.type === 'CollectionPage') {
-    const shown = site.collection(String(page.collection))
-    const memberType = shown && 'memberType' in shown && shown.memberType
-    if (memberType === 'Author') authors.push(...site.authors)
-    if (memberType === 'PageSeries') nodes.push(...site.series.map((series) => seriesNode(site, series, publishers)))
-    if (shown && 'type' in shown && shown.type) for (const entry of shown.entries ?? []) nodes.push(entryNode(site, entry, shown.type))
-    if (shown && 'pages' in shown) nodes.push(seriesNode(site, shown, publishers))
+  const shown = page.types.has(PAGE.CollectionPage) ? (page as CollectionPage).collection : undefined
+  if (shown) {
+    const memberType = site.memberTypeOf(shown)
+    const type = site.typeOfClass(memberType)
+    if (memberType === PAGE.Author) authors.push(...site.members<Author>(shown))
+    if (memberType === PAGE.PageSeries) nodes.push(...site.members<PageSeries>(shown).map((series) => seriesNode(site, series, publishers)))
+    if (type && type.subClassOf !== 'Page') for (const member of site.members(shown)) nodes.push(entryNode(site, page, member, type))
+    const series = site.asSeries(shown)
+    if (series) nodes.push(seriesNode(site, series, publishers))
   }
   /* Each author once: the site's is often the article's too */
-  nodes.push(...[...new Set(authors)].map((author) => person(site, author)))
+  nodes.push(...[...new Map(authors.map((author) => [author.value, author])).values()].map((author) => person(site, author)))
 
   /* < is escaped so that no text can end the script element */
   const json = JSON.stringify({ '@context': 'https://schema.org', '@graph': nodes }, null, 2).replaceAll('<', '\\u003c')
@@ -41,74 +49,68 @@ ${raw(json)}
 </script>`
 }
 
-const reference = (id: string) => ({ '@id': id })
+const reference = ({ value }: { value: string }) => ({ '@id': value })
 
 /* One alone, or a list of several, or nothing without any */
-const authorReferences = (site: ISite, authors: IAuthor[]) => {
-  const references = authors.map((author) => reference(authorId(site, author)))
-  return references.length > 1 ? references : references[0]
-}
+const oneOrAll = <Value>(values: Value[]) => (values.length > 1 ? values : values[0])
 
-const articleId = (site: ISite, page: IPage) => `${absoluteUrl(site.url, page.url)}#article`
+const articleId = (page: Page) => ({ value: `${page.value}#article` })
 
-function website(site: ISite, publishers: IAuthor[]) {
+const absolute = (site: Website, url: string | undefined) => (url ? site.absolute(url) : undefined)
+
+function website(site: Website, page: Page, publishers: Author[]) {
   return {
     '@type': 'WebSite',
-    '@id': websiteId(site),
-    url: absoluteUrl(site.url, '/'),
-    name: site.title,
-    description: site.description,
-    publisher: authorReferences(site, publishers),
+    '@id': site.value,
+    url: site.absolute('/'),
+    name: textIn(site.title, page.languageTag),
+    description: textIn(site.description, page.languageTag),
+    publisher: oneOrAll(publishers.map(reference)),
   }
 }
 
-function article(site: ISite, page: IPage, series: ISeriesPart[], publishers: IAuthor[]) {
-  const authors = authorsNamed(site, page.author)
+function article(site: Website, page: Page, series: { series: PageSeries, position: number }[], publishers: Author[]) {
+  const authors = [...page.authors].sort(byName)
   const modified = lastChanged(page)
   return {
     '@type': 'TechArticle',
-    '@id': articleId(site, page),
-    url: absoluteUrl(site.url, page.url),
-    headline: page.title,
-    description: page.description,
-    datePublished: page.dateIssued && withTime(page.dateIssued),
-    dateModified: modified && withTime(modified),
-    version: page.version && String(page.version),
-    creativeWorkStatus: page.version && page.status?.toLowerCase(),
-    keywords: page.tag ?? undefined,
-    inLanguage: page.language,
-    author: authorReferences(site, authors.length > 0 ? authors : publishers),
-    publisher: authorReferences(site, publishers),
-    isPartOf: [reference(websiteId(site)), ...series.map((part) => reference(seriesId(site, part)))],
+    '@id': articleId(page).value,
+    url: page.value,
+    headline: titleOf(page),
+    description: textIn(page.description, page.languageTag),
+    datePublished: page.dateIssued && withTime(page.dateIssued.text),
+    dateModified: modified && withTime(modified.text),
+    version: page.version,
+    creativeWorkStatus: page.version && page.status && localName(page.status).toLowerCase(),
+    keywords: oneOrAll(tagsOf(page)),
+    inLanguage: page.languageTag,
+    author: oneOrAll((authors.length > 0 ? authors : publishers).map(reference)),
+    publisher: oneOrAll(publishers.map(reference)),
+    isPartOf: [reference(site), ...series.map((part) => reference(part.series))],
     position: series.length === 1 ? series[0]?.position : undefined,
   }
 }
 
-function seriesNode(site: ISite, series: ISeries, publishers: IAuthor[]) {
+function seriesNode(site: Website, series: PageSeries, publishers: Author[]) {
   return {
     '@type': 'CreativeWorkSeries',
-    '@id': seriesId(site, series),
-    url: absoluteUrl(site.url, series.url),
-    name: series.title,
-    description: series.description,
-    hasPart: series.pages.map((page) => (page.type === 'Article'
-      ? reference(articleId(site, page))
-      : { url: absoluteUrl(site.url, page.url) })),
-    publisher: authorReferences(site, publishers),
+    '@id': series.value,
+    url: absolute(site, site.placeOf(series)),
+    name: titleOf(series),
+    description: titleOf({ title: series.description }),
+    hasPart: (series.pages ?? []).map((page) => (page.types.has(PAGE.Article) ? reference(articleId(page)) : { url: page.value })),
+    publisher: oneOrAll(publishers.map(reference)),
   }
 }
 
-function entryNode(site: ISite, entry: IEntry, type: IType) {
-  const own = Object.entries(type.property ?? {}).map(([name, property]) => {
-    const values = list(entry[name]).filter((value) => value !== '').map((value) => jsonValue(site, value, property))
-      .filter((value) => value !== undefined)
-    return [term(property.path), values.length > 1 ? values : values[0]]
-  })
+function entryNode(site: Website, page: Page, item: Page, type: IOwnType) {
+  const own = Object.entries(type.property ?? {}).map(([name, property]) =>
+    [term(property.path), oneOrAll(valuesOf(item, name, property).map((value) => jsonValue(value, property)))])
   return {
     '@type': term(type.class),
-    url: absoluteUrl(site.url, entry.url),
-    name: entry.title,
-    description: entry.description ?? undefined,
+    url: absolute(site, item.url),
+    name: textIn(item.title, page.languageTag),
+    description: textIn(item.description, page.languageTag),
     ...Object.fromEntries(own),
   }
 }
@@ -116,20 +118,20 @@ function entryNode(site: ISite, entry: IEntry, type: IType) {
 /* The terms of schema.org go by their names, as the context has them */
 const term = (address: string) => address.replace(/^https?:\/\/schema\.org\/(?=\w+$)/, '')
 
-function jsonValue(site: ISite, value: EntryValue, property: IPropertyEntry) {
-  /* Nothing for a page that is left out of the site */
-  if (property.class === 'Page' && !site.page(String(value))) return undefined
-  if (property.class === 'Page' || property.datatype === 'File' || property.datatype === 'Url') return absoluteUrl(site.url, String(value))
-  return property.datatype === 'Markdown' ? plainText(renderMarkdown(String(value))) : value
+function jsonValue(value: unknown, property: IPropertyEntry) {
+  const kind = kindOf(property)
+  if (kind === 'Page' || kind === 'File') return (value as Page | File).value
+  if (kind === 'Date') return (value as PageDate).text
+  return kind === 'Markdown' ? plainText(renderMarkdown(String(value))) : value
 }
 
-function person(site: ISite, author: IAuthor) {
+function person(site: Website, author: Author) {
   return {
     '@type': 'Person',
-    '@id': authorId(site, author),
-    url: absoluteUrl(site.url, author.url),
-    name: author.authorName,
-    image: absoluteUrl(site.url, author.authorPicture),
-    description: author.authorBio && plainText(author.authorBio.value),
+    '@id': author.value,
+    url: absolute(site, site.placeOf(author)),
+    name: author.name,
+    image: author.picture?.value,
+    description: titleOf({ title: author.bio }),
   }
 }

@@ -2,15 +2,17 @@
    that every property is one of the ontologies, with the kind of value it
    takes, and that the pages and authors it names exist. A property left empty
    is fine, unless it has a minCount. */
+import { PAGE as TERMS } from '@rdf-link/vocabulary'
 import { CONFIG, configWith, SEARCH_FILTERS } from '../config/mod.ts'
-import { DEFAULT_TYPES, typeName } from '../data/mod.ts'
-import { BOOKMARKS_PAGE, collectionPages, collectionPageUrl, collectionsOf, defaultCollection, HOME_PAGE, ICONS, iconUrl, isDefaultLink, linksOf, MEMBER_TYPES, PAGE_TYPES, SCRIPTS, SITEMAP } from '../template/mod.ts'
+import { DEFAULT_TYPES, PAGE_TYPES, typeName } from '../shape/mod.ts'
 import { timestamp } from '../utils/date.ts'
 import { listReferences } from '../utils/markdown.ts'
-import type { Datatype, ICollectionEntry, IConfig, IDefaultPropertyEntry, IDescribed, ILinkEntry, IPage, IPropertyEntry, ISiteFiles, ITypeEntry, ValueClass } from '../type/mod.ts'
-
-/* A mistake in a site's files, rather than in this package */
-export class SiteError extends Error {}
+import type { Datatype, ICollectionEntry, IConfig, IDefaultPropertyEntry, IDescribed, ILinkEntry, IPageData, IPropertyEntry, ISiteFiles, ITypeEntry, ValueClass } from '../type/mod.ts'
+import { collectionPages, collectionPageUrl, collectionsOf, defaultCollection, MEMBER_TYPES } from './default/collections.ts'
+import { packageFiles } from './default/files.ts'
+import { isDefaultLink, linksOf } from './default/links.ts'
+import { BOOKMARKS_PAGE, DEFAULT_TEMPLATES, HOME_PAGE, NOT_FOUND_PAGE } from './default/pages.ts'
+import { SiteError } from './error.ts'
 
 /* What a site has, for the checks of what names it */
 interface IKnown {
@@ -24,6 +26,8 @@ interface IKnown {
   collections: Set<unknown>
   /* Those of them whose members are pages */
   pageCollections: Set<unknown>
+  /* The names of the templates that a page can have */
+  templates: Set<unknown>
   /* The declared types, by name: those that every site has, and its own */
   types: Record<string, unknown>
 }
@@ -54,7 +58,7 @@ const integer = rule('a whole number', Number.isInteger)
 
 const date = rule('a date, such as 2026-12-21 or 2026-12-21T16:30:00Z', isDate)
 
-const linkUrl = matches('an address on this site, such as /feed.xml, a place in the page, such as #body, or a full address, such as https://example.org/', /^(\/(?!\/)[^\s#]*|#[^\s#]+|https?:\/\/\S+)$/)
+const linkUrl = matches('an address on this site, such as /feed.xml, a place in the page, such as #body, or a full address, such as https://example.org/', /^(\/(?!\/)([^\s?#]*[^\s?#/])?|#[^\s#]+|https?:\/\/\S+)$/)
 
 const filePath = matches('the address of a file on this site, such as /feed.xml', /^\/([^\s?#/]+\/)*[^\s?#/]+\.[a-z0-9]+$/)
 
@@ -97,12 +101,16 @@ const memberType: Check = (name, value, known) => {
 /* Whether a type is declared to be one of page */
 const isDeclaredPage = (declared: unknown) => entriesOf(declared).subClassOf === 'Page'
 
-const pageType: Check = (name, value, known) =>
-  oneOf(...[...PAGE_TYPES, ...Object.keys(known.types).filter((key) => isDeclaredPage(known.types[key]))].sort())(name, value, known)
+/* Those that a page can have in its front matter */
+const pageTypesOf = ({ types }: IKnown) => [...PAGE_TYPES, ...Object.keys(types).filter((key) => isDeclaredPage(types[key]))].sort()
+
+const pageType: Check = (name, value, known) => oneOf(...pageTypesOf(known))(name, value, known)
 
 const collection = named('a collection, or a series, of this site', (value, { collections }) => collections.has(value))
 
 const pageCollection = named('a collection of pages, or a series, of this site', (value, { pageCollections }) => pageCollections.has(value))
+
+const template = named(`a file in template, or one of ${DEFAULT_TEMPLATES.join(', ')}`, (value, { templates }) => templates.has(value))
 
 const oneOrMore = (check: Check): Check => (name, value, known) =>
   (Array.isArray(value) ? value : [value]).flatMap((item) => check(name, item, known))
@@ -174,7 +182,8 @@ function valueOf(property: Partial<IDefaultPropertyEntry>): Check {
 function singleOf({ datatype, class: referred, node, property, ...constraints }: Partial<IDefaultPropertyEntry>): Check {
   const kind = String(referred ?? datatype)
   const value = constrained(constraints, Object.hasOwn(VALUES, kind) ? VALUES[kind]! : () => [])
-  if (node) return entryOf(DEFAULT_TYPES[node])
+  /* Made when it is used, as an override of page defaults has page defaults */
+  if (node) return (name, item, known) => entryOf(DEFAULT_TYPES[node])(name, item, known)
   if (!property) return value
   return datatype ? either((written) => typeof written === 'string', value, entryOf({ property })) : entryOf({ property })
 }
@@ -207,6 +216,7 @@ function entryOf(declared: unknown, more: Record<string, Check> = {}, ...require
 /* The types of page depend on those that the site declares */
 export const PAGE: Record<string, Check> = {
   ...checksOf(DEFAULT_TYPES.Page),
+  template,
   type: pageType,
   /* HTML is what the address of a page has by default */
   format: (name, value, known) => {
@@ -265,6 +275,8 @@ const ownProperties = (isPage: boolean): Check => (name, value, known) => {
   return Object.entries(value).flatMap(([key, item]) => {
     if (taken.includes(key)) return [`${name}: ${key} is a property that every ${isPage ? 'page' : 'type'} has already`]
     if (!/^[a-z][A-Za-z0-9]*$/.test(key)) return [`${name}: ${key} must be a name of letters and digits, starting with a lowercase letter`]
+    const { path } = entriesOf(item)
+    if (isPage && Object.values<unknown>(TERMS).includes(path)) return [`${name}: ${key}: path is ${path}, which every page has already`]
     return ownProperty(`${name}: ${key}`, item, known)
   })
 }
@@ -283,6 +295,34 @@ const without = (checks: Record<string, Check>, ...names: string[]) =>
 
 const SITE_PAGE = without(PAGE, 'type', 'url')
 
+/* Every page is a Page, so an override for that type would be for all of them */
+const targetClass: Check = (name, value, known) => (value === 'Page' ? [`${name} can't be Page, as every page is one: set its properties in pageDefaults itself`]
+  : oneOf(...pageTypesOf(known).filter((type) => type !== 'Page'))(name, value, known))
+
+/* An override says which pages it is for */
+const override: Check = (name, value, known) => {
+  const found = properties({ ...without(SITE_PAGE, 'title'), targetClass: oneOrMore(targetClass), targetNode: oneOrMore(page) })(name, value, known)
+  const { targetClass: classes, targetNode: nodes } = entriesOf(value)
+  return isObject(value) && [classes, nodes].flat().every((target) => target === undefined || target === null)
+    ? [...found, `${name}: targetClass is missing, or targetNode`] : found
+}
+
+/* The overrides have no order, so two for the same target can't both set a property */
+const pageDefaults: Check = (name, value, known) => {
+  const found = properties({ ...without(SITE_PAGE, 'title'), override: oneOrMore(override) })(name, value, known)
+  const isSet = new Set<string>()
+  for (const { targetClass: classes, targetNode: nodes, ...values } of [entriesOf(value).override].flat().map(entriesOf)) {
+    for (const target of new Set([classes, nodes].flat().filter((item) => typeof item === 'string'))) {
+      for (const key of Object.keys(values)) {
+        const set = `${key} for ${target}`
+        if (isSet.has(set)) found.push(`${name}: override sets ${set} more than once`)
+        isSet.add(set)
+      }
+    }
+  }
+  return found
+}
+
 /* A crawler can't be in both, whatever the case of its name */
 const userAgents: Check = (name, value) => {
   const { allowedUserAgent, disallowedUserAgent } = entriesOf(value)
@@ -297,20 +337,22 @@ const both = (first: Check, second: Check): Check => (name, value, known) => [..
 /* Its pages lack what is fixed for them, and need nothing */
 export const SITE: Record<string, Check> = {
   ...checksOf(DEFAULT_TYPES.Site),
-  defaults: oneOrMore(properties({ ...without(SITE_PAGE, 'title'), pageType })),
-  /* This and robots.txt have one format, which their address says */
-  feed: properties({ ...without(SITE_PAGE, 'format'), ...checksOf(DEFAULT_TYPES.FeedPage), collection: oneOrMore(pageCollection), url: filePath }),
-  notFoundPage: properties({ ...SITE_PAGE, type: pageType, url: oneOf(CONFIG.notFoundPage.url) }),
+  pageDefaults,
+  /* This and robots.txt have one format, which their address says, and aren't HTML for a template to write */
+  feed: properties({ ...without(SITE_PAGE, 'format', 'template'), ...checksOf(DEFAULT_TYPES.FeedPage), collection: oneOrMore(pageCollection), url: filePath }),
   /* Names, or what each is called, by name */
   searchFilter: either(isObject, properties(Object.fromEntries(Object.keys(SEARCH_FILTERS).map((name) => [name, text]))), checksOf(DEFAULT_TYPES.Site).searchFilter!),
-  robots: both(properties({ ...without(SITE_PAGE, 'format'), ...checksOf(DEFAULT_TYPES.RobotsPage), url: oneOf(CONFIG.robots.url) }), userAgents),
+  robots: both(properties({ ...without(SITE_PAGE, 'format', 'template'), ...checksOf(DEFAULT_TYPES.RobotsPage), url: oneOf(CONFIG.robots.url) }), userAgents),
 }
 
-/* The types of page that only config.md has, such as RobotsPage */
+/* The types of page that only config.yml has, such as RobotsPage */
 const CONFIG_TYPES = Object.values(DEFAULT_TYPES.Site?.property ?? {}).map(({ node }) => node).filter((node) => node !== undefined && node !== 'Page')
 
 /* Whether every site has a type with that name, declared or not */
 const isDefaultType = (name: string) => MEMBER_TYPES.includes(name) || Object.hasOwn(DEFAULT_TYPES, name)
+
+/* That of a file of code, without its extension */
+const moduleName = (file: string) => file.replace(/\.\w+$/, '')
 
 /* Throws an error that lists every problem, with the file it is in */
 export function checkSite(files: ISiteFiles): void {
@@ -324,19 +366,18 @@ export function checkSite(files: ISiteFiles): void {
   /* Whether its members are the site's own data */
   const isOwn = (value: unknown) => isClassAddress(value) || (Object.hasOwn(ownTypes, String(value)) && !isDeclaredPage(types[String(value)]) && !isDefaultType(String(value)))
   const isPages = (value: unknown) => PAGE_TYPES.includes(String(value)) || (Object.hasOwn(types, String(value)) && isDeclaredPage(types[String(value)]))
-  const ownPages = files.pages.map(({ url: address, data }) => ({ ...entriesOf(data), url: address }) as IPage)
+  const ownPages = files.pages.map(({ url: address, data }) => ({ ...entriesOf(data), url: address }) as IPageData)
   const shownPages = [...ownPages, ...collectionPages(ownPages, collections)]
   const known: IKnown = {
-    pages: new Set([HOME_PAGE.url, config.notFoundPage.url, BOOKMARKS_PAGE.url, config.feed?.url, config.robots?.url,
+    pages: new Set([HOME_PAGE.url, NOT_FOUND_PAGE.url, BOOKMARKS_PAGE.url, config.feed?.url, config.robots?.url,
       ...shownPages.map((item) => item.url)]),
     collections: new Set([...Object.keys(collections), ...series]),
     pageCollections: new Set([...Object.entries(collections).filter(([, entry]) => isPages(entry.memberType)).map(([name]) => name), ...series]),
+    templates: new Set([...DEFAULT_TEMPLATES, ...Object.keys(files.templates).map(moduleName)]),
     types,
     links: new Set(),
     authors: new Set(Object.keys(entriesOf(files.author))),
-    files: new Set([...files.assets, ...Object.keys(ICONS).map(iconUrl), ...SCRIPTS, CONFIG.stylesheet, SITEMAP.url, config.feed?.url, config.robots?.url,
-      /* Only published for a site without its own */
-      ...(config.favicon === CONFIG.favicon ? [CONFIG.favicon] : [])]),
+    files: new Set([...files.assets, ...packageFiles(config.favicon), config.feed?.url, config.robots?.url]),
   }
 
   const links = linksOf(config, (name) => collectionPageUrl(shownPages, name), entriesOf(files.link) as Record<string, ILinkEntry | null>, (url) => known.pages.has(url))
@@ -347,6 +388,8 @@ export function checkSite(files: ISiteFiles): void {
     if (value === null && isDefaultLink(name, config)) return []
     const entry = isObject(value) ? links[name] : value
     const found = entryOf(DEFAULT_TYPES.Link)(name, entry, known)
+    /* The part of a file that shows, which its RDF has no place for */
+    if (isObject(entry) && /#(?!root$)/.test(String(entry.icon))) found.push(`${name}: icon can only show the part of a file with the id root, not ${show(entry.icon)}`)
     return isObject(entry) && entry.url && !entry.title && !known.pages.has(entry.url) ? [...found, `${name}: title is missing`] : found
   }
 
@@ -376,7 +419,7 @@ export function checkSite(files: ISiteFiles): void {
 
   /* Those with a default can be left out, but not left empty */
   const required = requiredIn(DEFAULT_TYPES.Site).filter((name) => !Object.hasOwn(CONFIG, name) || Object.hasOwn(ownConfig, name))
-  add('config.md', properties(SITE, ...required)('', files.config, known))
+  add('config.yml', properties(SITE, ...required)('', files.config, known))
   addEntries('data/author.yml', files.author, entryOf(DEFAULT_TYPES.Author))
   addEntries('data/collection.yml', files.collection, collectionEntry)
   addEntries('data/link.yml', files.link, link)
@@ -386,11 +429,28 @@ export function checkSite(files: ISiteFiles): void {
     if (isDefaultType(typeName(file))) add(`type/${file}.yml`, [`${typeName(file)} is already the name of a type that every site has`])
     add(`type/${file}.yml`, ownType('', data, known))
   }
-  for (const [file, template] of Object.entries(files.templates)) {
-    const name = file.replace(/\.\w+$/, '')
-    if (!Object.hasOwn(files.types, name)) add(`template/${file}`, [`its type is missing, in type/${name}.yml`])
-    if (typeof template !== 'function') add(`template/${file}`, ['must export a function by default'])
+  /* The things of a class are objects of one type */
+  const typeOfClass = new Map<unknown, string>()
+  for (const [file, type] of Object.entries(files.types)) {
+    const { class: address } = entriesOf(type)
+    const other = typeOfClass.get(address)
+    if (address && other) add(`type/${file}.yml`, [`class is ${address}, which type/${other}.yml has already`])
+    if (Object.values<unknown>(TERMS).includes(address)) add(`type/${file}.yml`, [`class is ${address}, which every site has already`])
+    typeOfClass.set(address, file)
   }
+  /* A template is for a type, by its name, or for the pages that name it, which can be default ones */
+  const defaults = entriesOf(ownConfig.pageDefaults)
+  const templatesNamed = [...files.pages.map(({ data }) => data), defaults, ...[defaults.override].flat()].map((values) => entriesOf(values).template)
+  const addModules = (folder: string, modules: Record<string, unknown>, names: unknown[], missing: (name: string) => string) => {
+    for (const [file, value] of Object.entries(modules)) {
+      const name = moduleName(file)
+      if (!names.includes(name)) add(`${folder}/${file}`, [missing(name)])
+      if (typeof value !== 'function') add(`${folder}/${file}`, ['must export a function by default'])
+    }
+  }
+  const typeNames = Object.keys(files.types)
+  addModules('template', files.templates, [...typeNames, ...DEFAULT_TEMPLATES, ...templatesNamed], (name) => `its type is missing, in type/${name}.yml, or a page with template: ${name}`)
+  addModules('object', files.objects, typeNames, (name) => `its type is missing, in type/${name}.yml`)
   add('data/page-series.yml', series.filter((name) => Object.hasOwn(collections, name)).map((name) => `${name} is already the name of a collection`))
   for (const [name, data] of Object.entries(files.own)) {
     const memberTypeName = collections[name]?.memberType
@@ -421,7 +481,7 @@ function dateOrder({ dateIssued, dateModified }: Record<string, unknown>): strin
 
 /* A time needs its offset, such as Z, and the day has to exist */
 function isDate(value: unknown): value is string {
-  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2}))?$/.test(value)) return false
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}(T([01]\d|2[0-3]):[0-5]\d(:[0-5]\d(\.\d+)?)?(Z|[+-](0\d|1[0-3]):[0-5]\d|[+-]14:00))?$/.test(value)) return false
   const day = new Date(`${value.slice(0, 10)}T00:00:00Z`)
   return !Number.isNaN(timestamp(value)) && !Number.isNaN(day.getTime()) && day.toISOString().slice(0, 10) === value.slice(0, 10)
 }

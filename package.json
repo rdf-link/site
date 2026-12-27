@@ -23,9 +23,17 @@
       "types": "./dist/content/mod.d.ts",
       "default": "./dist/content/mod.js"
     },
-    "./data": {
-      "types": "./dist/data/mod.d.ts",
-      "default": "./dist/data/mod.js"
+    "./object": {
+      "types": "./dist/object/mod.d.ts",
+      "default": "./dist/object/mod.js"
+    },
+    "./rdf": {
+      "types": "./dist/rdf/mod.d.ts",
+      "default": "./dist/rdf/mod.js"
+    },
+    "./shape": {
+      "types": "./dist/shape/mod.d.ts",
+      "default": "./dist/shape/mod.js"
     },
     "./template": {
       "types": "./dist/template/mod.d.ts",
@@ -42,7 +50,6 @@
   },
   "files": [
     "dist",
-    "ontology",
     "src"
   ],
   "publishConfig": {
@@ -59,7 +66,7 @@
   "scripts": {
     "build": "node src/cli.ts build",
     "dev": "node src/cli.ts serve --mode dev",
-    "prepack": "rm -rf dist && tsc && tsc -p src/component && cp -R src/style dist/ && cp src/config/*.yml dist/config/ && cp src/data/*.yml dist/data/",
+    "prepack": "rm -rf dist && tsc && tsc -p src/component && cp -R src/style dist/ && cp src/config/*.yml dist/config/",
     "start": "node src/cli.ts serve",
     "test": "tsc --noEmit && tsc -p src/component --noEmit && tsc -p test && node --test \"test/*.test.ts\""
   },
@@ -74,6 +81,10 @@
   ],
   "license": "MIT",
   "dependencies": {
+    "@rdf-link/object": "^0.7.0",
+    "@rdf-link/shapes": "^0.4.0",
+    "@rdf-link/vocabulary": "^0.18.0",
+    "@rdfjs/wrapper": "^0.35.0",
     "esbuild": "^0.28",
     "lit": "^3",
     "markdown-it": "^15",
@@ -81,6 +92,7 @@
     "markdown-it-footnote": "^4",
     "n3": "^2",
     "pagefind": "^1",
+    "shacl-engine": "^1.1.6",
     "yaml": "^2"
   },
   "devDependencies": {

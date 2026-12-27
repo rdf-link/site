@@ -1,23 +1,21 @@
-/* The files that a page is published as: one for each of its formats, which a server that
-   can negotiate chooses from. The feed and robots.txt have a fixed address, that of
-   their only file. */
-import { formatOf } from '../../config/mod.ts'
-import { list } from '../../utils/list.ts'
-import type { IFile, IPage, ISite } from '../../type/mod.ts'
+/* The files that a page is published as, one for each of its formats, HTML first: with
+   the media type of each, and what it is called. The feed and robots.txt have a fixed address,
+   that of their only file. */
+import type { Page } from '@rdf-link/object/page'
+import { FILE } from '@rdf-link/vocabulary'
+import { pageFileUrl } from '../../content/mod.ts'
+import type { Website } from '../../object/mod.ts'
+import { localName } from '../../utils/words.ts'
+import { isSame } from '../../utils/same.ts'
 
-/* The address of the file of a page in a format, by its extension */
-export const pageFileUrl = ({ url }: IPage, extension: string) => `${url === '/' ? '/index' : url}.${extension}`
+export default function pageFiles(site: Website, page: Page) {
+  // Defaults
+  const url = page.url ?? site.local(page.value)
+  const isFixed = [site.feed, site.robots].some((fixed) => isSame(fixed, page))
 
-export const isFixed = (site: ISite, page: IPage) => page === site.feed || page === site.robots
-
-/* By extension: HTML first, which every page has. Only a page with a Markdown file can have
-   that */
-const formatsOf = (page: IPage) =>
-  ['html', ...list(page.format).filter((extension) => extension !== 'html' && (extension !== 'md' || page.source !== undefined))]
-
-export const hasFormat = (page: IPage, extension: string) => formatsOf(page).includes(extension)
-
-export default function pageFiles(site: ISite, page: IPage): IFile[] {
-  const urls = isFixed(site, page) ? [page.url] : formatsOf(page).map((extension) => pageFileUrl(page, extension))
-  return urls.map((url) => ({ url, format: formatOf(url) }))
+  return [...page.formats].sort((a, b) => Number(b.value === FILE.Html) - Number(a.value === FILE.Html)).map(({ value, mediaType, extensions }) => ({
+    url: isFixed ? url : pageFileUrl({ url }, [...extensions][0]!),
+    mediaType,
+    name: value === FILE.Html ? 'HTML' : localName(value),
+  }))
 }

@@ -4,23 +4,22 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import type { TestContext } from 'node:test'
-import { loadSite, type ISite, type Mode } from '../src/mod.ts'
+import { loadSite, type ILoadedSite, type Mode } from '../src/mod.ts'
 
 const FILES: Record<string, string> = {
-  'config.md': `---
-title: Test site
+  'config.yml': `title: Test site
 description: A site for tests.
 url: https://example.org
 author: ada
 themeColor: "#000"
-defaults:
-  - language: en-GB
-    status: Draft
-    inFeed: false
-  - pageType: Article
+pageDefaults:
+  language: en-GB
+  status: Draft
+  inFeed: false
+  override:
+    targetClass: Article
     inFeed: true
     outlineMinLevel: 2
----
 `,
   'data/author.yml': 'ada:\n  authorName: Ada\n',
   'data/link.yml': 'example:\n  title: Example\n  url: https://example.com/\n',
@@ -34,7 +33,7 @@ defaults:
 const ASSETS = ['a.css', 'a.ico', 'a.png', 'a.svg', 'b.png', 'later.svg', 'one.svg', 'own.css', 'css/a.css', 'js/a.js',
   'img/gig.jpg', 'img/home.png', 'img/lost.png', 'img/one.jpg', 'img/site.png']
 
-export async function siteWith(test: TestContext, files: Record<string, string> = {}, mode?: Mode): Promise<ISite> {
+export async function siteWith(test: TestContext, files: Record<string, string> = {}, mode?: Mode): Promise<ILoadedSite> {
   const folder = await mkdtemp(path.join(tmpdir(), 'site-'))
   test.after(() => rm(folder, { recursive: true }))
   for (const [name, content] of Object.entries({ ...FILES, ...Object.fromEntries(ASSETS.map((name) => [`asset/${name}`, ''])), ...files })) {

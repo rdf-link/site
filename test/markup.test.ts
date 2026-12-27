@@ -27,3 +27,10 @@ test('joins the values there are, and is null without any', () => {
   assert.equal(String(html`${join(['a & b', null, false, '', html`<i>c</i>`], ' · ')}`), 'a &amp; b · <i>c</i>')
   assert.equal(join([null, undefined, false], ', '), null)
 })
+
+test('refuses what it can only show in part', () => {
+  assert.throws(() => html`${new Map([['en', 'One']]) as never}`, /use text/)
+  assert.throws(() => html`${new Date() as never}`, /an object as a whole/)
+  assert.equal(String(html`${new Set(['a', 'b'])}`), 'ab')
+  assert.equal(optional`<p>${new Set<string>()}</p>`, null)
+})

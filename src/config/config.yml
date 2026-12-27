@@ -1,4 +1,4 @@
-# The defaults of a site's config.md, written in the same way. A site replaces
+# The defaults of a site's config.yml, written in the same way. A site replaces
 # each property that it sets, and removes one that it leaves empty. It has no url,
 # as only the site can say it
 
@@ -33,20 +33,6 @@ feed:
   title: Feed
   collection: article
   inFeed: false
-  inSearch: false
-  inSitemap: false
-
-# For missing addresses. Servers look for it at 404.html
-notFoundPage:
-  type: Page
-  url: /404
-  title: Page not found
-  format: html
-  description: There is no page at this address. It may have moved, or the link may be wrong.
-  # Links that every site has, wherever these pages are
-  related:
-    - home
-    - articles
   inSearch: false
   inSitemap: false
 

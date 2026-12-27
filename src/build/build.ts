@@ -2,9 +2,10 @@
    stylesheets and assets, then indexes it for search. */
 import { mkdir, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import { loadSite } from '../content/mod.ts'
-import { PAGE_FORMATS } from '../data/mod.ts'
+import { SHAPES } from '../content/mod.ts'
+import { PAGE_FORMATS } from '../shape/mod.ts'
 import { publishAssets } from './assets.ts'
+import { loadSite } from './load.ts'
 import { fileOf, render } from './render.ts'
 import { publishScripts } from './scripts.ts'
 import { publishSearch } from './search.ts'
@@ -23,10 +24,11 @@ export async function build({ source, output, mode = 'prod' }: IBuildOptions): P
     await writeFile(file, content)
   }
   /* In a format that a page no longer has */
-  for (const page of site.pages) {
+  for (const page of site.written.pages) {
     for (const name of PAGE_FORMATS.map((extension) => fileOf(page, extension))) if (!files.has(name)) await rm(path.join(output, name), { force: true })
   }
-  for (const page of site.unpublished) {
+  if (!files.has(SHAPES.slice(1))) await rm(path.join(output, SHAPES), { force: true })
+  for (const page of site.written.unpublished) {
     const written = PAGE_FORMATS.map((extension) => fileOf(page, extension))
     /* The feed and robots.txt are at their address itself */
     const names = path.extname(page.url) ? [...written, page.url.slice(1)] : written

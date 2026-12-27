@@ -1,7 +1,7 @@
-import type { IEntry } from './i_collection.ts'
+import type { Page } from '@rdf-link/object/page'
 import type { IHtmlValue } from './i_html_value.ts'
-import type { IPage } from './i_page.ts'
-import type { ISite } from './i_site.ts'
+import type { Website } from '../object/website.ts'
+import type time from '../template/element/time.ts'
 import type { html, join, optional, raw } from '../utils/markup.ts'
 import type { formatDate, formatDay } from '../utils/date.ts'
 
@@ -11,7 +11,7 @@ export type Datatype = 'Boolean' | 'Date' | 'File' | 'Integer' | 'Markdown' | 'N
 export type ValueClass = 'Page'
 
 /* A property of a type, as declared. The address of each key, in SHACL, is in
-   data/property-shape.yml, and those of a type are in data/node-shape.yml. It has either a datatype or a class */
+   shape/property-shape.ts, and those of a type are in shape/node-shape.ts. It has either a datatype or a class */
 export type IPropertyEntry = IPropertyBase & (
   | { datatype: Datatype, class?: null }
   | { class: ValueClass, datatype?: null }
@@ -50,21 +50,21 @@ export interface IDefaultPropertyEntry extends Omit<IPropertyBase, 'path'> {
   /* The properties of the things written as its values, when no type has them.
      With a datatype, a value can also be a literal */
   property?: Record<string, IDefaultPropertyEntry>
-  in?: string[]
+  in?: readonly string[]
   pattern?: string
   minInclusive?: number
   maxInclusive?: number
   message?: string
 }
 
-/* A type that every site has, as declared in data */
+/* A type that every site has, as declared in shape */
 export interface IDefaultTypeEntry extends Omit<ITypeEntry, 'property' | 'subClassOf'> {
   /* The feed is a collection page */
   subClassOf?: 'CollectionPage' | 'Page' | null
   property?: Record<string, IDefaultPropertyEntry> | null
 }
 
-/* A type of data, or of page, as declared in a file with its name: in data, those
+/* A type of data, or of page, as declared in a file with its name: in shape, those
    that every site has, and in a site's type folder, its own */
 export interface ITypeEntry {
   /* Its full address, such as https://schema.org/Event */
@@ -76,16 +76,29 @@ export interface ITypeEntry {
   property?: Record<string, IPropertyEntry> | null
 }
 
-/* A type, with the site's template for it, if it has one */
+/* The class of the objects of a type, which has what a page has, and a property for each
+   that the type declares */
+export type ObjectClass = new (...values: ConstructorParameters<typeof Page>) => Page & Record<string, unknown>
+
+/* The default export of a file of a site's object folder: from the class of a type, one with
+   more, such as what can be worked out from its properties */
+export type IObjectExtension = (Declared: ObjectClass) => ObjectClass
+
+/* A type of the site's own, with the class of its objects, and the site's template for it, if
+   it has one */
 export interface IType extends ITypeEntry {
+  object?: IObjectExtension
   template?: ITypeTemplate
 }
 
-/* What a site's template gets to write HTML with, as the site's files can't
+/* What a site's template gets to write HTML with, as the site's files needn't
    import this package's */
 export interface ITemplateTools {
-  site: ISite
-  page: IPage
+  site: Website
+  /* The page that is rendered */
+  page: Page
+  /* The rendered Markdown of the page */
+  content: IHtmlValue
   formatDate: typeof formatDate
   formatDay: typeof formatDay
   html: typeof html
@@ -95,9 +108,12 @@ export interface ITemplateTools {
   optional: typeof optional
   raw: typeof raw
   renderMarkdown: (text: string) => string
-  time: (date: string, format: (date: string) => string) => IHtmlValue
+  /* A text in the language of the page that is rendered, or else the closest: that of a title
+     or a description, which can be in several */
+  text: (texts: Map<string, string>) => string | undefined
+  time: typeof time
 }
 
-/* The default export of a site's template: for what a list shows of an entry, or
-   for the content of a page, with its rendered Markdown as its content */
-export type ITypeTemplate = (item: IEntry | IPage, tools: ITemplateTools) => IHtmlValue
+/* The default export of a site's template: for what a list shows of a thing, or
+   for the content of a page. Its object has the properties that its type declares */
+export type ITypeTemplate = (item: Page & Record<string, any>, tools: ITemplateTools) => IHtmlValue

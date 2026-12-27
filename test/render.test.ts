@@ -120,15 +120,17 @@ test("shows entries of the site's own types, with its template if it has one", a
     { '@type': 'MusicEvent', name: 'Party' },
   ])
 
-  const template = 'export default ({ title, location }: { title: string, location?: string }, { html, optional }: any) => html`<b>${title}</b>${optional`, ${location}`}`\n'
+  const template = 'export default ({ title, location }: { title: Map<string, string>, location?: string }, { html, optional, text }: any) => html`<b>${text(title)}</b>${optional`, ${location}`}`\n'
   const own = render(await siteWith(t, { ...files, 'template/music-event.ts': template })).get('gigs.html')!
   assert.ok(own.includes('<li><b>Launch</b>, A &amp; B</li><li><b>Party</b></li>'), own)
+  const untold = await siteWith(t, { ...files, 'template/music-event.js': 'export default ({ title }, { html }) => html`${title}`\n' })
+  assert.throws(() => render(untold), /can be in several languages: use text/)
 })
 
 test("shows pages of the site's own types, with its template if it has one", async (t) => {
   const files = {
     ...collectionPage('recipe', '/recipes'),
-    'config.md': '---\ntitle: Test site\nurl: https://example.org\nfeed: { collection: recipe }\ndefaults: [{ pageType: Recipe, description: Tasty. }]\n---\n',
+    'config.yml': 'title: Test site\nurl: https://example.org\nfeed: { collection: recipe }\npageDefaults: { override: { targetClass: Recipe, description: Tasty. } }\n',
     'data/collection.yml': 'recipe: { title: Recipes, memberType: Recipe }\n',
     'type/recipe.yml': 'class: https://schema.org/Recipe\nsubClassOf: Page\nproperty:\n  recipeYield: { path: https://schema.org/recipeYield, datatype: Number, label: servings }\n',
     'page/cake.md': '---\ntype: Recipe\ntitle: Cake\ndateIssued: 2026-01-01\nrecipeYield: 8\n---\n\nMix it.\n',
@@ -140,10 +142,10 @@ test("shows pages of the site's own types, with its template if it has one", asy
   for (const name of ['recipes.html', 'help.html']) assert.match(rendered.get(name)!, /<li><a href="\/cake">Cake<\/a>, <time/, name)
   assert.match(rendered.get('feed.xml')!, /<title>Cake<\/title>/)
 
-  const own = render(await siteWith(t, { ...files, 'template/recipe.js': 'export default ({ content, recipeYield }, { html }) => html`<p>For ${recipeYield}</p>${content}`\n' }))
+  const own = render(await siteWith(t, { ...files, 'template/recipe.js': 'export default ({ recipeYield }, { content, html }) => html`<p>For ${recipeYield}</p>${content}`\n' }))
   assert.match(own.get('cake.html')!, /<p>For 8<\/p><p>Mix it\.<\/p>/)
 
-  const listing = (name: string) => ({ ...files, 'template/recipe.js': `export default ({ content }, { html, list }) => html\`\${content}\${list('${name}', 1)}\`\n` })
+  const listing = (name: string) => ({ ...files, 'template/recipe.js': `export default (_, { content, html, list }) => html\`\${content}\${list('${name}', 1)}\`\n` })
   assert.match(render(await siteWith(t, listing('recipe'))).get('cake.html')!, /<p>Mix it\.<\/p>\s*<div class="list" data-pagefind-ignore>\s*<ul><li><span aria-current="page">Cake<\/span>/)
   const missing = await siteWith(t, listing('recipes'))
   assert.throws(() => render(missing), /A template lists recipes, which is not a collection/)
@@ -164,35 +166,31 @@ const notFound = (files: Map<string, string>) => /<article>([\s\S]*)<\/article>/
 test('has a page for missing addresses by default', async (t) => {
   const files = render(await siteWith(t, { 'page/index.md': '---\ntype: Page\ntitle: Test site\nurl: /\n---\n' }))
   assert.match(notFound(files), /<h1>Page not found<\/h1>[\s\S]*<p>There is no page at this address\./)
-  assert.deepEqual([...notFound(files).matchAll(/<a href="(.*?)">(.*?)<\/a>/g)].map(([, url, title]) => [url, title]), [['/', 'Home'], ['/articles', 'Articles']])
+  assert.deepEqual([...notFound(files).matchAll(/<a href="(.*?)">(.*?)<\/a>/g)].map(([, url, title]) => [url, title]), [['/articles', 'Articles'], ['/', 'Home']])
   assert.ok(!notFound(files).includes('page-links'))
   assert.ok(!files.get('404.html')!.includes('data-pagefind-body'))
   assert.ok(!files.get('sitemap.xml')!.includes('/404'))
 })
 
-test('takes the properties of a page for missing addresses', async (t) => {
-  const site = await siteWith(t, { 'config.md': `---
-title: Test site
-url: https://example.org
-notFoundPage:
-  title: Lost & found
-  description:
-  related: [/one, example]
-  language: fr
-  image: /img/lost.png
----
-` })
+test("has a site's own page for missing addresses instead, as for any other default page, but never lists it", async (t) => {
+  const own = (properties: string) => siteWith(t, { 'page/404.md': `---\ntitle: Lost & found\n${properties}---\n\nTry the *search*.\n` })
+  const site = await own('language: fr\nrelated: /one\nimage: /img/lost.png\n')
   const files = render(site)
-  assert.equal(site.notFoundPage.url, '/404')
-  assert.match(notFound(files), /<h1>Lost &amp; found<\/h1>/)
-  assert.ok(!notFound(files).includes('<p>'))
-  assert.deepEqual([...notFound(files).matchAll(/<a href="(.*?)"/g)].map((match) => match[1]), ['/one', 'https://example.com/'])
+  assert.equal(site.site.notFoundPage?.url, '/404')
+  assert.match(notFound(files), /<h1>Lost &amp; found<\/h1>[^]*<em>search<\/em>/)
   assert.match(files.get('404.html')!, /<html lang="fr">[\s\S]*og:image" content="https:\/\/example\.org\/img\/lost\.png"/)
+  assert.match(files.get('404.html')!, /<section class="page-links">[^]*href="\/one"/)
+  assert.doesNotMatch(files.get('404.html')!, /There is no page at this address|data-pagefind-body/)
+  for (const name of ['articles.html', 'feed.xml', 'index.html', 'sitemap.xml']) assert.doesNotMatch(files.get(name)!, /\/404|Lost/, name)
+
+  const without = await own('published: false\n')
+  assert.equal(without.site.notFoundPage, undefined)
+  assert.ok(!render(without).has('404.html'))
 })
 
 test('has the feed that the site describes, or neither it nor robots.txt when left empty', async (t) => {
   const siteWithConfig = (properties: string) => siteWith(t, {
-    'config.md': `---\ntitle: Test site\nurl: https://example.org\n${properties}\n---\n`,
+    'config.yml': `title: Test site\nurl: https://example.org\n${properties}\n`,
     'page/help.md': '---\ntype: Documentation\ntitle: Help\ndateIssued: 2026-01-03\n---\n',
     'page/two.md': '---\ntype: Article\ntitle: Two\ndateIssued: 2026-01-02\ninFeed: false\n---\n',
   })
@@ -200,10 +198,11 @@ test('has the feed that the site describes, or neither it nor robots.txt when le
 
   assert.deepEqual(listed(render(await siteWithConfig('')).get('feed.xml')!), ['https://example.org/one'])
 
-  const site = await siteWithConfig('feed: { url: /blog/atom.xml, title: News, description: What is new., collection: [article, documentation] }')
-  assert.equal(site.reference('/blog/atom.xml')?.title, 'News')
-  assert.equal(site.collection('article')?.url, '/articles')
-  const files = render(site)
+  const loaded = await siteWithConfig('feed: { url: /blog/atom.xml, title: News, description: What is new., collection: [article, documentation] }')
+  const { site } = loaded
+  assert.deepEqual([...site.feed!.title.values()], ['News'])
+  assert.equal(site.placeOf(site.collection('article')!), '/articles')
+  const files = render(loaded)
   const feed = files.get('blog/atom.xml')!
   assert.deepEqual(listed(feed), ['https://example.org/help', 'https://example.org/one'])
   assert.match(feed, /<subtitle>What is new\.<\/subtitle>/)
@@ -219,14 +218,14 @@ test('has the feed that the site describes, or neither it nor robots.txt when le
 test('opens the site to every crawler but those disallowed', async (t) => {
   const sitemap = 'Sitemap: https://example.org/sitemap.xml\n'
   assert.equal(render(await siteWith(t)).get('robots.txt'), `User-agent: *\nAllow: /\n\n${sitemap}`)
-  const config = (names: string) => `---\ntitle: Test site\nurl: https://example.org\nrobots: { disallowedUserAgent: ${names} }\n---\n`
-  assert.equal(render(await siteWith(t, { 'config.md': config('[GPTBot, CCBot]') })).get('robots.txt'),
+  const config = (names: string) => `title: Test site\nurl: https://example.org\nrobots: { disallowedUserAgent: ${names} }\n`
+  assert.equal(render(await siteWith(t, { 'config.yml': config('[GPTBot, CCBot]') })).get('robots.txt'),
     `User-agent: *\nAllow: /\n\nUser-agent: GPTBot\nUser-agent: CCBot\nDisallow: /\n\n${sitemap}`)
-  assert.match(render(await siteWith(t, { 'config.md': config('GPTBot') })).get('robots.txt')!, /\nUser-agent: GPTBot\nDisallow: \/\n/)
+  assert.match(render(await siteWith(t, { 'config.yml': config('GPTBot') })).get('robots.txt')!, /\nUser-agent: GPTBot\nDisallow: \/\n/)
   /* Only those named, when * is disallowed */
-  assert.equal(render(await siteWith(t, { 'config.md': config('"*", allowedUserAgent: [Googlebot, Bingbot]') })).get('robots.txt'),
+  assert.equal(render(await siteWith(t, { 'config.yml': config('"*", allowedUserAgent: [Googlebot, Bingbot]') })).get('robots.txt'),
     `User-agent: Googlebot\nUser-agent: Bingbot\nAllow: /\n\nUser-agent: *\nDisallow: /\n\n${sitemap}`)
-  assert.equal(render(await siteWith(t, { 'config.md': config('"*"') })).get('robots.txt'), `User-agent: *\nDisallow: /\n\n${sitemap}`)
+  assert.equal(render(await siteWith(t, { 'config.yml': config('"*"') })).get('robots.txt'), `User-agent: *\nDisallow: /\n\n${sitemap}`)
 })
 
 /* An article with an author, a tag and a series, on a site with the files given */
@@ -262,8 +261,8 @@ test('has the icons of the site when it sets them, and a default favicon', async
   const byDefault = render(await siteWith(t)).get('one.html')!
   assert.match(byDefault, /<link rel="icon" type="image\/svg\+xml" href="\/icon\/favicon\.svg">/)
   assert.doesNotMatch(byDefault, /rel="apple-touch-icon"/)
-  assert.doesNotMatch(render(await siteWith(t, { 'config.md': '---\nurl: https://example.org\nfavicon:\n---\n' })).get('one.html')!, /rel="icon"/)
-  const page = render(await siteWith(t, { 'config.md': '---\ntitle: Test site\nurl: https://example.org\nfavicon: /a.ico\ntouchIcon: /b.png\n---\n' })).get('one.html')!
+  assert.doesNotMatch(render(await siteWith(t, { 'config.yml': 'url: https://example.org\nfavicon:\n' })).get('one.html')!, /rel="icon"/)
+  const page = render(await siteWith(t, { 'config.yml': 'title: Test site\nurl: https://example.org\nfavicon: /a.ico\ntouchIcon: /b.png\n' })).get('one.html')!
   assert.match(page, /<link rel="icon" type="image\/vnd\.microsoft\.icon" href="\/a\.ico">\s+<link rel="apple-touch-icon" sizes="180x180" href="\/b\.png">/)
 })
 
@@ -305,35 +304,36 @@ test('shows every series an article is in', async (t) => {
   const examples = 'examples:\n  title: Examples\n  page: [/two, /one]\n'
 
   const page = await pageWith(`${examples}basics:\n  title: Basics\n  page: [/one, /help]\n`)
-  assert.ok(page.includes('<dt>Series</dt><dd><a href="#page-series-examples" data-pagefind-filter="series">Examples</a>, part 2 of 2</dd><dd><a href="#page-series-basics" data-pagefind-filter="series">Basics</a>, part 1 of 2</dd>'))
-  assert.deepEqual([...page.matchAll(/<nav class="page-series" id="(.*?)"/g)].map((match) => match[1]), ['page-series-examples', 'page-series-basics'])
-  assert.deepEqual([...page.matchAll(/href="([^"]*)" rel="(?:prev|next)"/g)].map((match) => match[1]), ['/two', '/help'])
+  assert.ok(page.includes('<dt>Series</dt><dd><a href="#page-series-basics" data-pagefind-filter="series">Basics</a>, part 1 of 2</dd><dd><a href="#page-series-examples" data-pagefind-filter="series">Examples</a>, part 2 of 2</dd>'))
+  assert.deepEqual([...page.matchAll(/<nav class="page-series" id="(.*?)"/g)].map((match) => match[1]), ['page-series-basics', 'page-series-examples'])
+  /* None before the first, or after the last */
+  assert.deepEqual([...page.matchAll(/href="([^"]*)" rel="(prev|next)"/g)].map((match) => [match[1], match[2]]), [['/help', 'next'], ['/two', 'prev']])
   assert.deepEqual(article(page).isPartOf.map((part: Record<string, string>) => part['@id']),
-    ['https://example.org/#website', 'https://example.org/series#examples', 'https://example.org/series#basics'])
+    ['https://example.org/#website', 'https://example.org/series#basics', 'https://example.org/series#examples'])
   assert.equal(article(page).position, undefined)
   assert.equal(article(await pageWith(examples)).position, 2)
 })
 
 test('has the filters of the site in the search window, with values in articles', async (t) => {
-  const config = (more: string) => `---\ntitle: Test site\nurl: https://example.org\nheaderNavigation: [/articles]\n${more}---\n`
+  const config = (more: string) => `title: Test site\nurl: https://example.org\nheaderNavigation: [/articles]\n${more}`
   const page = render(await siteWith(t, {
-    'config.md': config('searchFilter: [type, tag, author, dateIssued]\n'),
+    'config.yml': config('searchFilter: [type, tag, author, dateIssued]\n'),
     'page/one.md': '---\ntype: Article\ntitle: One\nauthor: ada\ntag: Ink\ndateIssued: 2026-01-01\n---\n',
   })).get('one.html')!
   assert.deepEqual([...page.matchAll(/<pagefind-filter-dropdown filter="(.*?)" label="(.*?)"/g)].map(([, name, label]) => [name, label]),
     [['type', 'Type'], ['tag', 'Tag'], ['author', 'Author'], ['dateIssued', 'Published']])
   for (const value of ['type:Article"', 'tag"', 'author"', 'dateIssued:2026-01-01"']) assert.ok(page.includes(`data-pagefind-filter="${value}`), value)
 
-  const labels = async (more: string) => [...render(await siteWith(t, { 'config.md': config(more) })).get('one.html')!.matchAll(/<pagefind-filter-dropdown filter=".*?" label="(.*?)"/g)].map(([, label]) => label)
+  const labels = async (more: string) => [...render(await siteWith(t, { 'config.yml': config(more) })).get('one.html')!.matchAll(/<pagefind-filter-dropdown filter=".*?" label="(.*?)"/g)].map(([, label]) => label)
   assert.deepEqual(await labels(''), ['Type', 'Author', 'Series', 'Tag'])
   assert.deepEqual(await labels('searchFilter: tag\n'), ['Tag'])
   assert.deepEqual(await labels('searchFilter: { dateIssued: , type: Kind }\n'), ['Published', 'Kind'])
 
-  const without = render(await siteWith(t, { 'config.md': config('searchFilter:\n') })).get('one.html')!
+  const without = render(await siteWith(t, { 'config.yml': config('searchFilter:\n') })).get('one.html')!
   assert.match(without, /<pagefind-modal>/)
   assert.doesNotMatch(without, /search-filters/)
-  await assert.rejects(siteWith(t, { 'config.md': config('searchFilter: [colour]\n') }), /searchFilter must be one of author, dateIssued/)
-  await assert.rejects(siteWith(t, { 'config.md': config('searchFilter: { colour: Colour, tag: 1 }\n') }), /searchFilter: colour is not a property it can have[^]*searchFilter: tag must be text/)
+  await assert.rejects(siteWith(t, { 'config.yml': config('searchFilter: [colour]\n') }), /searchFilter must be one of author, dateIssued/)
+  await assert.rejects(siteWith(t, { 'config.yml': config('searchFilter: { colour: Colour, tag: 1 }\n') }), /searchFilter: colour is not a property it can have[^]*searchFilter: tag must be text/)
 })
 
 test('has a page for bookmarks', async (t) => {
@@ -361,39 +361,39 @@ test('has the Open Graph properties of articles, and of no other page', async (t
   assert.deepEqual(properties('one.html'), [
     ['published_time', '2026-01-01'],
     ['author', 'https://example.org/authors#ada'],
-    ['tag', 'Ink'],
     ['tag', 'A &amp; B'],
+    ['tag', 'Ink'],
   ])
   assert.deepEqual(properties('authors.html'), [])
 })
 
 test('gives the homepage the title, description and image of the site', async (t) => {
-  const config = '---\ntitle: Test site\ndescription: A site for tests.\nurl: https://example.org\nimage: /img/site.png\nimageDescription: The site\n---\n'
+  const config = 'title: Test site\ndescription: A site for tests.\nurl: https://example.org\nimage: /img/site.png\nimageDescription: The site\n'
   const home = (frontMatter = '') => `---\ntype: Page\ntitle: Welcome\nurl: /\n${frontMatter}---\n`
   const properties = (files: Map<string, string>, name: string) => Object.fromEntries([...files.get(name)!.matchAll(/<meta property="og:(title|description|image|image:alt)" content="(.*?)"/g)]
     .map(([, property, content]) => [property, content]))
 
-  const files = render(await siteWith(t, { 'config.md': config, 'page/index.md': home() }))
+  const files = render(await siteWith(t, { 'config.yml': config, 'page/index.md': home() }))
   assert.match(files.get('index.html')!, /<title>Test site<\/title>/)
   assert.deepEqual(properties(files, 'index.html'),
     { title: 'Test site', description: 'A site for tests.', image: 'https://example.org/img/site.png', 'image:alt': 'The site' })
   assert.deepEqual(properties(files, 'one.html'), { title: 'One - Test site', description: '' })
 
-  const own = render(await siteWith(t, { 'config.md': config, 'page/index.md': home('description: Hello.\nimage: /img/home.png\n') }))
+  const own = render(await siteWith(t, { 'config.yml': config, 'page/index.md': home('description: Hello.\nimage: /img/home.png\n') }))
   assert.deepEqual(properties(own, 'index.html'), { title: 'Test site', description: 'Hello.', image: 'https://example.org/img/home.png' })
 })
 
 test('leaves out pages with a date in the future, and what refers to them, but in dev', async (t) => {
   const files = {
-    'config.md': '---\ntitle: Test site\nurl: https://example.org\nheaderNavigation: [/later, /two]\n---\n',
+    'config.yml': 'title: Test site\nurl: https://example.org\nheaderNavigation: [/later, /two]\n',
     'data/link.yml': 'later:\n  url: /later\n  icon: /later.svg\n',
     'data/page-series.yml': 'examples:\n  title: Examples\n  page: [/later, /one]\n',
     'page/later.md': '---\ntype: Article\ntitle: Later\ndateIssued: 2999-01-01\n---\n',
     'page/one.md': '---\ntype: Article\ntitle: One\ndateIssued: 2026-01-01\nparent: [/later]\nrelated: [/later, /two]\n---\n',
   }
   const site = await siteWith(t, files)
-  assert.deepEqual(site.unpublished.map(({ url }) => url), ['/later'])
-  assert.deepEqual(site.seriesOf(site.page('/one')!).map(({ position }) => position), [1])
+  assert.deepEqual(site.written.unpublished.map(({ url }) => url), ['/later'])
+  assert.deepEqual(site.site.seriesOf(site.site.page('/one')!).map(({ position }) => position), [1])
   const prod = render(site)
   assert.ok(!prod.has('later.html'))
   for (const [name, content] of prod) assert.doesNotMatch(content, /later/i, name)
@@ -404,7 +404,8 @@ test('leaves out pages with a date in the future, and what refers to them, but i
 
 test('leaves out pages with published: false, even in dev', async (t) => {
   const site = await siteWith(t, {
-    'config.md': '---\ntitle: Test site\nurl: https://example.org\nfeed: { published: false }\nrobots: { published: false }\nnotFoundPage: { published: false }\ndefaults: [{ pageType: Documentation, published: false }]\n---\n',
+    'config.yml': 'title: Test site\nurl: https://example.org\nfeed: { published: false }\nrobots: { published: false }\npageDefaults: { override: { targetClass: Documentation, published: false } }\n',
+    'page/404.md': '---\ntype: Page\ntitle: Lost\npublished: false\n---\n',
     ...collectionPage('page-series', '/series', 'published: false\n'),
     'page/one.md': '---\ntype: Article\ntitle: One\npublished: false\n---\n',
     'page/two.md': '---\ntype: Article\ntitle: Two\nrelated: [/one, /help]\n---\n',
@@ -415,9 +416,9 @@ test('leaves out pages with published: false, even in dev', async (t) => {
 })
 
 test('has the icons of the default links', async (t) => {
-  const site = await siteWith(t, { 'config.md': '---\ntitle: Test site\nurl: https://example.org\nrepository: https://github.com/example/site\n---\n' })
+  const site = await siteWith(t, { 'config.yml': 'title: Test site\nurl: https://example.org\nrepository: https://github.com/example/site\n' })
   const files = render(site)
-  const icons = Object.values(site.links).flatMap(({ icon }) => icon ?? [])
+  const icons = Object.values(site.written.links).flatMap(({ icon }) => icon ?? [])
   assert.equal(icons.length, 5)
   for (const icon of icons) assert.match(files.get(icon.slice(1).replace('#root', '')) ?? '', /^<svg xmlns="[^"]+" [^>]*id="root">.*<path d="M[^"]+"\/><\/svg>\n$/, icon)
 })
@@ -433,24 +434,24 @@ test('lists what each author is the author of on the authors page', async (t) =>
   assert.match(bob!, /<h3>Pages<\/h3><ul><li><a href="\/help">Help<\/a><\/li><\/ul><h3>Contributions<\/h3><ul><li><a href="\/one">One<\/a>: Review<\/li><\/ul>/)
 })
 
-test('shows every author of a page and of the site, in order', async (t) => {
+test('shows every author of a page and of the site, in the order of their names', async (t) => {
   const files = render(await siteWith(t, {
-    'config.md': '---\ntitle: Test site\nurl: https://example.org\nauthor: [ada, eve]\n---\n',
+    'config.yml': 'title: Test site\nurl: https://example.org\nauthor: [ada, eve]\n',
     'data/author.yml': 'ada: { authorName: Ada }\nbob: { authorName: Bob }\neve: { authorName: Eve }\n',
     'page/one.md': '---\ntitle: One\nauthor: [bob, ada]\ndateIssued: 2026-01-01\n---\n',
     'page/two.md': '---\ntitle: Two\n---\n',
   }))
   const link = (id: string, name: string) => `<a href="/authors#${id}" rel="author">${name}</a>`
   const one = files.get('one.html')!
-  assert.ok(one.includes(`<dt>Authors</dt><dd data-pagefind-filter="author">${link('bob', 'Bob')}</dd><dd data-pagefind-filter="author">${link('ada', 'Ada')}</dd>`))
-  assert.deepEqual([...one.matchAll(/article:author" content="[^#]*#(\w+)"/g)].map((match) => match[1]), ['bob', 'ada'])
-  assert.ok(files.get('articles.html')!.includes(`By ${link('bob', 'Bob')}, ${link('ada', 'Ada')}`))
-  assert.deepEqual([...files.get('feed.xml')!.matchAll(/<name>(\w+)<\/name>/g)].map((match) => match[1]), ['Ada', 'Eve', 'Bob', 'Ada'])
+  assert.ok(one.includes(`<dt>Authors</dt><dd data-pagefind-filter="author">${link('ada', 'Ada')}</dd><dd data-pagefind-filter="author">${link('bob', 'Bob')}</dd>`))
+  assert.deepEqual([...one.matchAll(/article:author" content="[^#]*#(\w+)"/g)].map((match) => match[1]), ['ada', 'bob'])
+  assert.ok(files.get('articles.html')!.includes(`By ${link('ada', 'Ada')}, ${link('bob', 'Bob')}`))
+  assert.deepEqual([...files.get('feed.xml')!.matchAll(/<name>(\w+)<\/name>/g)].map((match) => match[1]), ['Ada', 'Eve', 'Ada', 'Bob'])
 
   const nodes = (name: string) => JSON.parse(/<script type="application\/ld\+json">([^<]*)/.exec(files.get(name)!)![1]!)['@graph'] as Record<string, unknown>[]
   const ids = (...names: string[]) => names.map((name) => ({ '@id': `https://example.org/authors#${name}` }))
   const find = (name: string, type: string) => nodes(name).filter((node) => node['@type'] === type)
-  assert.deepEqual(find('one.html', 'TechArticle')[0]?.author, ids('bob', 'ada'))
+  assert.deepEqual(find('one.html', 'TechArticle')[0]?.author, ids('ada', 'bob'))
   assert.deepEqual(find('one.html', 'WebSite')[0]?.publisher, ids('ada', 'eve'))
   assert.deepEqual(find('one.html', 'Person').map(({ name }) => name), ['Ada', 'Eve', 'Bob'])
   assert.deepEqual(find('two.html', 'TechArticle')[0]?.author, ids('ada', 'eve'))
@@ -458,7 +459,7 @@ test('shows every author of a page and of the site, in order', async (t) => {
 
 test('shows titles in the language of each page, or else the closest', async (t) => {
   const files = render(await siteWith(t, {
-    'config.md': '---\ntitle: { en: Test, fr: Essai }\nurl: https://example.org\nauthor: ada\ndefaults: { language: en-GB }\n---\n',
+    'config.yml': 'title: { en: Test, fr: Essai }\nurl: https://example.org\nauthor: ada\npageDefaults: { language: en-GB }\n',
     'page/one.md': '---\ntitle: { fr: Un, en: One }\ndateIssued: 2026-01-01\n---\n',
     'page/two.md': '---\ntitle: { en: Two, fr: Deux }\nlanguage: fr-CA\n---\n',
     'page/help.md': '---\ntitle: { pt: Ajuda, es: Ayuda }\nlanguage: de\n---\n',
@@ -470,7 +471,7 @@ test('shows titles in the language of each page, or else the closest', async (t)
 
 test('shows descriptions in the language of each page', async (t) => {
   const files = render(await siteWith(t, {
-    'config.md': '---\ntitle: Test\ndescription: { en: Site, fr: Carnet }\nimage: /a.png\nimageDescription: { en: Picture, fr: Photo }\nurl: https://example.org\ndefaults: { language: en }\n---\n',
+    'config.yml': 'title: Test\ndescription: { en: Site, fr: Carnet }\nimage: /a.png\nimageDescription: { en: Picture, fr: Photo }\nurl: https://example.org\npageDefaults: { language: en }\n',
     'page/one.md': '---\ntitle: One\ndescription: { fr: Un, en: First }\nimage: /b.png\nimageDescription: { fr: Dessin, en: Drawing }\n---\n',
     'page/two.md': '---\ntitle: Two\nlanguage: fr\n---\n',
   }))
@@ -482,7 +483,7 @@ test('shows descriptions in the language of each page', async (t) => {
 })
 
 test('has the default configuration, each property of which a site can replace or remove', async (t) => {
-  const site = (properties: string) => siteWith(t, { 'config.md': `---\nurl: https://example.org\n${properties}\n---\n` })
+  const site = (properties: string) => siteWith(t, { 'config.yml': `url: https://example.org\n${properties}\n` })
   const stylesheets = (html: string) => [...html.matchAll(/<link rel="stylesheet" href="([^"]*)" \/>/g)].map((match) => match[1])
 
   const byDefault = render(await site(''))
@@ -490,15 +491,17 @@ test('has the default configuration, each property of which a site can replace o
   assert.match(byDefault.get('index.html')!, /<p>This site has no description yet\.<\/p>/)
   assert.deepEqual(stylesheets(byDefault.get('one.html')!), ['/css/styles.css'])
 
-  const own = await site('title: Own\ndescription:\nstylesheet: [/css/styles.css, /own.css]\nfeed: { title: News, url: }\nnotFoundPage:\nrobots:')
-  assert.deepEqual([own.title, own.description, own.feed?.title, own.feed?.url, own.feed?.collection], ['Own', null, 'News', '/feed.xml', 'article'])
-  assert.deepEqual([own.notFoundPage.title, own.robots], ['Page not found', undefined])
-  assert.deepEqual(stylesheets(render(own).get('one.html')!), ['/css/styles.css', '/own.css'])
+  const loaded = await site('title: Own\ndescription:\nstylesheet: [/css/styles.css, /own.css]\nfeed: { title: News, url: }\nrobots:')
+  const { site: own } = loaded
+  assert.deepEqual([own.title, own.description, own.feed!.title].map((texts) => [...texts.values()]), [['Own'], [], ['News']])
+  assert.deepEqual([own.feed?.url, own.feed?.collection && own.nameOf(own.feed.collection)], ['/feed.xml', 'article'])
+  assert.equal(own.robots, undefined)
+  assert.deepEqual(stylesheets(render(loaded).get('one.html')!), ['/css/styles.css', '/own.css'])
   assert.deepEqual(stylesheets(render(await site('stylesheet:')).get('one.html')!), [])
 })
 
 test('has a default favicon in the color of the site, unless it has its own', async (t) => {
-  const icon = async (properties: string) => render(await siteWith(t, { 'config.md': `---\nurl: https://example.org\n${properties}\n---\n` })).get('icon/favicon.svg')
+  const icon = async (properties: string) => render(await siteWith(t, { 'config.yml': `url: https://example.org\n${properties}\n` })).get('icon/favicon.svg')
   assert.match((await icon('themeColor: "#0f4b69"'))!, /^<svg [^>]*id="root"><!--.*--><circle [^>]*fill="#0f4b69"\/><path fill="white" [^>]*\/><\/svg>\n$/)
   for (const properties of ['', 'themeColor:']) assert.match((await icon(properties))!, /fill="rgb\(28, 63, 73\)"/)
   for (const properties of ['favicon: /a.ico', 'favicon:']) assert.equal(await icon(properties), undefined)
@@ -506,8 +509,8 @@ test('has a default favicon in the color of the site, unless it has its own', as
 
 test('links to the homepage and the articles from the 404 page, wherever they are', async (t) => {
   const links = async (files: Record<string, string>) => [...(/<article[^]*<\/article>/.exec(render(await siteWith(t, files)).get('404.html')!)?.[0] ?? '').matchAll(/<a href="([^"]*)">([^<]*)</g)].map(([, url, title]) => [url, title])
-  assert.deepEqual(await links({}), [['/', 'Home'], ['/articles', 'Articles']])
+  assert.deepEqual(await links({}), [['/articles', 'Articles'], ['/', 'Home']])
   assert.deepEqual(await links(collectionPage('article', '/writing')), [['/', 'Home'], ['/writing', 'Shown']])
   assert.deepEqual(await links({ 'data/collection.yml': 'article:\n' }), [['/', 'Home']])
-  assert.deepEqual(await links({ 'config.md': '---\nurl: https://example.org\nnotFoundPage: { related: /two }\n---\n' }), [['/two', 'Two']])
+  assert.deepEqual(await links({ 'config.yml': 'url: https://example.org\npageDefaults: { override: { targetNode: /404, related: /two } }\n' }), [['/two', 'Two']])
 })

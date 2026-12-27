@@ -4,86 +4,56 @@
    the page that shows them all, if there is one. Search leaves such a list out, as
    it repeats what other pages have.
 
-   Each class with a template here is an entry in MEMBERS: what its members are,
-   and the template of one of them. Any other is a declared type of page, or a
-   type, or the full address of a class, for the site's own data, which entry.ts
-   shows. */
-import { byDateIssued } from '../../utils/date.ts'
+   Their order is that of site.members. */
+import type { Author, Collection, Link, Page, PageSeries } from '@rdf-link/object/page'
+import { PAGE } from '@rdf-link/vocabulary'
+import type { Website } from '../../object/mod.ts'
+import { textIn } from '../../utils/language.ts'
 import { html, optional, type Markup } from '../../utils/markup.ts'
-import type { ClassAddress, IAuthor, ICollection, IHtmlValue, IListReference, IPage, ISeries, ISite, MemberType } from '../../type/mod.ts'
-import { BOOKMARKS_PAGE } from '../defaults/bookmarks.ts'
+import { titleOf } from '../../utils/order.ts'
+import { isSame } from '../../utils/same.ts'
+import type { IHtmlValue, IListReference } from '../../type/mod.ts'
 import entry from './entry.ts'
-import { datedLink, linkItem } from './link-list.ts'
+import { datedLink, linkItem, linkTo } from './link-list.ts'
 
-type DefaultType = Exclude<MemberType, ClassAddress>
-
-interface IMembers {
-  /* What several are called */
-  plural: string
-  items(site: ISite, page: IPage): Markup[]
+/* What several are called, by the class of the members */
+const PLURALS: Record<string, string> = {
+  [PAGE.Article]: 'articles',
+  [PAGE.Author]: 'authors',
+  [PAGE.CollectionPage]: 'collection pages',
+  [PAGE.Link]: 'links',
+  [PAGE.Page]: 'pages',
+  [PAGE.PageSeries]: 'series',
 }
 
-const members = <Member>(plural: string, all: (site: ISite) => Member[], item: (member: Member, page: IPage) => Markup): IMembers =>
-  ({ plural, items: (site, page) => all(site).map((member) => item(member, page)) })
-
-/* The types of page that aren't declared */
-export const PAGE_TYPES: string[] = ['Article', 'CollectionPage', 'Page'] satisfies DefaultType[]
-
-/* The pages of a type, newest first, without those that serve another purpose */
-const pagesOf = (type: string) => (site: ISite) => site.pages
-  .filter((page) => page.type === type && ![site.feed, site.robots, site.notFoundPage].includes(page) && page.url !== BOOKMARKS_PAGE.url)
-  .sort(byDateIssued)
-
-const pageItem = (member: IPage, page: IPage) => linkItem({ ...datedLink(member), isCurrent: member === page })
-
-const authorItem = ({ authorName, url }: IAuthor) => html`<li>${named(authorName, url)}</li>`
-
-const seriesItem = ({ title, description, url }: ISeries) => html`<li>${named(title, url)}${optional`<p>${description}</p>`}</li>`
+const pageItem = (site: Website, page: Page) => (member: Page) => linkItem({ ...datedLink(site)(member), isCurrent: isSame(member, page) })
 
 /* Only linked when there is a page for it */
-const named = (name: string, url: string | null | undefined): IHtmlValue => (url ? html`<a href="${url}">${name}</a>` : name)
+const named = (name: string | undefined, url: string | undefined): IHtmlValue => (url ? html`<a href="${url}">${name}</a>` : name)
 
-const MEMBERS: Record<DefaultType, IMembers> = {
-  Article: members('articles', pagesOf('Article'), pageItem),
-  Author: members('authors', (site) => site.authors, authorItem),
-  CollectionPage: members('collection pages', pagesOf('CollectionPage'), pageItem),
-  Link: members('links', (site) => site.ownLinks, ({ title, url, dateReferenced }) => linkItem({ title, url, date: dateReferenced })),
-  Page: members('pages', pagesOf('Page'), pageItem),
-  PageSeries: members('series', (site) => site.series, seriesItem),
+/* The template of a member, by the class of the members */
+const ITEMS: Record<string, (site: Website, member: any) => Markup> = {
+  [PAGE.Author]: (site, author: Author) => html`<li>${named(author.name, site.placeOf(author))}</li>`,
+  [PAGE.Link]: (site, link: Link) => linkItem({ ...linkTo(site, link), date: link.dateReferenced }),
+  [PAGE.PageSeries]: (site, series: PageSeries) =>
+    html`<li>${named(titleOf(series), site.placeOf(series))}${optional`<p>${titleOf({ title: series.description })}</p>`}</li>`,
 }
 
-/* Their names in memberType */
-export const MEMBER_TYPES = Object.keys(MEMBERS)
-
-const isSeries = (collection: ICollection | ISeries): collection is ISeries => 'pages' in collection
-
-/* The entry of the collection's class, if it has one */
-const membersOf = (collection: ICollection | ISeries) =>
-  (isSeries(collection) || collection.entries ? undefined : MEMBERS[collection.memberType as DefaultType])
-
-export function itemsOf(site: ISite, page: IPage, collection: ICollection | ISeries): Markup[] {
-  if (isSeries(collection)) return collection.pages.map((member) => pageItem(member, page))
-  return collection.entries?.map((item) => entry(site, page, item, collection.type))
-    ?? membersOf(collection)?.items(site, page)
-    ?? pagesOf(collection.memberType)(site).map((member) => pageItem(member, page))
-}
-
-/* The members of a collection that are pages, for the feed */
-export function pagesIn(site: ISite, name: string): IPage[] {
-  const collection = site.collection(name)
-  if (!collection) return []
-  if (isSeries(collection)) return collection.pages
-  const isPages = PAGE_TYPES.includes(collection.memberType) || site.type(collection.memberType)?.subClassOf === 'Page'
-  return isPages ? pagesOf(collection.memberType)(site) : []
+export function itemsOf(site: Website, page: Page, collection: Collection): Markup[] {
+  const item = ITEMS[site.memberTypeOf(collection) ?? '']
+  return site.members(collection).map((member) => {
+    if (item) return item(site, member)
+    return site.hasPages(collection) ? pageItem(site, page)(member) : entry(site, page, member)
+  })
 }
 
 /* A series is in order. The items are given when only some of them show */
-export function memberList(site: ISite, page: IPage, collection: ICollection | ISeries, items = itemsOf(site, page, collection)) {
-  if (items.length === 0) return html`<p>No ${membersOf(collection)?.plural ?? ('entries' in collection ? 'entries' : 'pages')} yet.</p>`
-  return isSeries(collection) ? html`<ol>${items}</ol>` : html`<ul>${items}</ul>`
+export function memberList(site: Website, page: Page, collection: Collection, items = itemsOf(site, page, collection)) {
+  if (items.length === 0) return html`<p>No ${PLURALS[site.memberTypeOf(collection) ?? ''] ?? (site.hasPages(collection) ? 'pages' : 'entries')} yet.</p>`
+  return site.asSeries(collection) ? html`<ol>${items}</ol>` : html`<ul>${items}</ul>`
 }
 
-export default function list(site: ISite, page: IPage, { name, limit }: IListReference) {
+export default function list(site: Website, page: Page, { name, limit }: IListReference) {
   /* Checked to be there */
   const collection = site.collection(name)
   if (!collection) return null
@@ -91,9 +61,9 @@ export default function list(site: ISite, page: IPage, { name, limit }: IListRef
   // Defaults
   const items = itemsOf(site, page, collection)
   const shown = items.slice(0, limit)
-  const plural = membersOf(collection)?.plural
-  const allUrl = shown.length < items.length && collection.url
-  const allText = plural ? `All ${plural}` : `See all in ${collection.title}`
+  const plural = PLURALS[site.memberTypeOf(collection) ?? '']
+  const allUrl = shown.length < items.length && site.placeOf(collection)
+  const allText = plural ? `All ${plural}` : `See all in ${textIn(collection.title, page.languageTag)}`
 
   // Template
   return html`<div class="list" data-pagefind-ignore>

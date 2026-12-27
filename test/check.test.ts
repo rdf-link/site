@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { test, type TestContext } from 'node:test'
+import { FILE, PAGE as TERMS, SHACL, SITE as SITE_TERMS } from '@rdf-link/vocabulary'
 import { COLLECTION, PAGE, SITE } from '../src/content/check.ts'
-import { DEFAULT_TYPES, FORMATS, SEARCH_FILTERS, SiteError, type IDefaultPropertyEntry } from '../src/mod.ts'
+import { readSite } from '../src/content/mod.ts'
+import { DEFAULT_TYPES, FORMATS, PUBLISHED, SEARCH_FILTERS, SiteError, type IDefaultPropertyEntry } from '../src/mod.ts'
 import { siteWith } from './fixture.ts'
 
 /* The problems found with an article that has the front matter given */
@@ -16,48 +18,63 @@ async function problems(t: TestContext, frontMatter: string, files: Record<strin
   }
 }
 
-const ontology = (name: string) => readFile(new URL(`../ontology/${name}.ttl`, import.meta.url), 'utf8')
+/* The names of the properties of a vocabulary, which start in lowercase, as its classes don't */
+const propertiesIn = (terms: Record<string, string>) => Object.keys(terms).filter((name) => /^[a-z]/.test(name)).sort()
 
-test('has a check for every term of the ontologies, and no other', async () => {
-  const terms = async (name: string) => [...(await ontology(name)).matchAll(/^:([a-z]\w*)$/gm)].map((match) => match[1])
-  const { File, Format, NodeShape, PropertyShape, Site, ...pageTypes } = DEFAULT_TYPES
+test('has a check for every property of the vocabularies, and no other', () => {
+  const { File, Format, NodeShape, PageDefaults, PropertyShape, Site, ...pageTypes } = DEFAULT_TYPES
   const propertiesOf = (types: (typeof Site)[]) => types.flatMap((type) => Object.keys(type?.property ?? {}))
   const declared = propertiesOf(Object.values(pageTypes))
-  assert.deepEqual(propertiesOf([File, Format]).sort(), (await terms('file')).sort())
+  assert.deepEqual(propertiesOf([File, Format]).sort(), propertiesIn(FILE))
   /* type is RDF's own, a page's series is where data/page-series.yml lists it,
-     whether it is bookmarked is known to its reader's browser, and a site's assets, pages and links are in files rather than config.md */
+     whether it is bookmarked is known to its reader's browser, and a site's assets, pages and links are in files rather than config.yml. The targets of an override are SHACL's */
+  assert.deepEqual(Object.keys(PageDefaults?.property ?? {}), ['override', 'targetClass', 'targetNode'])
   /* The format of a page is a term of the file ontology */
-  assert.deepEqual([...new Set([...declared, ...Object.keys(COLLECTION), 'bookmarked', 'content', 'series'])].filter((key) => !['format', 'type'].includes(key)).sort(), (await terms('page')).sort())
-  assert.deepEqual([...Object.keys(Site?.property ?? {}), 'asset', 'link', 'page', 'pageType'].sort(), (await terms('site')).sort())
+  assert.deepEqual([...new Set([...declared, ...Object.keys(COLLECTION), 'bookmarked', 'content', 'series'])].filter((key) => !['format', 'type'].includes(key)).sort(), propertiesIn(TERMS))
+  assert.deepEqual([...Object.keys(Site?.property ?? {}), 'asset', 'link', 'notFoundPage', 'override', 'page'].sort(), propertiesIn(SITE_TERMS))
   assert.deepEqual(Object.keys(PAGE), Object.keys(DEFAULT_TYPES.Page?.property ?? {}))
   assert.deepEqual(Object.keys(SITE), Object.keys(Site?.property ?? {}))
 })
 
-test('declares the types that every site has with the terms and labels of the ontologies', async () => {
-  assert.deepEqual(Object.keys(DEFAULT_TYPES), ['Author', 'Documentation', 'FeedPage', 'File', 'Format', 'Link', 'NodeShape', 'PageContribution', 'PageSeries', 'Page', 'PropertyShape', 'RobotsPage', 'Site'])
-  const files: Record<string, string> = { file: await ontology('file'), page: await ontology('page'), site: await ontology('site') }
-  const ontologyOf = (name: string, term: string) => (term === 'format' ? 'file' : name)
-  const labelOf = (name: string, term: string) => new RegExp(`^:${term}$[^]*?rdfs:label "([^"]*)"@en`, 'm').exec(files[name]!)?.[1]
-  const checkAll = (name: string, properties: Record<string, IDefaultPropertyEntry> | null | undefined) => {
-    for (const [key, { path, inversePath, label, property, node, pattern, minInclusive, maxInclusive, message }] of Object.entries(properties ?? {})) {
-      if (key === 'type') continue
-      if (!inversePath) assert.equal(path, `https://ns.rdf.link/${ontologyOf(name, key)}/${key}`)
-      assert.equal(label, labelOf(ontologyOf(name, key), key), key)
-      if (node) assert.ok(DEFAULT_TYPES[node], node)
-      if (pattern ?? minInclusive ?? maxInclusive) assert.ok(message, key)
-      checkAll('page', property)
-    }
-  }
+/* What the published shapes say of a property of a class: its English name, and the most values it has */
+function publishedOf(address: string, path: string): { name: string | undefined, maxCount: number | undefined }[] {
+  const shapes = PUBLISHED.getSubjects(SHACL.targetClass, address, null)
+  return shapes.flatMap((shape) => PUBLISHED.getObjects(shape, SHACL.property, null))
+    .filter((property) => PUBLISHED.getObjects(property, SHACL.path, null).some(({ value }) => value === path))
+    .map((property) => ({
+      name: PUBLISHED.getObjects(property, SHACL.name, null).find((term) => 'language' in term && term.language === 'en')?.value,
+      maxCount: PUBLISHED.getObjects(property, SHACL.maxCount, null).map(({ value }) => Number(value))[0],
+    }))
+}
+
+test('declares what is written as the published shapes have it: its names, and what has one value', () => {
   for (const [name, type] of Object.entries(DEFAULT_TYPES)) {
     /* In SHACL: see the next test */
     if (['NodeShape', 'PropertyShape'].includes(name)) continue
-    const file = name === 'Site' ? 'site' : ['File', 'Format'].includes(name) ? 'file' : 'page'
-    assert.equal(type.class, `https://ns.rdf.link/${file}/${name}`)
-    assert.match(files[file]!, new RegExp(`^:${name}$`, 'm'))
-    checkAll(file, type.property)
+    assert.ok([FILE, TERMS, SITE_TERMS].some((terms) => Object.values<string>(terms).includes(type.class)), type.class)
+    for (const [key, { path, label, maxCount, uniqueLang, node, pattern, minInclusive, maxInclusive, message }] of Object.entries(type.property ?? {})) {
+      if (key === 'type' || !path) continue
+      if (node) assert.ok(DEFAULT_TYPES[node], node)
+      if (pattern ?? minInclusive ?? maxInclusive) assert.ok(message, key)
+      /* A collection and a page size are declared for any page, and checked by its type */
+      const published = [type.class, TERMS.CollectionPage, TERMS.Page].map((address) => publishedOf(address, path)).find((found) => found.length > 0) ?? []
+      assert.ok(published.length > 0, `${name} ${key}`)
+      for (const { name: publishedName } of published) assert.equal(label, publishedName, `${name} ${key}`)
+      /* One in each language is several values, and a list is one. A page has one collection, but
+         the feed can have several, which its shape says in another way */
+      const counts = published.map((one) => one.maxCount).filter((count) => count !== undefined)
+      if (maxCount === 1 && !uniqueLang) assert.ok(counts.includes(1) || LANGUAGED.includes(key) || key === 'collection', `${name} ${key} has one value`)
+      if (maxCount === undefined && counts.length > 0) assert.ok(LISTS.includes(key), `${name} ${key} has several values`)
+    }
   }
   assert.deepEqual([...DEFAULT_TYPES.Site?.property?.searchFilter?.in ?? []].sort(), Object.keys(SEARCH_FILTERS).sort())
 })
+
+/* Written once, in the language of the page that shows it */
+const LANGUAGED = ['title', 'description', 'authorBio']
+
+/* Several values, in one list */
+const LISTS = ['parent', 'page', 'headerNavigation', 'footerNavigation', 'searchFilter']
 
 test('declares every key that declares a type, with its address in SHACL', () => {
   const { NodeShape, PropertyShape } = DEFAULT_TYPES
@@ -75,21 +92,20 @@ test('declares every key that declares a type, with its address in SHACL', () =>
   }
 })
 
-test('has the formats of the ontology, each with its media type and extensions', async () => {
-  const written = [...(await ontology('file')).matchAll(/^:(\w+)\n    a owl:NamedIndividual, :Format ;\n    :mediaType "(.*)" ;\n    :extension (.*) ;$/gm)]
-    .map(([, name, mediaType, extensions]) => [name, mediaType, extensions!.replaceAll('"', '')])
-  assert.deepEqual(Object.entries(FORMATS).map(([name, { mediaType, extension }]) => [name, mediaType, [extension].flat().join(', ')]), written)
+test('has the formats of the vocabulary, but for its other terms', () => {
+  const classes = ['File', 'Format']
+  assert.deepEqual(Object.keys(FORMATS).sort(), Object.keys(FILE).filter((name) => /^[A-Z]/.test(name) && !classes.includes(name)).sort())
 })
 
 test('finds files that are not there, but for those elsewhere', async (t) => {
   assert.deepEqual(await problems(t, 'image: /img/none.jpg\nscript: [/js/a.js, /js/site-nav.js, https://example.com/none.js]', {
     'asset/img/my photo.png': '',
-    'config.md': '---\nurl: https://example.org\nimage: /img/my%20photo.png\nlogo: /icon/favicon.svg#root\nfavicon: /none.ico\n---\n',
+    'config.yml': 'url: https://example.org\nimage: /img/my%20photo.png\nlogo: /icon/favicon.svg#root\nfavicon: /none.ico\n',
     'data/author.yml': 'ada: { authorName: Ada, authorPicture: /img }\n',
     'data/link.yml': 'one: { url: /one, icon: "/none.svg#root" }\ntwo: { url: /two, icon: "/icon/rss.svg#root" }\n',
   }), [
-    'config.md: logo names /icon/favicon.svg, which is not a file in asset',
-    'config.md: favicon names /none.ico, which is not a file in asset',
+    'config.yml: logo names /icon/favicon.svg, which is not a file in asset',
+    'config.yml: favicon names /none.ico, which is not a file in asset',
     'data/author.yml: ada: authorPicture names /img, which is not a file in asset',
     'data/link.yml: one: icon names /none.svg, which is not a file in asset',
     'image names /img/none.jpg, which is not a file in asset',
@@ -125,15 +141,15 @@ version: "1.1"`), [])
 
 test('has defaults that a site could write itself, for all it needs but its address', async (t) => {
   const written = await readFile(new URL('../src/config/config.yml', import.meta.url), 'utf8')
-  assert.deepEqual(await problems(t, '', { 'config.md': `---\n${written}url: https://example.org\n---\n` }), [])
-  assert.deepEqual(await problems(t, '', { 'config.md': '---\nurl: https://example.org\n---\n' }), [])
-  assert.deepEqual(await problems(t, '', { 'config.md': '---\ntitle:\n---\n' }), ['config.md: title is missing', 'config.md: url is missing'])
+  assert.deepEqual(await problems(t, '', { 'config.yml': `${written}url: https://example.org\n` }), [])
+  assert.deepEqual(await problems(t, '', { 'config.yml': 'url: https://example.org\n' }), [])
+  assert.deepEqual(await problems(t, '', { 'config.yml': 'title:\n' }), ['config.yml: title is missing', 'config.yml: url is missing'])
 })
 
-test('has types of page for the feed and robots.txt, which are only in config.md', async (t) => {
-  const robots = (properties: string) => problems(t, '', { 'config.md': `---\nurl: https://example.org\nrobots: { ${properties} }\n---\n` })
+test('has types of page for the feed and robots.txt, which are only in config.yml', async (t) => {
+  const robots = (properties: string) => problems(t, '', { 'config.yml': `url: https://example.org\nrobots: { ${properties} }\n` })
   assert.deepEqual(await robots('allowedUserAgent: [Googlebot, Bingbot], disallowedUserAgent: "*"'), [])
-  assert.deepEqual(await robots('allowedUserAgent: [gptbot, Bingbot], disallowedUserAgent: GPTBot'), ['config.md: robots: gptbot is both an allowedUserAgent and a disallowedUserAgent'])
+  assert.deepEqual(await robots('allowedUserAgent: [gptbot, Bingbot], disallowedUserAgent: GPTBot'), ['config.yml: robots: gptbot is both an allowedUserAgent and a disallowedUserAgent'])
   assert.deepEqual(await problems(t, 'disallowedUserAgent: GPTBot', {
     'page/two.md': '---\ntype: RobotsPage\ntitle: Two\n---\n',
     'type/feed-page.yml': 'class: https://example.com/Feed\nsubClassOf: Page\n',
@@ -145,13 +161,13 @@ test('has types of page for the feed and robots.txt, which are only in config.md
 })
 
 test('takes descriptions in several languages, and icons and scripts that are files', async (t) => {
-  const site = (config: string, page: string) => problems(t, page, { 'config.md': `---\ntitle: Test\nurl: https://example.org\n${config}\n---\n` })
+  const site = (config: string, page: string) => problems(t, page, { 'config.yml': `title: Test\nurl: https://example.org\n${config}\n` })
   assert.deepEqual(await site('description: { en: A, fr: B }\nimageDescription: { en: A }\nlogo: /a.svg#root\nfavicon: /a.ico\ntouchIcon: https://example.com/a.png', 'description: { en: A, fr: B }\nimageDescription: A\nscript: [/js/a.js, https://example.com/b.js]'), [])
   assert.deepEqual((await site('logo: a.svg\nfavicon: a.ico\ntouchIcon: a.png\ndescription: { french: A }', 'imageDescription: [A]\nscript: a.js')).map((problem) => problem.replace(/ an address on this site.*/, '')), [
-    'config.md: logo must be',
-    'config.md: favicon must be',
-    'config.md: touchIcon must be',
-    'config.md: description: french must be a language tag, such as en or pt-BR',
+    'config.yml: logo must be',
+    'config.yml: favicon must be',
+    'config.yml: touchIcon must be',
+    'config.yml: description: french must be a language tag, such as en or pt-BR',
     'imageDescription must be text, not ["A"]',
     'script must be',
   ])
@@ -159,17 +175,17 @@ test('takes descriptions in several languages, and icons and scripts that are fi
 
 test('takes one title for each language, and stylesheets that are files', async (t) => {
   const site = (title: string, stylesheet: string, page: string) => problems(t, '', {
-    'config.md': `---\ntitle: ${title}\nurl: https://example.org\nstylesheet: ${stylesheet}\n---\n`,
+    'config.yml': `title: ${title}\nurl: https://example.org\nstylesheet: ${stylesheet}\n`,
     'page/one.md': `---\ntitle: ${page}\n---\n`,
   })
   assert.deepEqual(await site('{ en: Test, fr-CA: Essai }', '[/css/a.css, https://example.com/b.css]', '{ en: One, pt-BR: Um }'), [])
   assert.deepEqual(await site('{ english: Test, fr: 1 }', 'red', '{}'), [
-    'config.md: title: english must be a language tag, such as en or pt-BR',
-    'config.md: title: fr must be text, in quotes, not 1',
-    'config.md: stylesheet must be an address on this site, such as /img/photo.jpg, or a full one, such as https://example.org/photo.jpg, not "red"',
+    'config.yml: title: english must be a language tag, such as en or pt-BR',
+    'config.yml: title: fr must be text, in quotes, not 1',
+    'config.yml: stylesheet must be an address on this site, such as /img/photo.jpg, or a full one, such as https://example.org/photo.jpg, not "red"',
     'title must have at least 1 value, not 0',
   ])
-  assert.deepEqual(await site('[Test, Essai]', '/a.css', 'One'), ['config.md: title must be text, not ["Test","Essai"]'])
+  assert.deepEqual(await site('[Test, Essai]', '/a.css', 'One'), ['config.yml: title must be text, not ["Test","Essai"]'])
   await assert.rejects(siteWith(t, { 'page/one.md': '---\ntitle: { en: One, en: Two }\n---\n' }), /page\/one\.md: Map keys must be unique/)
 })
 
@@ -198,7 +214,7 @@ test('takes the formats that a page can have, with HTML', async (t) => {
   assert.deepEqual(await problems(t, 'format:'), [])
   assert.deepEqual(await problems(t, 'format: ttl'), ['format must have html, with any others'])
   assert.deepEqual(await problems(t, 'format: [html, pdf]'), ['format must be one of html, md, ttl, not "pdf"'])
-  assert.deepEqual(await problems(t, '', { 'config.md': '---\nurl: https://example.org\nfeed: { format: html }\n---\n' }), ['config.md: feed: format is not a property it can have'])
+  assert.deepEqual(await problems(t, '', { 'config.yml': 'url: https://example.org\nfeed: { format: html }\n' }), ['config.yml: feed: format is not a property it can have'])
 })
 
 test('finds images without an address', async (t) => {
@@ -228,21 +244,20 @@ test('finds authors and pages that are not there', async (t) => {
 
 test('checks the other files, and lists the problems of all', async (t) => {
   assert.deepEqual(await problems(t, 'titel: One', {
-    'config.md': '---\ntitle: Test site\nurl: https://example.org/\nauthor: bob\ndisallowedUserAgent: GPTBot\ndefaults: [{ pageType: Artcle }]\nnotFoundPage: { url: /lost }\nfeed: { url: /feed, collection: author }\nrobots: { url: /crawlers.txt, disalowedUserAgent: GPTBot }\n---\n',
+    'config.yml': 'title: Test site\nurl: https://example.org/\nauthor: bob\ndisallowedUserAgent: GPTBot\npageDefaults: { override: [{ targetClass: Artcle }] }\nfeed: { url: /feed, collection: author }\nrobots: { url: /crawlers.txt, disalowedUserAgent: GPTBot }\n',
     'data/author.yml': 'ada:\n  authorBio: A name is needed.\n',
     'data/collection.yml': 'article:\n  title: Articles\n  url: articles\n  memberType: Articles\n',
     'data/link.yml': 'feed:\n  url: feed.xml\nmap:\n  url: /sitemap.xml\nother:\n  title: Other\nnone:\ntop:\nseries:\n  icn: /series.svg\n',
     'data/page-series.yml': 'My series:\n',
   }), [
-    'config.md: url must be a full address without a / at its end, such as https://example.org, not "https://example.org/"',
-    'config.md: author names bob, which is not an author in data/author.yml',
-    'config.md: disallowedUserAgent is not a property it can have',
-    'config.md: defaults: pageType must be one of Article, CollectionPage, Documentation, Page, not "Artcle"',
-    'config.md: notFoundPage: url must be /404, not "/lost"',
-    'config.md: feed: url must be the address of a file on this site, such as /feed.xml, not "/feed"',
-    'config.md: feed: collection names author, which is not a collection of pages, or a series, of this site',
-    'config.md: robots: url must be /robots.txt, not "/crawlers.txt"',
-    'config.md: robots: disalowedUserAgent is not a property it can have. Did you mean disallowedUserAgent?',
+    'config.yml: url must be a full address without a / at its end, such as https://example.org, not "https://example.org/"',
+    'config.yml: author names bob, which is not an author in data/author.yml',
+    'config.yml: disallowedUserAgent is not a property it can have',
+    'config.yml: pageDefaults: override: targetClass must be one of Article, CollectionPage, Documentation, not "Artcle"',
+    'config.yml: feed: url must be the address of a file on this site, such as /feed.xml, not "/feed"',
+    'config.yml: feed: collection names author, which is not a collection of pages, or a series, of this site',
+    'config.yml: robots: url must be /robots.txt, not "/crawlers.txt"',
+    'config.yml: robots: disalowedUserAgent is not a property it can have. Did you mean disallowedUserAgent?',
     'data/author.yml: ada: authorName is missing',
     'data/collection.yml: article: memberType must be one of Article, Author, CollectionPage, Documentation, Link, Page, PageSeries, or the full address of a class, such as https://schema.org/Event, not "Articles"',
     'data/collection.yml: article: url is not a property it can have',
@@ -295,7 +310,7 @@ test("finds mistakes in the site's own types, their entries and templates", asyn
     'type/event.yml: property: venue: datatype is missing, or class',
     'type/event.yml: property: talk: has both a datatype and a class, and can only have one',
     'type/my_place.yml: its name must have only lowercase letters, digits and hyphens, such as music-event.yml',
-    'template/party.js: its type is missing, in type/party.yml',
+    'template/party.js: its type is missing, in type/party.yml, or a page with template: party',
     'template/party.js: must export a function by default',
   ])
   assert.deepEqual(await problems(t, '', {
@@ -375,4 +390,18 @@ test('finds pages and lists of collections that are not there', async (t) => {
 
 test('says which file has a YAML mistake', async (t) => {
   await assert.rejects(siteWith(t, { 'data/author.yml': 'ada: [' }), (error) => error instanceof SiteError && error.message.startsWith('data/author.yml: '))
+})
+
+test('takes page defaults, with overrides that say which pages they are for, and agree', async (t) => {
+  const defaults = (properties: string) => problems(t, '', { 'config.yml': `url: https://example.org\npageDefaults: { ${properties} }\n` })
+  assert.deepEqual(await defaults('language: en, status:, override: [{ targetClass: [Article, Documentation], inFeed: true }, { targetClass: Article, status: Stable }, { targetNode: /one, inFeed: false }]'), [])
+  assert.deepEqual(await defaults('override: { inFeed: true }'), ['config.yml: pageDefaults: override: targetClass is missing, or targetNode'])
+  assert.deepEqual(await defaults('override: { targetClass: Page, inFeed: true }'), ["config.yml: pageDefaults: override: targetClass can't be Page, as every page is one: set its properties in pageDefaults itself"])
+  assert.deepEqual(await defaults('override: { targetNode: /none, inFeed: true }'), ['config.yml: pageDefaults: override: targetNode names /none, which is not a page on this site'])
+  assert.deepEqual(await defaults('override: [{ targetClass: Article, inFeed: true }, { targetClass: [Article, Documentation], inFeed: false }]'), ['config.yml: pageDefaults: override sets inFeed for Article more than once'])
+  assert.deepEqual(await defaults('targetClass: Article'), ['config.yml: pageDefaults: targetClass is not a property it can have'])
+})
+
+test('needs a config.yml', async (t) => {
+  await assert.rejects(readSite(t.name), /config\.yml is missing/)
 })

@@ -4,7 +4,7 @@
 [![CI](https://github.com/rdf-link/site/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/rdf-link/site/actions/workflows/ci.yml?query=branch%3Amain)
 [![MIT license](https://img.shields.io/npm/l/@rdf-link/site)](https://github.com/rdf-link/site/blob/main/LICENSE)
 
-Builds a website from a folder of Markdown pages and data, described with the RDF Link page and site ontologies.
+Builds a website from a folder of Markdown pages and data, described with the RDF Link [ontologies](https://github.com/rdf-link/ontology).
 
 ## Use
 
@@ -24,7 +24,7 @@ Pages with `published: false` are left out, as are those with a `dateIssued` in 
 
 ## Configuration
 
-A site's configuration is the front matter of its `config.md`. Only `url` is needed, as the other properties are optional or have defaults, in this package's `src/config/config.yml`:
+A site's configuration is its `config.yml`. Only `url` is needed, as the other properties are optional or have defaults, in this package's `src/config/config.yml`:
 
 | Property | Default |
 | --- | --- |
@@ -33,9 +33,9 @@ A site's configuration is the front matter of its `config.md`. Only `url` is nee
 | `favicon` | `/icon/favicon.svg`, the package's own icon, in white on a circle of the `themeColor` |
 | `stylesheet` | `/css/styles.css`, the package's own |
 | `searchFilter` | `type`, `author`, `series` and `tag` |
-| `feed`, `notFoundPage`, `robots` | The properties of these pages |
+| `feed`, `robots` | The properties of these pages |
 
-A property of your own replaces the default. For the three pages, it's each of their properties, so `feed: { title: News }` keeps the others. A property left empty has no value: `description:` for no description, or `feed:` for no feed. `title` and `notFoundPage` can't be removed.
+A property of your own replaces the default. For the two pages, it's each of their properties, so `feed: { title: News }` keeps the others. A property left empty has no value: `description:` for no description, or `feed:` for no feed. `title` can't be removed.
 
 To add stylesheets, list the package's too:
 
@@ -73,6 +73,37 @@ robots:
 ```
 
 
+### Page defaults
+
+`pageDefaults` has what pages have when they don't set it: any property of a page, but its `title`, `type` and `url`. `override` replaces them for some pages:
+
+```yaml
+pageDefaults:
+  language: en-GB
+  status: Draft
+  override:
+    - targetClass: [Article, Documentation]
+      outlineMinLevel: 2
+    - targetNode: /authors
+      status: Stable
+```
+
+Each override says which pages it is for, with one or both of these, which are the terms of [SHACL](https://www.w3.org/TR/shacl/#targets) for what a shape applies to:
+
+- `targetClass`: types of page, by name, your own included. `CollectionPage` includes the feed, as it is one too.
+- `targetNode`: single pages, by address, even those that have no file.
+
+A page has the first value there is, of:
+
+1. What it sets itself, in its front matter, or in `feed` or `robots`.
+1. An override for its address.
+1. For a [default page](#default-pages), what this package sets, such as its description.
+1. An override for its type.
+1. `pageDefaults` itself.
+
+A property left empty counts as set, so it turns off what comes after. The order of overrides doesn't matter: the build stops if two for the same target set the same property.
+
+
 ## Several languages
 
 The `title`, `description` and `imageDescription` of the site, and those of pages, can have one text for each language, by its tag:
@@ -92,27 +123,31 @@ Files in the `asset` folder, such as images, are published as they are, at the s
 
 The build stops when a property, such as `image`, `script` or an `icon` in `data/link.yml`, names a file of the site that isn't there. It doesn't check files on other sites, or those that Markdown shows.
 
+An icon shows the part of its file with the id `root`, so an SVG image that is one needs `id="root"` on its `svg` element.
+
 Templates get them as `site.assets`, each with its `url` and `format`.
 
 
 ## Formats of pages
 
-A page is available as HTML, and as Markdown and Turtle too when its `format` says so, by extension. `defaults` in `config.md` can say it for every page, or for those of a type:
+A page is available as HTML, and as Markdown and Turtle too when its `format` says so, by extension. [`pageDefaults`](#page-defaults) can say it for every page, or for some:
 
 ```yaml
-defaults:
-  - format: [html, md, ttl]
+pageDefaults:
+  format: [html, md, ttl]
 ```
 
 `/articles` is then published as `articles.html` and `articles.ttl`, and the HTML links to the other. A server that can negotiate chooses between them for `/articles`, by the `Accept` header of the request, as `site serve` does. One that only serves files, such as GitHub Pages, has HTML there, and Turtle at `/articles.ttl`.
 
 The colophon of an article lists its formats, with links to their files.
 
-The Markdown is the page's file as written, comments in its front matter included, at the page's address: `page/one.md` is at `/one.md`. The Turtle links to it with `page:content`. A page without a file, such as a default one, has no Markdown.
+The Markdown is the page's file, at the page's address: `page/one.md` is at `/one.md`. Its front matter is as written, comments included, followed by the properties that the page has from elsewhere: its `type` and `url`, its `pageDefaults`, and its `series`, by the names in `data/page-series.yml`. The Turtle links to it with `page:content`. A page without a file, such as a default one, has no Markdown.
 
-The Turtle describes the page in the terms of the ontologies, with what has its address there, such as the authors on `/authors`. That of the homepage describes the site, with its files and links. It has every property of a page, even those that the HTML doesn't show, such as its `status`, but not its text.
+The Turtle describes the page in the terms of the ontologies, with what has its address there, such as the authors on `/authors`, or a collection and its members on its page. That of the homepage describes the site, with its files and links. A link to a page of the site has an address of its own, such as `/#link-home`, as its title and icon are not the page's. It has every property of a page, even those that the HTML doesn't show, such as its `status`, but not its text.
 
-The 404 page and `/bookmarks` are only HTML, and the feed and `robots.txt` have a single format, which their address says.
+A site with any Turtle also has `/shapes.ttl`: the [SHACL](https://www.w3.org/TR/shacl/) shapes of its own types, which import the [published ones](https://github.com/rdf-link/shapes) for files, pages and sites. Each Turtle file links to it with `sh:shapesGraph`. The build checks the site against them all, whatever its formats. Pages refer to things that other pages describe, such as their authors, so a validator needs the Turtle of the whole site together. No page with Turtle can have the address `/shapes`.
+
+The default 404 page and `/bookmarks` are only HTML, and the feed and `robots.txt` have a single format, which their address says.
 
 
 ## Default pages
@@ -126,12 +161,14 @@ Every site has these pages, without a Markdown file for them:
 | `/authors` | Every author, with their articles, other pages and contributions | A page for the collection `author` |
 | `/series` | Every series, with its pages | A page for the collection `page-series` |
 | `/bookmarks` | The pages that a reader has bookmarked | |
-| `/404` | The page for missing addresses | `notFoundPage` in `config.md` |
-| `/feed.xml` | Atom feed of the latest articles | `feed` in `config.md` |
-| `/robots.txt` | Rules for crawlers | `robots` in `config.md` |
+| `/404` | The page for missing addresses, with links to the homepage and articles | A page with `url: /404` |
+| `/feed.xml` | Atom feed of the latest articles | `feed` in `config.yml` |
+| `/robots.txt` | Rules for crawlers | `robots` in `config.yml` |
 | `/sitemap.xml` | Every page, except those with `inSitemap: false` | |
 
-Those in `config.md` change the properties of their page, and remove it with `published: false`. A page of your own replaces the others, such as `page/articles.md` for `/articles`, and with `published: false` there is none.
+Those in `config.yml` change the properties of their page, and remove it with `published: false`. A page of your own replaces the others, such as `page/articles.md` for `/articles`, and with `published: false` there is none.
+
+The 404 page is never in lists, the feed, search or the sitemap, even one of your own, such as `page/404.md`. Give it `type: Page`, as it would be an `Article` otherwise.
 
 
 ## Collections
@@ -226,7 +263,7 @@ property:
   - `maxCount`: the most values it can have, optional. By default, any number, as a list, or alone if there is one. With `1`, it is never a list.
   - `label`: what it is called, such as `start date`, which shows with a capital letter, optional. By default, it is the property's name in words.
 
-The types that every site has are declared in the same way, in this package's `src/data`: `Site`, for `config.md`, `Page`, for front matter, `PageContribution`, `FeedPage`, `RobotsPage`, `File`, `Format`, `Author`, `Documentation`, `Link`, `PageSeries`, `NodeShape` and `PropertyShape`. They have only the properties they declare. They also use keys that your own types can't have:
+The types that every site has are declared in the same way, in this package's `src/shape`, in TypeScript: `Site`, for `config.yml`, `PageDefaults`, `Page`, for front matter, `PageContribution`, `FeedPage`, `RobotsPage`, `File`, `Format`, `Author`, `Collection`, `Documentation`, `Link`, `PageSeries`, `NodeShape` and `PropertyShape`. They have only the properties they declare. They also use keys that your own types can't have:
 
 - `class`: `Author`, `Collection` or `Link` too. A `Link` is a page of the site, or an entry of `data/link.yml`.
 - `node`: the type of values written in place, such as `PageContribution`, or `property`, for their properties when no type has them.
@@ -247,11 +284,48 @@ The build stops on entries that don't have the properties of their type. The pag
 Lists show an entry's title and description, then its other properties. To show it another way, add a template with the name of its type, such as `template/event.ts`. It gets the entry, and what it needs to write HTML, and returns what goes in the list item:
 
 ```ts
-export default ({ title, startDate, location }, { html, join, time, formatDay }) =>
-  html`<strong>${title}</strong> ${join([time(startDate, formatDay), location], ', ')}`
+export default ({ title, startDate, location }, { html, join, text, time, formatDay }) =>
+  html`<strong>${text(title)}</strong> ${join([time(startDate, formatDay), location], ', ')}`
 ```
 
-`html` escapes the values in it. The others are `list`, `optional`, `raw`, `formatDate`, `renderMarkdown`, `site` and `page`. A template is code, which runs when the site is built.
+The second argument has:
+
+- `html`, which escapes the values in it, and `optional`, the same, but nothing when a value is missing.
+- `join`, for the values there are, with a separator, and `raw`, for markup that is not escaped.
+- `text`, for a title or a description, which can be in several languages: that of the page.
+- `time`, with `formatDay` or `formatDate`, for a date.
+- `list`, for the members of a collection, or series, `content`, for the rendered Markdown of the page, and `renderMarkdown`, for any other.
+- `site` and `page`, for anything else.
+
+A template is code, which runs when the site is built. In TypeScript, its type is `ITypeTemplate`.
+
+
+### Objects
+
+Templates get objects, whose classes are those of [`@rdf-link/object`](https://github.com/rdf-link/object): `Page`, `Author`, `Link` and so on. Their properties are the RDF of the site, so what a page refers to is an object too: `[...page.authors].map(({ name }) => name)`. RDF has no order for several values, so sort those that need one. `site` also has:
+
+| | |
+| --- | --- |
+| `site.page('/one')` | The page at an address |
+| `site.articles` | The articles, newest first |
+| `site.collection('event')` | A collection, or series, by name |
+| `site.members(collection)` | Its members, as objects, in the order that lists show them |
+| `site.author('ada')`, `site.pagesBy(author)` | An author, by name, and what they wrote or contributed to |
+| `site.item(page)` | A thing as an object of its own type, with the properties that it declares |
+| `site.placeOf(collection)` | The address that shows a collection, a series or an author |
+| `site.local(address)`, `site.absolute(url)` | An address on the site from a full one, and the other way around |
+
+The things of your own types are objects as well: `type/event.yml` gives a class that extends `Page` with a property for each that it declares, one value with a `maxCount` of `1`, or else a `Set`. Dates are JavaScript's, with their `text` as written, a `File` or a `Page` is an object, and the others are text, numbers, `true` or `false`.
+
+To give them more, add a file with the name of the type to the `object` folder, which is optional, such as `object/event.ts`. It gets that class and returns one that extends it:
+
+```ts
+export default (Event) => class extends Event {
+  get isOver() {
+    return (this.endDate ?? this.startDate) < new Date()
+  }
+}
+```
 
 
 ### Your own types of page
@@ -269,15 +343,31 @@ property:
     maxCount: 1
 ```
 
-A page with `type: Recipe` can then have a `recipeYield` in its front matter, with all that any page can have, which a type can't declare again. `defaults` in `config.md` can have `pageType: Recipe`, and a collection `memberType: Recipe`.
+A page with `type: Recipe` can then have a `recipeYield` in its front matter, with all that any page can have, which a type can't declare again. an override of `pageDefaults` can have `targetClass: Recipe`, and a collection `memberType: Recipe`.
 
-The page shows its Markdown, then these properties. A template, such as `template/recipe.ts`, replaces both: it gets the page, with its rendered Markdown as `content`. With `list`, it can show collections, or series, each with a limit, which is optional:
+The page shows its Markdown, then these properties. A template, such as `template/recipe.ts`, replaces both. With `list`, it can show collections, or series, each with a limit, which is optional:
 
 ```ts
-export default ({ content }, { html, list }) => html`${content}
+export default ({ recipeYield }, { content, html, list }) => html`<p>Servings: ${recipeYield}</p>
+  ${content}
   <h2 id="events">Events</h2>
   ${list('event', 3)}`
 ```
+
+Its class has to be its own: no other type, of the site or of every site, can have the same.
+
+
+### Templates of pages
+
+Any page can name a template, whatever its type, with `template`: `template: home` is `template/home.ts`. It works in the same way, and comes before one for the type of the page. In [`pageDefaults`](#page-defaults), it can be for all the pages of a type, such as `Article`, or for one without a file, such as `/authors`. The feed and `robots.txt` have none.
+
+These are there for any page, and one of your own with the same name replaces it, such as `template/home.ts`. Each starts with the description of the page and its Markdown:
+
+| Name | Content | Default page |
+| --- | --- | --- |
+| `home` | The first articles, series and documentation | `/` |
+| `not-found` | Links to the related pages | `/404` |
+| `bookmarks` | The pages that a reader has bookmarked | `/bookmarks` |
 
 
 ### Collection pages
@@ -308,7 +398,24 @@ With `limit`, which is optional, it shows the first members, then a link to the 
 
 ## Architecture
 
-- `ontology`: terms used to describe a website and its pages.
+The package is the last of a stack, in which each has a single concern:
+
+1. [`ontology`](https://github.com/rdf-link/ontology) defines the terms.
+1. [`shapes`](https://github.com/rdf-link/shapes) says what the RDF of each class can be, and [`vocabulary`](https://github.com/rdf-link/vocabulary) has the terms as constants.
+1. [`object`](https://github.com/rdf-link/object) has classes for things described with them, which read and write RDF.
+1. `site`, this package, turns a folder into those objects, and the objects into a website.
+
+A site is built in steps, in `src/build/load.ts`, and each only has what the one before gave:
+
+1. Read the files.
+1. Check what is written, with the file and property of each problem.
+1. Resolve it: the defaults, the default pages, and what is left out.
+1. Describe it as RDF, with the objects.
+1. Validate the RDF, with [`shacl-engine`](https://github.com/rdf-ext/shacl-engine).
+1. Render the objects, with the templates.
+
+Its folders are:
+
 - `src`: source of the package.
 - `test`: tests of the package.
 - `dist`: compiled package (not committed).
@@ -319,17 +426,19 @@ In `src`:
 - `template`: renders the website's files.
   - `layout`: HTML document around every page.
   - `page`: content of each type of page.
-  - `defaults`: pages that every site has, with their default properties: homepage, articles, authors, series, bookmarks and sitemap, and the 404 page, feed and `robots.txt`, whose properties are in `config`. `link.ts` has the links that every site has, `icon.ts` their icons, `favicon.ts` the default favicon, and `collection.ts` its collections.
-  - `element`: smaller parts of layouts and pages. `list.ts` has the classes that collections can have as members, each with the template of one, and `entry.ts` shows those of a site's own types.
-- `content`: reads the website's `content` and checks it.
-- `config`: the default configuration of every site, in a YAML file written like a site's `config.md`, the filters that search can have, and the formats of files.
-- `data`: the types that every site has, each declared in a YAML file, with the site itself and what any page has. `Article` and `CollectionPage` are in `template` instead.
+  - `default`: the pages and icons that every site has.
+  - `element`: smaller parts of layouts and pages. `list.ts` shows the members of collections, and `entry.ts` those of a site's own types.
+- `object`: the site as an object, for templates.
+- `rdf`: writes what a site says as RDF, with the classes of its own types, checks it against the shapes, and writes it as Turtle.
+- `content`: reads the website's `content`, checks it, and adds the defaults. Its `default` folder has the properties of the pages, links and collections that every site has.
+- `config`: the default configuration of every site, in a `config.yml` like that of a site, the filters that search can have, and the formats of files.
+- `shape`: how the files of a site are written: the properties of each type that every site has, with their terms in RDF. The shapes of the RDF itself are in `@rdf-link/shapes`.
 - `utils`: shared functions for dates, lists, Markdown, markup and URLs.
 - `component`: web components, which run in the browser.
 - `style`: stylesheets, combined into one.
 - `type`: shared TypeScript types.
 
-`build`, `content`, `template`, `config`, `data` and `utils` are modules: each has a `mod.ts` with its exports, and only depends on those after it. `type` is too, and any of them can use it.
+`build`, `template`, `object`, `rdf`, `content`, `config`, `shape` and `utils` are modules: each has a `mod.ts` with its exports, and only depends on those after it. `type` is too, and any of them can use it. Its types of what a site's files have, such as `IFrontMatter`, are worked out from the shapes in `shape`.
 
 
 ## Container

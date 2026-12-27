@@ -1,13 +1,14 @@
 /* The footer: its navigation, as icons, then the copyright notice and the
    licence of the code. */
+import { Link, type Page } from '@rdf-link/object/page'
+import type { Website } from '../../object/mod.ts'
 import { attributes, html, join, optional } from '../../utils/markup.ts'
-import type { ILink, ISite } from '../../type/mod.ts'
-import references from '../../utils/references.ts'
+import { navigationLink } from '../element/link-list.ts'
 
-export default function footer(site: ISite) {
+export default function footer(site: Website, page: Page) {
   // Defaults
-  const items = references(site, site.footerNavigation)
-  const [license] = references(site, site.codeLicense)
+  const items = (site.footerNavigation ?? []).map((item) => navigationLink(site, page, item))
+  const license = site.codeLicense && navigationLink(site, page, new Link(site.codeLicense, site.dataset, site.factory))
   const codeLicense = license && html`Code under <a href="${license.url}">${license.title}</a>`
   const notice = join([site.copyrightNotice, codeLicense], ' · ')
 
@@ -18,7 +19,7 @@ export default function footer(site: ISite) {
     </footer>`
 }
 
-function navigation(items: ILink[]) {
+function navigation(items: ReturnType<typeof navigationLink>[]) {
   return html`<nav class="social-nav">
         <ul>
           ${items.map(navigationItem)}
@@ -26,7 +27,7 @@ function navigation(items: ILink[]) {
       </nav>`
 }
 
-function navigationItem({ title, url, icon }: ILink) {
+function navigationItem({ title, url, icon }: ReturnType<typeof navigationLink>) {
   // Defaults
   const backToTop = url === '#body' && 'back-to-top'
 

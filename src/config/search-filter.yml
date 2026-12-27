@@ -1,4 +1,4 @@
-# The filters that searchFilter, in config.md, can add to the search window, with what
+# The filters that searchFilter, in config.yml, can add to the search window, with what
 # each is called in it, unless the site says otherwise. config.yml has those that
 # every site starts with
 author: Author

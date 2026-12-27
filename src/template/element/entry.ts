@@ -1,54 +1,60 @@
-/* What shows with the declaration of a type: an entry of the site's own data in a
+/* What shows with the declaration of a type: a thing of the site's own data in a
    list, with the template of its type, if the site has one, or else its title and
    description, then the properties that its type declares, in order; and the
-   content of a page of a declared type, in the same way, after its Markdown. */
+   content of a page of a declared type, in the same way, after its Markdown. A page can
+   have a template of its own too. */
+import type { File } from '@rdf-link/object/file'
+import type { Page, PageDate } from '@rdf-link/object/page'
+import type { IOwnType, Website } from '../../object/mod.ts'
+import { kindOf } from '../../rdf/mod.ts'
 import { formatDate, formatDay } from '../../utils/date.ts'
+import { textIn } from '../../utils/language.ts'
 import { renderMarkdown } from '../../utils/markdown.ts'
-import { list } from '../../utils/list.ts'
 import { html, join, optional, raw } from '../../utils/markup.ts'
-import type { Datatype, EntryValue, IEntry, IHtmlValue, IPage, ISite, ITemplateTools, IType, OneOrMore, ValueClass } from '../../type/mod.ts'
+import { titleOf } from '../../utils/order.ts'
+import { capitalised, inWords } from '../../utils/words.ts'
+import type { Datatype, IHtmlValue, IPropertyEntry, ITemplateTools, ITypeTemplate, ValueClass } from '../../type/mod.ts'
 import collectionList from './list.ts'
 import time from './time.ts'
 
 /* By datatype, or class */
-const VALUES: Record<Datatype | ValueClass, (value: EntryValue, site: ISite) => IHtmlValue> = {
-  Boolean: (value) => (value ? 'Yes' : 'No'),
-  Date: (value) => time(String(value), formatDate),
-  File: (value) => link(value),
-  Integer: (value) => value,
-  Markdown: (value) => raw(renderMarkdown(String(value))),
-  Number: (value) => value,
-  /* Nothing for a page that is left out of the site */
-  Page: (value, site) => {
-    const page = site.page(String(value))
-    return page && link(value, page.title)
-  },
-  Text: (value) => value,
-  Url: (value) => link(value),
+const VALUES: Record<Datatype | ValueClass, (site: Website, value: any) => IHtmlValue> = {
+  Boolean: (_, value: boolean) => (value ? 'Yes' : 'No'),
+  Date: (_, value: PageDate) => time(value, formatDate),
+  File: (site, { value }: File) => link(site.local(value)),
+  Integer: (_, value: number) => value,
+  Markdown: (_, value: string) => raw(renderMarkdown(value)),
+  Number: (_, value: number) => value,
+  Page: (site, page: Page) => link(site.local(page.value), titleOf(page)),
+  Text: (_, value: string) => value,
+  Url: (site, value: string) => link(site.local(value)),
 }
 
-const link = (url: EntryValue, text?: string | null) => html`<a href="${url}">${text ?? url}</a>`
+const link = (url: string, text?: string) => html`<a href="${url}">${text ?? url}</a>`
 
-export default function entry(site: ISite, page: IPage, item: IEntry, type?: IType) {
-  if (type?.template) return html`<li>${type.template(item, tools(site, page))}</li>`
-
+export default function entry(site: Website, page: Page, item: Page) {
   // Defaults
-  const { title, description, url } = item
+  const type = site.typeOfItem(item)
+  if (type?.template) return html`<li>${withTemplate(type.template, site, page, item)}</li>`
+  const { url } = item
+  const title = textIn(item.title, page.languageTag)
+  const description = textIn(item.description, page.languageTag)
 
   // Template
-  return html`<li>${url ? html`<a href="${url}">${title}</a>` : title}${optional`<p>${description}</p>`}${properties(site, item, type)}</li>`
+  return html`<li>${url ? html`<a href="${url}">${title}</a>` : title}${optional`<p>${description}</p>`}${type && properties(site, item, type)}</li>`
 }
 
-export function typedPage(site: ISite, page: IPage, type: IType) {
-  if (type.template) return html`${type.template(page, tools(site, page))}`
+export function typedPage(site: Website, page: Page, type: IOwnType) {
+  if (type.template) return html`${withTemplate(type.template, site, page)}`
 
   // Template
-  return html`${page.content}${properties(site, page, type)}`
+  return html`${site.contentOf(page)}${properties(site, page, type)}`
 }
 
-const tools = (site: ISite, page: IPage): ITemplateTools => ({
+export const withTemplate = (template: ITypeTemplate, site: Website, page: Page, item: Page = page) => template(item, {
   site,
   page,
+  content: site.contentOf(page),
   formatDate,
   formatDay,
   html,
@@ -61,25 +67,25 @@ const tools = (site: ISite, page: IPage): ITemplateTools => ({
   optional,
   raw,
   renderMarkdown: (text) => renderMarkdown(text),
+  text: (texts) => textIn(texts, page.languageTag),
   time,
-})
+} satisfies ITemplateTools)
 
-/* Those that the type declares, and the entry or page has. Checked to have values
-   of their datatype or class */
-function properties(site: ISite, item: IEntry | IPage, type?: IType) {
+/* The values of a property that a type declares */
+export function valuesOf(item: Page, name: string, property: IPropertyEntry): unknown[] {
+  const value = (item as unknown as Record<string, unknown>)[name]
+  if (property.maxCount !== 1) return [...value as Set<unknown>]
+  return value === undefined ? [] : [value]
+}
+
+/* Those that the type declares, and the thing or page has */
+function properties(site: Website, item: Page, type: IOwnType) {
   // Defaults
-  const written = item as Record<string, OneOrMore<EntryValue> | null | undefined>
-  const shown = Object.entries(type?.property ?? {}).flatMap(([name, property]) => {
-    const values = list(written[name]).filter((value) => value !== '').map((value) => VALUES[property.class ? property.class : property.datatype](value, site))
-      .filter((value) => value !== undefined)
+  const shown = Object.entries(type.property ?? {}).flatMap(([name, property]) => {
+    const values = valuesOf(item, name, property).map((value) => VALUES[kindOf(property)](site, value))
     return values.length === 0 ? [] : [html`<dt>${capitalised(property.label ?? inWords(name))}</dt>${values.map((value) => html`<dd>${value}</dd>`)}`]
   })
 
   // Template
   return shown.length > 0 && html`<dl>${shown}</dl>`
 }
-
-const capitalised = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
-
-/* startDate as start date */
-const inWords = (name: string) => name.replace(/([a-z0-9])([A-Z])/g, (_, end, start) => `${end} ${start.toLowerCase()}`)

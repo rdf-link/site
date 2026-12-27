@@ -11,7 +11,7 @@ import { createServer, type ServerResponse } from 'node:http'
 import path from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
 import { formatOf } from '../config/mod.ts'
-import { PAGE_FORMATS } from '../data/mod.ts'
+import { PAGE_FORMATS } from '../shape/mod.ts'
 import { preferredType } from '../utils/negotiation.ts'
 import type { IBuildOptions, Mode } from '../type/mod.ts'
 
