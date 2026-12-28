@@ -5,7 +5,7 @@ import { Site } from '@rdf-link/object/site'
 import { DataFactory, Store } from 'n3'
 import { problemsInTypes, Types } from '../model/mod.ts'
 import { graphOf, problemsIn, problemsInEntries, PUBLISHED, readable, shapesOf } from '../rdf/mod.ts'
-import { checkUnique, derive, entriesFrom, pageFormats, placeOf, readLayers, settingsOf, typesIn, type ILeftOut, type Mode } from '../read/mod.ts'
+import { checkUnique, checkVersions, derive, entriesFrom, pageFormats, placeOf, readLayers, settingsOf, typesIn, type ILeftOut, type Mode } from '../read/mod.ts'
 import type { IPublication } from '../site/mod.ts'
 import { stopFor } from '../utils/error.ts'
 import { entriesOf } from '../utils/object.ts'
@@ -34,7 +34,7 @@ export async function loadSite(source: string, mode: Mode = 'prod'): Promise<ILo
   const folders = layers.map((layer) => layer.path).reverse()
   const all = entriesFrom(layers, types, mode)
   const formats = pageFormats(all.entries.filter(({ type }) => type.name === 'Format').map(({ values }) => values))
-  const problemsWritten = [...problemsInEntries(layers, all, { formats: [...formats.keys()], templates: Object.keys(templates) }, (name) => findSource(folders, name) !== undefined), ...checkUnique(all)]
+  const problemsWritten = [...problemsInEntries(layers, all, { formats: [...formats.keys()], templates: Object.keys(templates) }, (name) => findSource(folders, name) !== undefined), ...checkUnique(all), ...checkVersions(all)]
 
   const { entries, leftOut, names, site } = all
   const { language } = Object.assign({}, ...layers.map((layer) => entriesOf(layer.site.pageDefaults)))
@@ -49,7 +49,7 @@ export async function loadSite(source: string, mode: Mode = 'prod'): Promise<ILo
     throw error
   })
   /* Others with the same thing can follow from the first */
-  const known = nodes.map((entry) => `${placeOf(entry)}: `).filter((place) => problemsWritten.some((problem) => problem.startsWith(place)))
+  const known = nodes.map(placeOf).filter((place) => problemsWritten.some((problem) => problem.startsWith(`${place}: `) || problem.startsWith(`${place} has `))).map((place) => `${place}: `)
   const problemsRead = await problemsIn(graph.data, new Store([...PUBLISHED, ...shapes]), nodes, names)
   stopFor([...problemsWritten, ...problemsRead.filter((problem) => !known.some((place) => problem.startsWith(place)))])
 

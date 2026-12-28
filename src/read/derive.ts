@@ -17,7 +17,7 @@ export function derive({ entries, names, site, types }: IEntries): IEntry[] {
   /* None of what a site is without */
   const idOf = (key: string) => (site.values[key] ? at(site.values[key]) : undefined)
   const [shapesGraph, notFoundPage] = [idOf('shapesGraph'), idOf('notFoundPage')]
-  const versions = versionsAmong(pages, at)
+  const versionsOf = versionsAmong(pages, at)
   const titles = new Map(pages.map(({ id, values: { language, title } }) => [id, typeof title === 'string' ? { [String(language ?? 'und')]: title } : title]))
 
   /* Without a format, for an extension of none */
@@ -27,7 +27,8 @@ export function derive({ entries, names, site, types }: IEntries): IEntry[] {
     return entries.some((entry) => entry.id === id) ? id : null
   }
 
-  const describePage = ({ id, name: url, values }: IEntry): Values => {
+  const describePage = (page: IEntry): Values => {
+    const { id, name: url, values } = page
     /* That of an address with an extension is its only file */
     const files = extensionOf(url) ? [] : list(values.format).map((extension) => fileUrl(url, String(extension)))
     const markdown = files.find((name) => extensionOf(name) === 'md')
@@ -39,7 +40,7 @@ export function derive({ entries, names, site, types }: IEntries): IEntry[] {
       series: idsOf(series.filter(({ values: { page } }) => list(page).some((name) => at(name) === id))),
       contribution: list(values.contribution).map((one) => ({ type: 'PageContribution', ...entriesOf(one) })),
       translation: list(values.translation).map(entriesOf).map(({ language, url: other }) => ({ id: at(other), language })),
-      ...versions.of(id, url, values),
+      ...versionsOf(page),
     }
   }
 
@@ -50,10 +51,10 @@ export function derive({ entries, names, site, types }: IEntries): IEntry[] {
   })
   const referenceType = (target: unknown) => (at(target).startsWith(names.namespace.uri) ? 'InternalReference' : 'ExternalReference')
 
-  /* The members of a collection are the things of its type exactly: pages that are HTML, but for that of what
-     isn't there, and references of the site's own, but not those to a place in the page */
-  const membersOf = ({ values: { memberType } }: IEntry): string[] => idsOf(entries.filter(({ id, level, type, values: { format, target } }) => {
-    if (type.is('Page')) return type.name === memberType && list(format).includes('html') && id !== notFoundPage
+  /* The members of a collection are the things of its type exactly: pages that are HTML, but for earlier versions, and that
+     of what isn't there, and references of the site's own, but not those to a place in the page */
+  const membersOf = ({ values: { memberType } }: IEntry): string[] => idsOf(entries.filter(({ id, level, type, values: { format, target, versionOf } }) => {
+    if (type.is('Page')) return type.name === memberType && list(format).includes('html') && id !== notFoundPage && !versionOf
     if (type.is('Reference')) return level > 0 && referenceType(target) === memberType && !String(target).startsWith('#')
     return type.name === memberType
   }))

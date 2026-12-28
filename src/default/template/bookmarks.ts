@@ -5,14 +5,14 @@ import type { Page } from '@rdf-link/object/page'
 import { pagesOf } from '../../site/mod.ts'
 import type { IBookmarkPage } from '../../utils/component.ts'
 import { attributes, html } from '../../utils/markup.ts'
-import { titleOf } from '../../utils/order.ts'
+import { nameOf } from '../../utils/order.ts'
 import { isSame } from '../../utils/thing.ts'
 import type { View } from '../../view/mod.ts'
 
 export default function bookmarks(_page: Page, { page, site, types }: View) {
   // Defaults
   const pages = pagesOf(site).filter((other) => !isSame(other, page)).map((other): IBookmarkPage =>
-    ({ url: other.url!, name: titleOf(other) ?? other.url!, type: types.nameOf(other), date: other.dateIssued?.text }))
+    ({ url: other.url!, name: nameOf(other) ?? other.url!, type: types.nameOf(other), date: other.dateIssued?.text }))
 
   // Template
   return html`<page-bookmark-list${attributes({ pages })}><p>Bookmarks need JavaScript.</p></page-bookmark-list>

@@ -119,8 +119,8 @@ test('has authors, series, collections and their entries with the page they are 
   assert.deepEqual(authors.values('https://example.org/authors#ada', `${PAGE}authorBio`), ['Wrote *programs*.'])
   assert.deepEqual(authors.values('https://example.org/#collection-author', `${PAGE}memberType`), [`${PAGE}Author`])
   assert.deepEqual(authors.values('https://example.org/#collection-author', `${PAGE}member`), ['https://example.org/authors#ada', 'https://example.org/authors#bob'])
-  /* Without the page that is left out */
-  assert.deepEqual(graphOf(files, 'articles.ttl').values('https://example.org/#collection-article', `${PAGE}member`).sort(), [ONE, 'https://example.org/two'])
+  /* Without the page that is left out, and that which is an earlier version of another */
+  assert.deepEqual(graphOf(files, 'articles.ttl').values('https://example.org/#collection-article', `${PAGE}member`), [ONE])
   assert.deepEqual(graphOf(files, 'one.ttl').typed(`${PAGE}Author`), [])
 
   assert.deepEqual(graphOf(files, 'series.ttl').list('https://example.org/series#examples', `${PAGE}page`), ['https://example.org/two', ONE])

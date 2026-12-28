@@ -1,14 +1,18 @@
 /* The links at the end of a page, after the article: each series it is in,
    from data/page-series.yml, with every page in it, the page itself marked but
-   not linked, and the previous and next pages in it; then its related content.
+   not linked, and the previous and next pages in it; then its related content, and
+   its versions.
    Left out when there are no links. The colophon links to each series here. Styled in page-links.css.
 
    The related front matter is one or more references, a page or a reference:
    each shows with its title, in alphabetical order. */
 import type { Page, PageSeries } from '@rdf-link/object/page'
+import { versionsOf } from '../../../site/mod.ts'
+import { formatDay } from '../../../utils/date.ts'
 import { html, join, optional } from '../../../utils/markup.ts'
-import { byTitle } from '../../../utils/order.ts'
-import { link, linkTo, type View } from '../../../view/mod.ts'
+import { byTitle, lastChanged } from '../../../utils/order.ts'
+import { isSame } from '../../../utils/thing.ts'
+import { link, linkTo, time, type View } from '../../../view/mod.ts'
 import linkList from './link-list.ts'
 
 /* The id of a series at the end of its pages */
@@ -20,6 +24,7 @@ export default function pageLinks(view: View) {
   const content = join([
     ...[...page.series].sort(byTitle).map((series) => seriesPages(series, view)),
     related(view),
+    versions(view),
   ], '\n')
 
   // Template
@@ -67,4 +72,27 @@ function related(view: View) {
     <h2 id="page-related-title">Related content</h2>
     ${linkList(items, view)}
   </nav>`
+}
+
+/* From the current one, each with when it last changed, for those on the site */
+function versions(view: View) {
+  // Defaults
+  const [current, ...others] = versionsOf(view.page)
+  if (others.length === 0) return null
+
+  // Template
+  return html`<nav class="page-versions" aria-labelledby="page-versions-title">
+    <h2 id="page-versions-title">Versions</h2>
+    <ul>${[current!, ...others].map((version) => versionItem(version, version === current, view))}</ul>
+  </nav>`
+}
+
+function versionItem(version: Page, isLatest: boolean, view: View) {
+  // Defaults
+  const text = version.versionNumber ?? linkTo(version, view).title
+  const name = isSame(version, view.page) ? html`<span aria-current="page">${text}</span>` : link(version, view, { text })
+  const changed = lastChanged(version)
+
+  // Template
+  return html`<li>${join([name, isLatest && 'current version', changed && time(changed, formatDay)], ', ')}</li>`
 }

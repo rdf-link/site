@@ -6,6 +6,9 @@ import { textIn } from './language.ts'
 /* A text in the language of the thing it is of, or else the first */
 export const titleOf = ({ title, languageTag }: { title: Map<string, string>, languageTag?: string | undefined }) => textIn(title, languageTag)
 
+/* What tells a page from its other versions too, outside of its own text */
+export const nameOf = (page: Page) => (page.versionOf && page.versionNumber ? `${titleOf(page) ?? page.url}, version ${page.versionNumber}` : titleOf(page))
+
 type Titled = Parameters<typeof titleOf>[0]
 
 const compare = (a = '', b = '') => a.localeCompare(b, 'en')

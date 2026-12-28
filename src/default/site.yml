@@ -42,6 +42,11 @@ pageDefaults:
       inFeed: false
       inSearch: false
       inSitemap: false
+    # Nor an earlier version, which the page that it is one of links to
+    - targetSubjectsOf: versionOf
+      inFeed: false
+      inSearch: false
+      inSitemap: false
 
 # Every type of thing, by name, with:
 #

@@ -114,7 +114,7 @@ A property that names a page takes either its identifier or its address: `relate
 
 ### Page defaults
 
-`pageDefaults` has what pages have when they don't set it: any property of a page, but its `title`, `type` and `url`. `override` replaces them for some pages:
+`pageDefaults` has what pages have when they don't set it: any property of a page, but its `title`, `type`, `url` and `versionOf`. `override` replaces them for some pages:
 
 ```yaml
 pageDefaults:
@@ -127,16 +127,18 @@ pageDefaults:
       status: Stable
 ```
 
-Each override says which pages it is for, with one or both of these, which are the terms of [SHACL](https://www.w3.org/TR/shacl/#targets) for what a shape applies to:
+Each override says which pages it is for, with one or more of these, which are the terms of [SHACL](https://www.w3.org/TR/shacl/#targets) for what a shape applies to:
 
 - `targetClass`: types of page, by name, your own included. `CollectionPage` includes the feed, as it is one too.
 - `targetNode`: single pages, by address, even those that have no file.
+- `targetSubjectsOf`: pages that have a property themselves, by its name, such as `versionOf` for [earlier versions](#versions).
 
 A page has the first value there is, of:
 
 1. What it sets itself, in its front matter.
 1. An override for its address.
 1. For a [default page](#default-pages), what `data/page.yml` or this package sets, such as its description.
+1. An override for a property that it has.
 1. An override for its type.
 1. `pageDefaults` itself.
 
@@ -205,7 +207,7 @@ pageDefaults:
 
 The colophon of an article lists its formats, with links to their files.
 
-The Markdown is the page's file, at the page's address: `page/one.md` is at `/one.md`. Its front matter is as written, comments included, followed by the properties that the page has from elsewhere: its `type` and `url`, its `pageDefaults`, and its `series`, by the names in `data/page-series.yml`. The Turtle links to it with `page:content`.
+The Markdown is the page's file, at the page's address: `page/one.md` is at `/one.md`. Its front matter is as written, comments included, followed by the properties that the page has from elsewhere: its `type` and `url`, its `pageDefaults`, its `series`, by the names in `data/page-series.yml`, and the versions before it, as its `priorVersion`. The Turtle links to it with `page:content`.
 
 The Turtle describes the page in the terms of the ontologies, with what has its address there, such as the authors on `/authors`, and the collection that it shows, with its members. That of the homepage describes the site, with its files and [references](#references). It has every property of a page, even those that the HTML doesn't show, such as its `status`, but not its text.
 
@@ -228,7 +230,7 @@ Every site has these pages, which are in this package's `src/default`:
 | `/404` | The page for missing addresses, with links to the homepage and articles |
 | `/feed.xml` | Atom feed of the latest articles |
 | `/robots.txt` | Rules for crawlers |
-| `/sitemap.xml` | Every page, except those with `inSitemap: false` |
+| `/sitemap.xml` | Every page, except those with `inSitemap: false`, as earlier versions have |
 
 A page of your own at the same address, or for the same collection, replaces one. The last three have no Markdown, so they are entries of `data/page.yml`, by address, with what any page can have. An entry of yours replaces the properties that it sets, and one left empty removes the page, whichever it is. To have the feed, or the 404 page, at another address, add it there, and change the setting too:
 
@@ -293,20 +295,38 @@ Every site has these references, which an entry can change, or remove when left 
 
 ## Versions
 
-A page has the version that it is at as its `versionNumber`, and the ones before as `priorVersion`, the latest first:
+A page has the version that it is at as its `versionNumber`. An earlier one is a Markdown file of its own, which says what it is a `versionOf`. To make a new version of `page/one.md`:
+
+1. Copy the file as it is, under any other name, such as `page/one-1.0.md`.
+1. In the copy, replace `url`, if it has one, with `versionOf`:
+
+   ```yaml
+   versionOf: one
+   versionNumber: "1.0"
+   ```
+
+1. In `page/one.md`, raise the `versionNumber`, then make the changes.
+
+The current version stays at `/one`, and the earlier one is at `/one/1.0`, unless it has a `url`. It starts with a link to the current version, and both end with a list of all versions, in the order of their numbers, so `1.10` comes before `1.9`.
+
+An earlier version isn't in collections, or on the authors page. It isn't in the feed, in search or in the sitemap either, unless it says so, such as with `inSearch: true`, as those are only [page defaults](#page-defaults). Search engines are told that the current version is the one to show. When a page is left out of the site, its versions are too.
+
+The build stops when a version has no `versionNumber`, or has that of the current one, and when it is a version of another version, or of a page without a `versionNumber`.
+
+`priorVersion` names earlier versions that are elsewhere, the latest first. They come after those with `versionOf`. It can also name pages of the site, which are then versions of the page too, in that order rather than that of their numbers:
 
 ```yaml
 versionNumber: "1.1"
 priorVersion:
-  - versionNumber: "1.0"
-    url: https://example.org/one-1.0
+  - versionNumber: "0.9"
+    url: https://example.org/one-0.9
 changelog: one-changes
 gitSourceControlUri: https://github.com/example/one
 ```
 
 `gitSourceControlUri` is the address of the Git repository with its source. A site has versions too, so its `site.yml` can have one.
 
-In RDF, the page is what all its versions are versions of, so its address stays the same. The current version only has an identifier, its page's address and its number, such as `/one/1.1`, where nothing is published. `resource:version` has every version, `resource:versionOf` is its inverse, `resource:priorVersion` goes from the current version to those before it, and `resource:versionHistory` lists them from the current one, for a page with a `versionNumber`.
+In RDF, the page is what all its versions are versions of, so its address stays the same. The current version only has an identifier, its page's address and its number, such as `/one/1.1`, where nothing is published until it is an earlier version. `resource:version` has every version, `resource:versionOf` is its inverse, `resource:priorVersion` goes from a version to those before it, and `resource:versionHistory` lists them from the current one, for a page with a `versionNumber`.
 
 
 ## Collections

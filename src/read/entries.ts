@@ -6,11 +6,13 @@ import type { Type, Types } from '../model/mod.ts'
 import { timestamp } from '../utils/date.ts'
 import { list } from '../utils/list.ts'
 import { isObject } from '../utils/object.ts'
-import { extensionOf, fileUrl } from '../utils/url.ts'
+import { extensionOf, fileUrl, pageUrl, versionUrl } from '../utils/url.ts'
 import type { IFolder, IWritten, Values } from './folder.ts'
 import { settingsOf } from './layers.ts'
 import { Names, namespaceOf } from './names.ts'
 import { withDefaults } from './page-defaults.ts'
+import { placeOf } from './place.ts'
+import { withVersionOf } from './versions.ts'
 
 /* dev has the pages with a dateIssued in the future too */
 export type Mode = 'dev' | 'prod'
@@ -57,14 +59,15 @@ export function entriesFrom(layers: IFolder[], types: Types, mode: Mode): IEntri
   const site: IEntry = { id: names.resolve('#website'), type: types.get('Site')!, file: 'site.yml', name: '', values: { ...values, namespacePrefix, namespaceUri }, written: layers.at(-1)!.site, level: layers.length - 1 }
 
   const { merged, removed } = merge(layers, types)
-  const identified = merged.map((entry) => ({ ...entry, id: entry.values.id ? names.resolve(String(entry.values.id)) : names.idOf(entry.name, entry.type.name) }))
-  for (const { id, name, type, values: own } of identified) names.add(type, name, own, id)
+  const withIds = merged.map((entry) => ({ ...entry, id: entry.values.id ? names.resolve(String(entry.values.id)) : names.idOf(entry.name, entry.type.name) }))
+  for (const { id, name, type, values: own } of withIds) names.add(type, name, own, id)
+  const identified = withVersionOf(withIds, (name) => names.resolve(String(name)))
   const leftOut: ILeftOut[] = removed.map(({ name, type }) => ({ id: names.idOf(name, type.name), url: name, names: [(type.uriSpace ?? '') + name] }))
 
   /* A page of the site's own takes the place of one of the base with its address, or that shows its collection. So
      does removing that collection */
   const isReplaced = ({ level, text, type, values: { collection }, name }: IEntry) => text !== undefined && type.is('Page') && (
-    identified.some((other) => other.text !== undefined && other.level > level && (other.name === name || (collection && other.values.collection === collection)))
+    identified.some((other) => other.text !== undefined && other.level > level && (other.name === name || (collection && other.values.collection === collection && !other.values.versionOf)))
     || removed.some((other) => other.type.is('Collection') && other.name === collection))
 
   const entries: IEntry[] = []
@@ -79,7 +82,10 @@ export function entriesFrom(layers: IFolder[], types: Types, mode: Mode): IEntri
       else entries.push(page)
     }
   }
-  return withoutLeftOut({ types, names, site, entries, leftOut })
+  /* So are the versions of a page that is */
+  const isLeftOut = ({ values: { versionOf } }: IEntry) => Boolean(versionOf) && leftOut.some(({ id }) => id === names.resolve(String(versionOf)))
+  const versions = entries.filter(isLeftOut).map(({ id, name, values: { versionOf } }): ILeftOut => ({ id, url: name, reason: `${versionOf}, which it is a version of, is left out`, names: [name] }))
+  return withoutLeftOut({ types, names, site, entries: entries.filter((entry) => !isLeftOut(entry)), leftOut: [...leftOut, ...versions] })
 }
 
 /* What the layers say of each thing, together, with what the site itself has first. A Markdown page is a thing
@@ -110,7 +116,8 @@ function entryFrom(shown: (IWritten & { level: number })[], source: Type, types:
   const values: Values = Object.assign({}, ...shown.map((one) => one.values).reverse())
   const type = types.get(String(values.type ?? source.name)) ?? source
   if (!type.is('Page')) return { id: '', type, file, name, values, written: written!, level }
-  const url = String(values.url ?? (text === undefined ? name : `/${name}`))
+  const { versionNumber, versionOf } = values
+  const url = String(values.url ?? (text === undefined ? name : versionOf && versionNumber ? versionUrl(pageUrl(String(versionOf)), versionNumber) : `/${name}`))
   return { id: '', type, file, name: url, values: { ...values, url }, written: written!, level, text }
 }
 
@@ -159,6 +166,3 @@ export function checkUnique({ entries, names }: IEntries): string[] {
     return other ? [`${placeOf(entry)} has the address of ${placeOf(other)}: ${taken}`] : []
   })
 }
-
-/* Where something is written, for errors */
-export const placeOf = ({ file, name, text }: IEntry): string => (text === undefined && name ? `${file}: ${name}` : file)

@@ -12,6 +12,8 @@ property:
   contribution: { class: PageContribution }
   related: { class: Referenceable }
   status: { class: PageStatus }
+  # What it is an earlier version of, which it says itself, rather than it being worked out
+  versionOf: { derived: false }
   # How it shows
   format: { path: https://ns.rdf.link/file/format, class: Format }
   headingStyle: { class: HeadingStyle }

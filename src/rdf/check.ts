@@ -6,6 +6,7 @@ import { placeOf, withoutTargets, type IEntries, type IEntry, type IFolder, type
 import { isDate, timestamp } from '../utils/date.ts'
 import { list } from '../utils/list.ts'
 import { entriesOf, isObject } from '../utils/object.ts'
+import { suggestion } from '../utils/suggestion.ts'
 import { extensionOf, pageUrl } from '../utils/url.ts'
 
 /* What pages can name: the formats that any can have, by extension, and the templates */
@@ -18,19 +19,22 @@ export function problemsInEntries(layers: IFolder[], all: IEntries, known: IKnow
   const { entries, leftOut, site, types } = all
   const pageTypes = types.all.filter((type) => type.is('Page'))
 
+  const pageProperties = [...new Set(pageTypes.flatMap((type) => [...type.properties.values()]).filter(({ isDerived }) => !isDerived).map(({ name }) => name))]
+
   const check = (values: Values, properties: Map<string, Property>) => Object.values(checkKeys(values, properties, types)).flat()
 
   const checkDefaults = (pageDefaults: unknown): string[] => {
     const { override, ...forAll } = entriesOf(pageDefaults)
     const overrides = list(override).map(entriesOf)
     const urls = [...entries.filter(({ type }) => type.is('Page')).map(({ name }) => name), ...leftOut.map(({ url }) => url)]
-    const targets = overrides.flatMap((one) => [...list(one.targetClass), ...list(one.targetNode).map((name) => pageUrl(String(name)))].flatMap((target) => Object.keys(withoutTargets(one)).map((key) => `${key} for ${target}`)))
+    const targets = overrides.flatMap((one) => [...list(one.targetClass), ...list(one.targetNode).map((name) => pageUrl(String(name))), ...list(one.targetSubjectsOf)].flatMap((target) => Object.keys(withoutTargets(one)).map((key) => `${key} for ${target}`)))
     return [
       ...check(forAll, propertiesOf(['Page'], types)),
       ...overrides.flatMap((one) => [
         ...check(withoutTargets(one), propertiesOf(['Page', ...list(one.targetClass).map(String), ...entries.filter(({ name }) => list(one.targetNode).some((url) => pageUrl(String(url)) === name)).map(({ type }) => type.name)], types)),
-        ...(one.targetClass || one.targetNode ? [] : ['targetClass is missing, or targetNode']),
+        ...(one.targetClass || one.targetNode || one.targetSubjectsOf ? [] : ['targetClass is missing, or targetNode, or targetSubjectsOf']),
         ...list(one.targetNode).filter((name) => !urls.includes(pageUrl(String(name)))).map((name) => `targetNode names ${name}, which is not a page on this site`),
+        ...list(one.targetSubjectsOf).filter((name) => !pageProperties.includes(String(name))).map((name) => `targetSubjectsOf names ${name}, which is not a property of a page${suggestion(String(name), pageProperties)}`),
         ...list(one.targetClass).flatMap((type) => oneOf('targetClass', type, pageTypes.map(({ name }) => name).filter((name) => name !== 'Page'))),
       ]).map((problem) => `override: ${problem}`),
       ...repeated(targets).map((one) => `override sets ${one} more than once`),

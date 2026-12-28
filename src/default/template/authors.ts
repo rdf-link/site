@@ -22,9 +22,9 @@ export default function authors(page: Page, view: View) {
   return paged(members.map((author) => authorSection(author, view)), page)
 }
 
-/* The pages that an author wrote, and those that they contributed to, each newest first. */
+/* The pages that an author wrote, and those that they contributed to, each newest first, without earlier versions. */
 export function pagesBy(author: Author, site: Site): { written: Page[], contributed: { page: Page, contributions: PageContribution[] }[] } {
-  const pages = pagesOf(site).sort(byDateIssued)
+  const pages = pagesOf(site).filter((page) => !page.versionOf).sort(byDateIssued)
   const isAuthor = (other: Author) => isSame(other, author)
   return {
     written: pages.filter((page) => [...page.authors].some(isAuthor)),

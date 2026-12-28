@@ -392,7 +392,8 @@ test('knows which of its own templates nothing uses', async (t) => {
 test('takes page defaults, with overrides that say which pages they are for, and agree', async (t) => {
   const defaults = (properties: string) => problems(t, '', { 'site.yml': `url: https://example.org\npageDefaults: { ${properties} }\n` })
   assert.deepEqual(await defaults('language: en, status:, override: [{ targetClass: [Article, Documentation], inFeed: true }, { targetClass: Article, status: Stable }, { targetNode: /one, inFeed: false }]'), [])
-  assert.deepEqual(await defaults('override: { inFeed: true }'), ['site.yml: pageDefaults: override: targetClass is missing, or targetNode'])
+  assert.deepEqual(await defaults('override: { inFeed: true }'), ['site.yml: pageDefaults: override: targetClass is missing, or targetNode, or targetSubjectsOf'])
+  assert.deepEqual(await defaults('override: { targetSubjectsOf: versionOff, inFeed: true }'), ['site.yml: pageDefaults: override: targetSubjectsOf names versionOff, which is not a property of a page. Did you mean versionOf?'])
   assert.deepEqual(await defaults('override: { targetClass: Page, inFeed: true }'), ['site.yml: pageDefaults: override: targetClass must be one of Article, CollectionPage, Documentation, FeedPage, RobotsPage, not "Page"'])
   assert.deepEqual(await defaults('override: { targetNode: /none, inFeed: true }'), ['site.yml: pageDefaults: override: targetNode names /none, which is not a page on this site'])
   assert.deepEqual(await defaults('override: [{ targetClass: Article, inFeed: true }, { targetClass: [Article, Documentation], inFeed: false }]'), ['site.yml: pageDefaults: override sets inFeed for Article more than once'])

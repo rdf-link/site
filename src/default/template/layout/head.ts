@@ -4,7 +4,7 @@
 import { PAGE } from '@rdf-link/vocabulary'
 import { plainText } from '../../../utils/markdown.ts'
 import { attributes, html, optional } from '../../../utils/markup.ts'
-import { titleOf } from '../../../utils/order.ts'
+import { nameOf } from '../../../utils/order.ts'
 import articleMetadata from '../element/article-metadata.ts'
 import pageFiles from '../element/page-files.ts'
 import structuredData from '../element/structured-data.ts'
@@ -16,7 +16,7 @@ export default function head(view: View) {
   const isHome = page.url === '/'
   const isArticle = page.types.has(PAGE.Article)
   const siteTitle = text(site.title)
-  const pageTitle = titleOf(page)
+  const pageTitle = nameOf(page)
   const title = isHome || !pageTitle ? siteTitle : `${pageTitle} - ${siteTitle}`
   /* The homepage has those of the site that it doesn't have itself */
   const description = plainText(text(page.description) ?? (isHome ? text(site.description) : undefined) ?? '')
@@ -24,6 +24,8 @@ export default function head(view: View) {
   const imageDescription = text((page.image ? page : site).imageDescription)
   const type = isArticle ? 'article' : 'website'
   const [, ...otherFiles] = pageFiles(view)
+  /* Search engines show the current version, rather than an earlier one */
+  const canonical = (page.versionOf ?? page).value
   const locale = page.languageTag?.replace('-', '_')
 
   // Template
@@ -34,7 +36,7 @@ export default function head(view: View) {
     <meta name="description" content="${description}" />
     ${optional`<meta name="theme-color" content="${site.themeColor}">`}
 
-    <link rel="canonical" href="${page.value}">
+    <link rel="canonical" href="${canonical}">
     ${site.favicon && html`<link rel="icon"${attributes({ type: site.favicon.format?.mediaType, href: site.local(site.favicon.value) })}>`}
     ${optional`<link rel="apple-touch-icon" sizes="180x180" href="${site.touchIcon && site.local(site.touchIcon.value)}">`}
 

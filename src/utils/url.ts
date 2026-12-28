@@ -7,3 +7,6 @@ export const extensionOf = (url: string): string | undefined => /\.([a-z][a-z0-9
 /* The address of the file of a page in a format, by its extension. One that has an extension is that of
    its only file */
 export const fileUrl = (url: string, extension: string) => (extensionOf(url) ? url : `${url === '/' ? '/index' : url}.${extension}`)
+
+/* That of a version of a page, by its number, such as /guide/1.1 */
+export const versionUrl = (url: string, versionNumber: unknown) => `${url === '/' ? '' : url}/${encodeURIComponent(String(versionNumber))}`
