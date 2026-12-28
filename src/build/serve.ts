@@ -10,19 +10,19 @@ import { readFile, readdir, stat } from 'node:fs/promises'
 import { createServer, type ServerResponse } from 'node:http'
 import path from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
-import type { Mode } from '../read/mod.ts'
-import { formatOf, PAGE_FORMATS } from '../shape/mod.ts'
+import { DEFAULTS, PACKAGE, type Mode } from '../read/mod.ts'
+import { list } from '../utils/list.ts'
 import { preferredType } from '../utils/negotiation.ts'
+import { extensionOf, PAGE_FORMATS } from '../utils/url.ts'
 import type { IBuildOptions } from './build.ts'
-
-const PACKAGE = path.join(import.meta.dirname, '..')
 
 /* cli.ts, or cli.js once compiled */
 const CLI = path.join(PACKAGE, `cli${path.extname(import.meta.filename)}`)
 
 /* The media type of a file, with its encoding if it is text */
 function contentType(file: string): string {
-  const mediaType = formatOf(file)?.mediaType ?? 'application/octet-stream'
+  const format = Object.values(DEFAULTS.data.format ?? {}).find((one) => list(one?.extension).includes(extensionOf(file)))
+  const mediaType = String(format?.mediaType ?? 'application/octet-stream')
   return /^text\/|^application\/xml$/.test(mediaType) ? `${mediaType}; charset=utf-8` : mediaType
 }
 

@@ -1,0 +1,27 @@
+# What the entries of each file of the data folder are: the type of each, unless
+# it says it, and what its name follows in its address, or URN. Any other file has
+# the members of the collection with its name, of the type that this says
+asset:
+  type: File
+  id: ""
+author:
+  type: Author
+  id: "authors#"
+collection:
+  type: Collection
+  id: "#collection-"
+format:
+  type: Format
+  id: "fileNs:"
+page:
+  type: Page
+  id: ""
+page-series:
+  type: PageSeries
+  id: "series#"
+reference:
+  type: Reference
+  id: "link:"
+search-filter:
+  type: SearchFilter
+  id: ""

@@ -5,10 +5,14 @@
    that a filter works by itself too. Without JavaScript, it is empty. Styled in
    search.css, and by Pagefind's own stylesheet:
    https://pagefind.app/docs/search-ui/ */
+import { filtersOf } from '../../site/mod.ts'
 import { html } from '../../utils/markup.ts'
 import type { View } from '../view.ts'
 
-export default function search({ site: { filters } }: View) {
+export default function search({ site }: View) {
+  // Defaults
+  const filters = filtersOf(site)
+
   // Template
   return html`<pagefind-modal>
           <pagefind-config faceted></pagefind-config>
@@ -18,7 +22,7 @@ export default function search({ site: { filters } }: View) {
           <pagefind-modal-body>
             <div class="search-content">
               ${filters.length > 0 && html`<div class="search-filters">
-                ${filters.map(([name, label]) => html`<pagefind-filter-dropdown filter="${name}" label="${label}" sort="alphabetical" hide-clear></pagefind-filter-dropdown>`)}
+                ${filters.map(({ name, label }) => html`<pagefind-filter-dropdown filter="${name}" label="${label}" sort="alphabetical" hide-clear></pagefind-filter-dropdown>`)}
               </div>`}
               <pagefind-summary></pagefind-summary>
               <pagefind-results></pagefind-results>

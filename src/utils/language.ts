@@ -1,8 +1,5 @@
 /* Texts in one language, of those that a thing has in several, by their tags. */
 
-/* A text, or one for each language, by its tag, such as { en: Hello, fr: Bonjour } */
-export type ByLanguage = string | Record<string, string>
-
 /* The one with the tag of the language, or else one for the same language
    elsewhere, such as en for en-GB, or else the first */
 export function textIn(texts: Iterable<[string, string]>, language: string | null | undefined): string | undefined {
@@ -13,9 +10,5 @@ export function textIn(texts: Iterable<[string, string]>, language: string | nul
     ?? all[0] ?? []
   return found
 }
-
-/* The same, of texts as they are written */
-export const writtenIn = (text: ByLanguage, language: string | null | undefined): string =>
-  (typeof text === 'string' ? text : textIn(Object.entries(text), language) ?? '')
 
 const primary = (tag: string) => tag.toLowerCase().split('-')[0]

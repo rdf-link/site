@@ -1,0 +1,10 @@
+# The references that every site has, which others name as link:home. One to a page of the
+# site has its title
+home: { title: Home, target: / }
+articles: { target: /articles }
+authors: { target: /authors, icon: /icon/author.svg }
+series: { target: /series }
+bookmarks: { target: /bookmarks, icon: /icon/bookmark.svg }
+feed: { target: /feed.xml, icon: /icon/rss.svg }
+top: { title: Back to top, target: "#body", icon: /icon/up.svg }
+mit-license: { title: MIT License, target: "https://opensource.org/license/mit" }

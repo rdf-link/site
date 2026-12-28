@@ -1,23 +1,25 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { parse, stringify } from 'yaml'
 import { Parser, Store } from 'n3'
-import { render } from '../src/mod.ts'
 import { preferredType } from '../src/utils/negotiation.ts'
+import { render } from '../src/mod.ts'
 import { siteWith } from './fixture.ts'
 
 const FILE = 'https://ns.rdf.link/file/'
 const PAGE = 'https://ns.rdf.link/page/'
+const RESOURCE = 'https://ns.rdf.link/resource/'
 const RDF = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#'
 const SITE = 'https://ns.rdf.link/site/'
 const XSD = 'http://www.w3.org/2001/XMLSchema#'
 const ONE = 'https://example.org/one'
 
 const FILES = {
-  'config.yml': 'title: { en: Test, fr: Essai }\nurl: https://example.org\nauthor: ada\nlogo: "/a.svg#root"\nheaderNavigation: [/two, /articles]\nsearchFilter: { type: Kind, tag: }\npageDefaults: { language: en, status: Draft, format: [html, ttl], override: { targetClass: Article, outlineMinLevel: 2 } }\n',
+  'config.yml': 'title: { en: Test, fr: Essai }\nurl: https://example.org\nauthor: ada\nlogo: /a.svg\nheaderNavigation: [link:two, link:articles]\nsearchFilter: [type, tag]\npageDefaults: { language: en, status: Draft, format: [html, ttl], override: { targetClass: Article, outlineMinLevel: 2 } }\n',
   'data/author.yml': 'ada:\n  authorName: Ada\n  authorBio: Wrote *programs*.\nbob:\n  authorName: Bob\n',
   'data/collection.yml': 'gig: { title: Gigs, memberType: Gig }\n',
   'data/gig.yml': 'launch: { title: Launch, startDate: 2027-03-04T18:00Z, seats: 20, page: [/two, /later] }\n',
-  'data/link.yml': 'example: { title: Example, url: https://example.com/, tag: Pen }\ntwo: { url: /two, icon: "/one.svg#root" }\n',
+  'data/reference.yml': 'example: { title: Example, target: https://example.com/, tag: Pen }\ntwo: { target: /two, icon: /one.svg }\n',
   'data/page-series.yml': 'examples: { title: Examples, page: [/two, /one] }\n',
   'type/gig.yml': 'class: https://schema.org/Event\nproperty:\n  startDate: { path: https://schema.org/startDate, datatype: Date }\n  seats: { path: https://example.com/seats, datatype: Integer }\n  page: { path: https://example.com/page, class: Page }\n',
   'type/recipe.yml': 'class: https://schema.org/Recipe\nsubClassOf: Page\nproperty:\n  recipeYield: { path: https://schema.org/recipeYield, datatype: Text }\n',
@@ -32,10 +34,10 @@ dateIssued: 2026-01-01
 dateModified: 2026-01-02T10:00+01:00
 language: fr
 outlineMinLevel:
-parent: [/articles, /two]
+breadcrumb: [link:articles, link:two]
 image: /img/one.jpg
-priorVersion: [{ version: "0.9", url: https://example.com/one }, /two]
-related: [example, /two, /later]
+priorVersion: [{ versionNumber: "0.9", url: https://example.com/one }, /two]
+related: [link:example, link:two, /later]
 tag: [Pen, Ink]
 translation: { language: en, url: https://example.com/en }
 ---
@@ -59,21 +61,41 @@ test('writes the Turtle of a page, with each value as its ontology says', async 
   const { store, objects, values, list } = graphOf(render(await siteWith(t, FILES)), 'one.ttl')
   const page = (term: string) => values(ONE, PAGE + term)
   assert.deepEqual(values(ONE, `${RDF}type`), [`${PAGE}Article`])
-  assert.deepEqual(objects(ONE, `${PAGE}title`).map((term) => [term.value, 'language' in term && term.language]), [['"One" \\ <two>', 'en'], ['Un', 'fr']])
-  assert.deepEqual(objects(ONE, `${PAGE}tag`).map((term) => [term.value, 'language' in term && term.language]), [['Pen', 'fr'], ['Ink', 'fr']])
-  assert.deepEqual(['dateIssued', 'dateModified', 'url'].map((term) => objects(ONE, PAGE + term)[0]).map((term) => [term?.value, term && 'datatype' in term && term.datatype.value]),
+  assert.deepEqual(objects(ONE, `${RESOURCE}title`).map((term) => [term.value, 'language' in term && term.language]), [['"One" \\ <two>', 'en'], ['Un', 'fr']])
+  assert.deepEqual(objects(ONE, `${RESOURCE}tag`).map((term) => [term.value, 'language' in term && term.language]), [['Pen', 'fr'], ['Ink', 'fr']])
+  assert.deepEqual(['dateIssued', 'dateModified', 'url'].map((term) => objects(ONE, RESOURCE + term)[0]).map((term) => [term?.value, term && 'datatype' in term && term.datatype.value]),
     [['2026-01-01', `${XSD}date`], ['2026-01-02T10:00:00+01:00', `${XSD}dateTime`], ['/one', `${XSD}anyURI`]])
   assert.deepEqual([page('author'), page('status'), page('outlineMinLevel'), page('image')],
     [['https://example.org/authors#bob'], [`${PAGE}Draft`], [], ['https://example.org/img/one.jpg']])
   /* Without the page that is left out */
-  assert.deepEqual(page('related').sort(), ['https://example.com/', 'https://example.org/two'])
-  assert.deepEqual(list(ONE, `${PAGE}parent`), ['https://example.org/articles', 'https://example.org/two'])
-  assert.deepEqual(page('priorVersion').sort(), ['https://example.com/one', 'https://example.org/two'])
-  assert.deepEqual(values('https://example.com/one', `${PAGE}version`), ['0.9'])
-  assert.deepEqual(values('https://example.com/en', `${PAGE}language`), ['en'])
+  assert.deepEqual(page('related').sort(), ['urn:link:example:example', 'urn:link:example:two'])
+  assert.deepEqual(list(ONE, `${PAGE}breadcrumb`), ['urn:link:example:articles', 'urn:link:example:two'])
+  /* Which each file says the target of */
+  assert.deepEqual(values('urn:link:example:two', `${RESOURCE}target`), ['https://example.org/two'])
+  assert.deepEqual(values(ONE, `${RESOURCE}version`).sort(), ['https://example.com/one', 'https://example.org/two'])
+  assert.deepEqual(values('https://example.com/one', `${RESOURCE}versionNumber`), ['0.9'])
+  assert.deepEqual(values('https://example.com/en', `${RESOURCE}language`), ['en'])
   assert.deepEqual(page('series'), ['https://example.org/series#examples'])
   const [contribution] = store.getObjects(ONE, `${PAGE}contribution`, null)
-  assert.deepEqual(store.getObjects(contribution!, `${PAGE}description`, null).map(({ value }) => value), ['Review'])
+  assert.deepEqual(store.getObjects(contribution!, `${RESOURCE}description`, null).map(({ value }) => value), ['Review'])
+})
+
+test('has the versions of a page, which are versions of it, from the current one', async (t) => {
+  const { list, values } = graphOf(render(await siteWith(t, {
+    'config.yml': 'url: https://example.org\npageDefaults: { format: [html, ttl] }\n',
+    'page/one.md': '---\ntitle: One\nversionNumber: "1.1"\npriorVersion: { versionNumber: "1.0", url: https://example.com/one }\n---\n',
+  })), 'one.ttl')
+  const versions = [`${ONE}/1.1`, 'https://example.com/one']
+  assert.deepEqual(list(ONE, `${RESOURCE}versionHistory`), versions)
+  assert.deepEqual(values(ONE, `${RESOURCE}version`).sort(), [...versions].sort())
+  assert.deepEqual(versions.map((version) => ['versionNumber', 'versionOf'].map((term) => values(version, RESOURCE + term))), [[['1.1'], [ONE]], [['1.0'], [ONE]]])
+
+  /* It is the current version that they come before, rather than the page */
+  assert.deepEqual([`${ONE}/1.1`, ONE].map((version) => values(version, `${RESOURCE}priorVersion`)), [['https://example.com/one'], []])
+
+  /* Without a number, nothing tells which is the current one */
+  const without = graphOf(render(await siteWith(t, FILES)), 'one.ttl')
+  assert.deepEqual([without.values(ONE, `${RESOURCE}version`).length, without.values(ONE, `${RESOURCE}versionHistory`).length], [2, 0])
 })
 
 test('has the files of a page, each with its format, and links to them', async (t) => {
@@ -86,7 +108,7 @@ test('has the files of a page, each with its format, and links to them', async (
   for (const name of ['404', 'bookmarks']) assert.ok(!files.has(`${name}.ttl`) && !files.get(`${name}.html`)!.includes('text/turtle'), name)
 
   const byDefault = render(await siteWith(t))
-  assert.ok(![...byDefault.keys()].some((name) => name.endsWith('.ttl')))
+  assert.deepEqual([...byDefault.keys()].filter((name) => name.endsWith('.ttl')), ['shapes.ttl'])
   assert.ok(!byDefault.get('one.html')!.includes('text/turtle'))
 })
 
@@ -94,22 +116,22 @@ test('has authors, series, collections and their entries with the page they are 
   const files = render(await siteWith(t, FILES))
   const authors = graphOf(files, 'authors.ttl')
   assert.deepEqual(authors.typed(`${PAGE}Author`), ['https://example.org/authors#ada', 'https://example.org/authors#bob'])
-  assert.deepEqual(authors.values('https://example.org/authors#ada', `${PAGE}authorBio`), ['Wrote programs.'])
-  assert.deepEqual(authors.values('https://example.org/authors#collection-author', `${PAGE}memberType`), [`${PAGE}Author`])
-  assert.deepEqual(authors.values('https://example.org/authors#collection-author', `${PAGE}member`), ['https://example.org/authors#ada', 'https://example.org/authors#bob'])
+  assert.deepEqual(authors.values('https://example.org/authors#ada', `${PAGE}authorBio`), ['Wrote *programs*.'])
+  assert.deepEqual(authors.values('https://example.org/#collection-author', `${PAGE}memberType`), [`${PAGE}Author`])
+  assert.deepEqual(authors.values('https://example.org/#collection-author', `${PAGE}member`), ['https://example.org/authors#ada', 'https://example.org/authors#bob'])
   /* Without the page that is left out */
-  assert.deepEqual(graphOf(files, 'articles.ttl').values('https://example.org/articles#collection-article', `${PAGE}member`).sort(), [ONE, 'https://example.org/two'])
+  assert.deepEqual(graphOf(files, 'articles.ttl').values('https://example.org/#collection-article', `${PAGE}member`).sort(), [ONE, 'https://example.org/two'])
   assert.deepEqual(graphOf(files, 'one.ttl').typed(`${PAGE}Author`), [])
 
   assert.deepEqual(graphOf(files, 'series.ttl').list('https://example.org/series#examples', `${PAGE}page`), ['https://example.org/two', ONE])
 
   const gigs = graphOf(files, 'gigs.ttl')
-  assert.deepEqual(gigs.values('https://example.org/gigs', `${PAGE}collection`), ['https://example.org/gigs#collection-gig'])
+  assert.deepEqual(gigs.values('https://example.org/gigs', `${PAGE}collection`), ['https://example.org/#collection-gig'])
   assert.deepEqual(gigs.objects('https://example.org/gigs', `${PAGE}pageSize`).map((term) => 'datatype' in term && term.datatype.value), [`${XSD}positiveInteger`])
   const [launch] = gigs.store.getSubjects(`${RDF}type`, 'https://schema.org/Event', null)
-  assert.deepEqual(gigs.objects('https://example.org/gigs#collection-gig', `${PAGE}member`).map(({ value }) => value), [launch!.value])
+  assert.deepEqual(gigs.objects('https://example.org/#collection-gig', `${PAGE}member`).map(({ value }) => value), [launch!.value])
   const property = (path: string) => gigs.store.getObjects(launch!, path, null).map(({ value }) => value)
-  assert.deepEqual([property(`${PAGE}title`), property('https://schema.org/startDate'), property('https://example.com/seats'), property('https://example.com/page')],
+  assert.deepEqual([property(`${RESOURCE}title`), property('https://schema.org/startDate'), property('https://example.com/seats'), property('https://example.com/page')],
     [['Launch'], ['2027-03-04T18:00:00Z'], ['20'], ['https://example.org/two']])
 
   assert.deepEqual(graphOf(files, 'cake.ttl').values('https://example.org/cake', `${RDF}type`), ['https://schema.org/Recipe', `${PAGE}Page`])
@@ -119,30 +141,37 @@ test('has the site on the homepage, with its files, links and feed', async (t) =
   const { store, objects, values, list, typed } = graphOf(render(await siteWith(t, FILES)), 'index.ttl')
   const website = 'https://example.org/#website'
   assert.deepEqual(typed(`${SITE}Site`), [website])
-  assert.deepEqual(objects(website, `${SITE}title`).map(({ value }) => value), ['Test', 'Essai'])
+  assert.deepEqual(objects(website, `${RESOURCE}title`).map(({ value }) => value), ['Test', 'Essai'])
   assert.deepEqual(values(website, `${SITE}logo`), ['https://example.org/a.svg'])
   assert.deepEqual(values('https://example.org/a.svg', `${FILE}format`), [`${FILE}Svg`])
-  assert.deepEqual(list(website, `${SITE}headerNavigation`), ['https://example.org/#link-two', 'https://example.org/#link-articles'])
-  assert.deepEqual(list(website, `${SITE}searchFilter`), [`${RDF}type`, `${PAGE}tag`])
+  assert.deepEqual(list(website, `${SITE}headerNavigation`), ['urn:link:example:two', 'urn:link:example:articles'])
+  assert.deepEqual(list(website, `${SITE}searchFilter`), [`${RDF}type`, `${RESOURCE}tag`])
   assert.ok(values(website, `${SITE}asset`).includes('https://example.org/img/one.jpg'))
   assert.ok(!values(website, `${SITE}page`).includes('https://example.org/later'))
-  assert.deepEqual(values(website, `${SITE}link`).sort(), ['https://example.com/', 'https://example.org/#link-two'])
-  assert.deepEqual(['icon', 'title', 'url'].map((term) => values('https://example.org/#link-two', PAGE + term)), [['https://example.org/one.svg'], ['Two'], ['/two']])
+  assert.deepEqual(['namespacePrefix', 'namespaceUri'].map((term) => values(website, SITE + term)), [['example'], ['https://example.org/']])
+  /* With those that it uses */
+  for (const name of ['articles', 'example', 'two']) assert.ok(values(website, `${SITE}reference`).includes(`urn:link:example:${name}`), name)
+  assert.deepEqual(['icon', 'identifier', 'title', 'target'].map((term) => values('urn:link:example:two', RESOURCE + term)), [['https://example.org/one.svg'], ['two'], ['Two'], ['https://example.org/two']])
   assert.deepEqual(values('https://example.org/feed.xml', `${FILE}format`), [`${FILE}Xml`])
-  const [defaults] = store.getObjects(website, `${SITE}pageDefaults`, null)
-  const [override] = store.getObjects(defaults!, `${SITE}override`, null)
-  assert.deepEqual(store.getObjects(override!, 'http://www.w3.org/ns/shacl#targetClass', null).map(({ value }) => value), ['https://ns.rdf.link/page/Article'])
+  /* The defaults of pages are not RDF, as each page has them */
+  assert.ok(!store.getPredicates(website, null, null).some(({ value }) => value.includes('efault')))
 })
 
 test('keeps a link apart from the page that it is to, which has a title of its own', async (t) => {
-  const { values } = graphOf(render(await siteWith(t, { ...FILES, 'data/link.yml': `${FILES['data/link.yml']}news: { title: News, url: /feed.xml, tag: Pen }\n` })), 'index.ttl')
-  const [feed, link] = ['feed.xml', '#link-news'].map((name) => ['title', 'tag'].map((term) => values(`https://example.org/${name}`, PAGE + term)))
+  const { values } = graphOf(render(await siteWith(t, { ...FILES, 'data/reference.yml': `${FILES['data/reference.yml']}news: { title: News, target: /feed.xml, tag: Pen }\n` })), 'index.ttl')
+  const [feed, link] = ['https://example.org/feed.xml', 'urn:link:example:news'].map((address) => ['title', 'tag'].map((term) => values(address, RESOURCE + term)))
   assert.deepEqual([feed, link], [[['Feed'], []], [['News'], ['Pen']]])
+})
+
+test('describes the pages without Turtle with the homepage', async (t) => {
+  const { values } = graphOf(render(await siteWith(t, { ...FILES, 'page/plain.md': '---\ntitle: Plain\nformat: html\n---\n' })), 'index.ttl')
+  assert.deepEqual(['404', 'bookmarks', 'feed.xml', 'plain', 'one'].map((name) => ['title', 'url'].map((term) => values(`https://example.org/${name}`, RESOURCE + term).length)),
+    [[1, 1], [1, 1], [1, 1], [1, 1], [0, 0]])
 })
 
 test('writes lists as lists, and what has no address in its place', async (t) => {
   const files = render(await siteWith(t, FILES))
-  assert.match(files.get('one.ttl')!, /page:parent \(<https:\/\/example\.org\/articles> <https:\/\/example\.org\/two>\)/)
+  assert.match(files.get('one.ttl')!, /page:breadcrumb \(<urn:link:example:articles> <urn:link:example:two>\)/)
   assert.match(files.get('one.ttl')!, /page:contribution \[\s+a page:PageContribution;/)
   for (const [name, text] of files) if (name.endsWith('.ttl') && name !== 'shapes.ttl') assert.ok(!text.includes('_:'), name)
 })
@@ -167,24 +196,25 @@ test('gives the Markdown of a page the properties it has from elsewhere', async 
   const files = render(await siteWith(t, {
     'config.yml': 'url: https://example.org\npageDefaults: { format: [html, md], language: en, status: Draft, imageDescription: { en: A, fr: B }, override: { targetClass: Article, outlineMinLevel: 2, inFeed: true } }\n',
     'data/page-series.yml': 'examples: { title: Examples, page: [/two, /one] }\n',
-    'page/one.md': '---\n# A comment\ntitle: One\nversion: "1.0" # Quoted\nstatus: Stable\noutlineMinLevel:\n---\n\n---\n\nSome *text*.\n',
+    'page/one.md': '---\n# A comment\ntitle: One\nversionNumber: "1.0" # Quoted\nstatus: Stable\noutlineMinLevel:\n---\n\n---\n\nSome *text*.\n',
   }))
   assert.equal(files.get('one.md'), `---
 # A comment
 title: One
-version: "1.0" # Quoted
+versionNumber: "1.0" # Quoted
 status: Stable
 outlineMinLevel:
+type: Article
+url: /one
 format:
   - html
   - md
+template: article
 language: en
 imageDescription:
   en: A
   fr: B
 inFeed: true
-type: Article
-url: /one
 series:
   - examples
 ---
@@ -195,10 +225,49 @@ Some *text*.
 `)
 })
 
+test('has every property of a page in its Markdown as it is written in YAML', async (t) => {
+  const inherited = {
+    description: { en: 'A page', fr: 'Une page' },
+    author: ['ada', 'bob'],
+    contribution: { author: 'bob', description: 'Review' },
+    about: 'https://www.wikidata.org/entity/Q54837',
+    tag: ['Ink', 'Pen'],
+    language: 'en',
+    image: '/img/one.jpg',
+    imageDescription: 'A photo',
+    dateCreated: '2026-01-01',
+    dateIssued: '2026-01-02T10:30:00Z',
+    dateModified: '2026-01-03',
+    versionNumber: '1.0',
+    status: 'Stable',
+    breadcrumb: ['/help', '/two'],
+    related: ['link:example', '/two'],
+    citation: 'link:example',
+    gitSourceControlUri: 'https://github.com/example/one',
+    isReplacedBy: '/two',
+    translation: { language: 'fr', url: 'https://fr.example/one' },
+    headingStyle: 'Numbered',
+    outlineMinLevel: 2,
+    outlineMaxLevel: 3,
+    script: '/js/a.js',
+    inFeed: true,
+    inSearch: false,
+    inSitemap: true,
+  }
+  const files = render(await siteWith(t, {
+    'config.yml': stringify({ url: 'https://example.org', pageDefaults: { override: { targetNode: '/one', format: ['html', 'md'], ...inherited } } }),
+    'data/author.yml': 'ada: { authorName: Ada }\nbob: { authorName: Bob }\n',
+    'page/one.md': '---\ntitle: One\n---\n',
+  }))
+  const { title, type, url, format, template, ...read } = parse(files.get('one.md')!.split('---')[1]!)
+  assert.deepEqual({ title, type, url, format }, { title: 'One', type: 'Article', url: '/one', format: ['html', 'md'] })
+  assert.deepEqual(read, inherited)
+})
+
 test('publishes the Markdown of a page, as its content', async (t) => {
   const written = '---\n# A comment\ntitle: One\nformat: [ html, md, ttl ]\n---\n\nSome *text*.\n'
   const files = render(await siteWith(t, { 'config.yml': 'url: https://example.org\npageDefaults: { format: [html, md] }\n', 'page/one.md': written }))
-  assert.equal(files.get('one.md'), written.replace(' ]\n', ' ]\ntype: Article\nurl: /one\n'))
+  assert.equal(files.get('one.md'), written.replace(' ]\n', ' ]\ntype: Article\nurl: /one\ntemplate: article\n'))
   const { values } = graphOf(files, 'one.ttl')
   assert.deepEqual(values(ONE, `${PAGE}content`), [`${ONE}.md`])
   assert.deepEqual(values(`${ONE}.md`, `${FILE}format`), [`${FILE}Markdown`])
@@ -207,7 +276,7 @@ test('publishes the Markdown of a page, as its content', async (t) => {
   assert.match(page, /<link type="text\/markdown" rel="alternate" href="https:\/\/example\.org\/one\.md" \/>/)
   assert.ok(page.includes('<dt>Formats</dt><dd><span aria-current="page">HTML</span>, <a href="/one.md">Markdown</a>, <a href="/one.ttl">Turtle</a></dd>'))
 
-  /* The default page of a collection has no file */
-  assert.ok(files.has('articles.html') && !files.has('articles.md') && !files.get('articles.html')!.includes('text/markdown'))
+  /* So do the default pages, which are Markdown too */
+  assert.ok(files.has('articles.md'))
   assert.ok(!render(await siteWith(t)).get('one.html')!.includes('<dt>Formats</dt>'))
 })

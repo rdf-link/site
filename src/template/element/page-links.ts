@@ -3,28 +3,24 @@
    not linked, and the previous and next pages in it; then its related content.
    Left out when there are no links. The colophon links to each series here. Styled in page-links.css.
 
-   The related front matter is one or more references, a page or a link:
-   each shows with its title, in alphabetical order.
-   A page with the template not-found has them in its content instead. */
+   The related front matter is one or more references, a page or a reference:
+   each shows with its title, in alphabetical order. */
 import type { Page, PageSeries } from '@rdf-link/object/page'
-import type { Website } from '../../site/mod.ts'
 import { html, join, optional } from '../../utils/markup.ts'
-import { byTitle, titleOf } from '../../utils/order.ts'
-import { isSame } from '../../utils/same.ts'
+import { byTitle } from '../../utils/order.ts'
 import type { View } from '../view.ts'
-import linkList, { linkTo } from './link-list.ts'
-import link from './link.ts'
+import linkList from './link-list.ts'
+import link, { linkTo } from './link.ts'
 
 /* The id of a series at the end of its pages */
-export const seriesAnchor = (series: PageSeries, site: Website) => `page-series-${site.nameOf(series)}`
+export const seriesAnchor = ({ identifier }: PageSeries) => `page-series-${identifier}`
 
 export default function pageLinks(view: View) {
   // Defaults
-  const { page, site } = view
-  const hasRelated = page.template === 'not-found'
+  const { page } = view
   const content = join([
-    ...site.seriesOf(page).map(({ series, position }) => seriesPages(series, position, view)),
-    !hasRelated && related(view),
+    ...[...page.series].sort(byTitle).map((series) => seriesPages(series, view)),
+    related(view),
   ], '\n')
 
   // Template
@@ -33,38 +29,43 @@ export default function pageLinks(view: View) {
   </section>`
 }
 
-function seriesPages(series: PageSeries, position: number, { page, site, text }: View) {
+function seriesPages(series: PageSeries, view: View) {
+  const { page, text } = view
   // Defaults
-  const anchor = seriesAnchor(series, site)
+  const anchor = seriesAnchor(series)
   const titleId = `title-of-${anchor}`
-  const title = link(titleOf(series), site.placeOf(series))
+  /* The page is in it */
+  const position = series.positionOf(page)!
   /* A copy, as a list in RDF has its last item at -1 */
   const pages = [...series.pages ?? []]
-  const links = pages.map((item) => ({ ...linkTo(item, site), title: titleOf(item)!, isCurrent: isSame(item, page) }))
 
   // Template
   return html`<nav class="page-series" id="${anchor}" aria-labelledby="${titleId}">
-    <h2 id="${titleId}"><span>Series</span> ${title}</h2>
+    <h2 id="${titleId}"><span>Series</span> ${link(series, view)}</h2>
     ${optional`<p>${text(series.description)}</p>`}
-    ${linkList(links, { ordered: true })}
-    ${pagination(pages[position - 2], pages[position])}
+    ${linkList(pages, view, { ordered: true })}
+    ${pagination(pages[position - 2], pages[position], view)}
   </nav>`
 }
 
-function pagination(previous: Page | undefined, next: Page | undefined) {
+function pagination(previous: Page | undefined, next: Page | undefined, view: View) {
+  // Defaults
+  const linkWith = (page: Page, label: string, attributes: Record<string, string>) => link(page, view, { text: html`<span>${label}</span> ${linkTo(page, view).title}`, attributes })
+
+  // Template
   return (previous || next) && html`<div class="previous-next">
-    ${previous && html`<a href="${previous.url}" rel="prev"><span>Previous</span> ${titleOf(previous)}</a>`}
-    ${next && html`<a class="next" href="${next.url}" rel="next"><span>Next</span> ${titleOf(next)}</a>`}
+    ${previous && linkWith(previous, 'Previous', { rel: 'prev' })}
+    ${next && linkWith(next, 'Next', { class: 'next', rel: 'next' })}
   </div>`
 }
 
-function related({ page, site }: View) {
+function related(view: View) {
   // Defaults
-  const items = [...page.related].sort(byTitle).map((item) => linkTo(item, site))
+  const items = [...view.page.related].sort(byTitle)
 
   // Template
   return optional`<nav class="page-related" aria-labelledby="page-related-title">
     <h2 id="page-related-title">Related content</h2>
-    ${linkList(items)}
+    ${linkList(items, view)}
   </nav>`
 }

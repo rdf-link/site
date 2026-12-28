@@ -1,29 +1,43 @@
 /* What a template gets besides the thing that it shows: the page that is rendered, the site, and
    what it needs to write HTML with, as a site's files needn't import this package's. Its
    functions can be taken out of it, as in ({ title }, { html, text }) => ... */
-import type { Author, Collection, Page } from '@rdf-link/object/page'
-import type { Website } from '../site/mod.ts'
+import type { Page } from '@rdf-link/object/page'
+import type { Site } from '@rdf-link/object/site'
+import { linkedBy, type IPublication, type Types } from '../site/mod.ts'
 import { formatDate, formatDay } from '../utils/date.ts'
+import { splitFrontMatter } from '../utils/front-matter.ts'
 import { textIn } from '../utils/language.ts'
-import { renderMarkdown } from '../utils/markdown.ts'
+import { renderMarkdown, type IOptions } from '../utils/markdown.ts'
 import { html, join, optional, raw, type IHtmlValue, type Markup } from '../utils/markup.ts'
-import { linkOf } from './element/link.ts'
-import list from './element/list.ts'
+import { suggestion } from '../utils/suggestion.ts'
+import { pageUrl } from '../utils/url.ts'
+import link, { linkTo, type ILinkOptions, type Linked } from './element/link.ts'
 import time from './element/time.ts'
 
-/* The default export of a site's template: for what a list shows of a thing, or for the
-   content of a page. Its object has the properties that its type declares */
-export type ITypeTemplate = (item: Page & Record<string, any>, view: View) => IHtmlValue
+/* What every template is, those of this package and the default exports of a site's template folder: a
+   function that gives what to show of a thing, such as a page, or something of the site's own data.
+   That has the properties that its type declares. The options are those that Markdown
+   includes it with, as in {{ list article limit=5 }} */
+export type ITemplate = (item: Page & Record<string, any>, view: View, options: IOptions) => IHtmlValue
 
 export class View {
-  readonly site: Website
+  readonly site: Site
   readonly page: Page
-  /* Null while it is rendered, as what it lists can't show it */
+  /* The classes of the site's things, which have the members of its collections as objects of theirs */
+  readonly types: Types
+  readonly publication: IPublication
+  /* Says what is wrong with the page, or the data that it shows, for the build to stop with
+     everything that is */
+  readonly report: (problem: string, isOfData?: boolean) => undefined
+  /* Null while it is rendered, as what it includes can't show it */
   #content: Markup | null | undefined
 
-  constructor(site: Website, page: Page) {
-    this.site = site
+  constructor(page: Page, publication: IPublication, report: View['report']) {
     this.page = page
+    this.site = publication.site
+    this.types = publication.types
+    this.publication = publication
+    this.report = report
   }
 
   readonly formatDate = formatDate
@@ -32,34 +46,49 @@ export class View {
   readonly join = join
   readonly optional = optional
   readonly raw = raw
-  readonly renderMarkdown = (text: string): string => renderMarkdown(text)
   readonly time = time
 
   /* A text in the language of the page that is rendered, or else the closest: that of a title
      or a description, which can be in several */
   readonly text = (texts: Iterable<[string, string]>): string | undefined => textIn(texts, this.page.languageTag)
 
-  readonly link = (thing: Author | Collection | Page): IHtmlValue => linkOf(thing, this)
+  /* To a page, a reference, an author, a collection, a series, or something of the site's own data, with
+     its title, or the text, or icon, that the options say */
+  readonly link = (thing: Linked, options?: ILinkOptions): IHtmlValue => link(thing, this, options)
 
-  /* The members of a collection, or series, as {{ list article limit=5 }} shows them in Markdown */
-  readonly list = (name: string, limit?: number): IHtmlValue => {
-    if (!this.site.collection(name)) throw new Error(`A template lists ${name}, which is not a collection, or a series, of this site`)
-    return list({ name, limit }, this)
+  /* Its links can name references, or pages, of the site */
+  readonly renderMarkdown = (text: string): string => renderMarkdown(text, { refer: (name, written) => this.#refer(name, written, true) })
+
+  /* What a template gives, by its name */
+  readonly render = (name: string, item: Page = this.page, options: IOptions = {}): IHtmlValue => {
+    const { templates } = this.publication
+    if (Object.hasOwn(templates, name)) return templates[name]!(item, this, options)
+    this.report(`names the template ${name}, which is not one of ${Object.keys(templates).sort().join(', ')}${suggestion(name, Object.keys(templates))}`)
+    return undefined
   }
+
+  /* The members of a collection, or of a series */
+  readonly list = (of: string, limit?: number): IHtmlValue => this.render('list', this.page, { of, limit: limit?.toString() })
 
   /* The rendered Markdown of the page */
   get content(): Markup | undefined {
     if (this.#content === undefined) {
       this.#content = null
-      const markdown = this.site.markdownOf(this.page)
-      /* As it can show collections, which are checked to be there */
-      this.#content = markdown === undefined ? undefined : raw(renderMarkdown(markdown, (reference) => String(list(reference, this) ?? '')))
+      const text = this.publication.files.get(this.page.value)?.text
+      const include = (name: string, options: IOptions) => String(html`${this.render(name, this.page, options)}`)
+      this.#content = text === undefined ? undefined : raw(renderMarkdown(splitFrontMatter(text).body, { include, refer: this.#refer }))
     }
     return this.#content ?? undefined
   }
 
-  /* What a template of the site's own gives */
-  own(template: unknown, item: Page = this.page): Markup {
-    return html`${(template as ITypeTemplate)(item, this)}`
+  /* What [text][name] leads to in Markdown. Nothing for a page that is left out, whose text shows alone */
+  readonly #refer = (name: string, written: string, isOfData = false) => {
+    const to = linkedBy(name, this.site)
+    if (!to) {
+      if (!this.publication.leftOut.has(name) && !this.publication.leftOut.has(pageUrl(name))) this.report(`${written} names ${name}, which is not a page of this site, or link: and the name of a reference`, isOfData)
+      return undefined
+    }
+    const { title, url } = linkTo(to, this)
+    return url === undefined ? undefined : { title, url }
   }
 }

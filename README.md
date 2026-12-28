@@ -24,7 +24,7 @@ Pages with `published: false` are left out, as are those with a `dateIssued` in 
 
 ## Configuration
 
-A site's configuration is its `config.yml`. Only `url` is needed, as the other properties are optional or have defaults, in this package's `src/read/default/config.yml`:
+A site's configuration is its `config.yml`. Only `url` is needed, as the other properties are optional or have defaults, in this package's `src/default/config.yml`:
 
 | Property | Default |
 | --- | --- |
@@ -33,9 +33,10 @@ A site's configuration is its `config.yml`. Only `url` is needed, as the other p
 | `favicon` | `/icon/favicon.svg`, the package's own icon, in white on a circle of the `themeColor` |
 | `stylesheet` | `/css/styles.css`, the package's own |
 | `searchFilter` | `type`, `author`, `series` and `tag` |
-| `feed`, `robots` | The properties of these pages |
+| `namespaceUri` | The `url` and a `/`, which what identifies each thing follows |
+| `namespacePrefix` | The first part of the host of the `url`, such as `notes` for `https://notes.rdf.link`, without `www` |
 
-A property of your own replaces the default. For the two pages, it's each of their properties, so `feed: { title: News }` keeps the others. A property left empty has no value: `description:` for no description, or `feed:` for no feed. `title` can't be removed.
+A property of your own replaces the default. A property left empty has no value: `description:` for no description. `title` can't be removed.
 
 To add stylesheets, list the package's too:
 
@@ -45,32 +46,19 @@ stylesheet:
   - /css/own.css
 ```
 
-The search window can filter pages by `author`, `dateIssued`, `dateModified`, `priorVersion`, `series`, `status`, `tag`, `type` and `version`. List those to show, in order, or give each a name of your own. One left empty keeps its default, in `src/read/default/search-filter.yml`:
+The search window can filter pages by `author`, `dateIssued`, `dateModified`, `priorVersion`, `series`, `status`, `tag`, `type` and `versionNumber`. List those to show in `searchFilter`, in order, or leave it empty for none. To call one something else, give it a label in `data/search-filter.yml`:
 
 ```yaml
-searchFilter:
-  type: Kind
-  dateIssued:
+type:
+  label: Kind
 ```
 
-With `searchFilter:` alone, there are none.
 
-The feed and `robots.txt` are pages of types of their own, `FeedPage` and `RobotsPage`, with what any page can have. The `collection` of the feed can have several, and `robots` says which crawlers may visit the site, by the names they go by:
+### Identifiers
 
-```yaml
-robots:
-  disallowedUserAgent:
-    - GPTBot
-    - CCBot
-```
+Each thing of a site has an identifier: `lorem` for the page at `/lorem`, or its name for an author, a collection or a series. The URI of a page or a file is the `namespaceUri` of the site followed by its identifier, and `namespacePrefix` stands for the first part, so with `notes` for `https://notes.rdf.link/`, `notes:lorem` is `https://notes.rdf.link/lorem`. Pages are published at their URIs, so the namespace can only be the `url` of the site with a `/`.
 
-Every crawler may, `"*"`, unless `allowedUserAgent` says which. Those with no rule are still allowed, so to allow only some, disallow the others:
-
-```yaml
-robots:
-  allowedUserAgent: Googlebot
-  disallowedUserAgent: "*"
-```
+A property that names a page takes either its identifier or its address: `related: lorem` is `related: /lorem`. One that names a [reference](#references) has `link:` first: `related: link:schema-article`.
 
 
 ### Page defaults
@@ -95,13 +83,15 @@ Each override says which pages it is for, with one or both of these, which are t
 
 A page has the first value there is, of:
 
-1. What it sets itself, in its front matter, or in `feed` or `robots`.
+1. What it sets itself, in its front matter.
 1. An override for its address.
-1. For a [default page](#default-pages), what this package sets, such as its description.
+1. For a [default page](#default-pages), what `data/page.yml` or this package sets, such as its description.
 1. An override for its type.
 1. `pageDefaults` itself.
 
 A property left empty counts as set, so it turns off what comes after. The order of overrides doesn't matter: the build stops if two for the same target set the same property.
+
+Defaults are only configuration, so the RDF of the site doesn't have them: each page has the properties that it ends up with.
 
 
 ## Several languages
@@ -119,13 +109,36 @@ Each page shows its own and the site's in its `language`, or else in the same la
 
 ## Files
 
-Files in the `asset` folder, such as images, are published as they are, at the same addresses: `asset/img/photo.jpg` is `/img/photo.jpg`. Unlike a page, a file has one format, which its extension says. `src/shape/format.yml` has the formats, each with its media type and extensions. A file with any other extension is published too, without a format.
+Every file that a site publishes, besides its pages, is declared in `data/asset.yml`, by its address, with the source that it is made from:
 
-The build stops when a property, such as `image`, `script` or an `icon` in `data/link.yml`, names a file of the site that isn't there. It doesn't check files on other sites, or those that Markdown shows.
+```yaml
+/img/photo.jpg:
+  source: asset/img/photo.jpg
+/css/own.css:
+  source:
+    - asset/css/colors.css
+    - asset/css/layout.css
+```
 
-An icon shows the part of its file with the id `root`, so an SVG image that is one needs `id="root"` on its `svg` element.
+- One source with the same extension is copied.
+- Several are combined and minified, in order, for CSS or JavaScript.
+- TypeScript is bundled as JavaScript, for an address that ends in `.js`.
+- A template, such as `template/favicon.ts`, writes the file.
+- The name of an npm package bundles that package, which the site's scripts then share.
 
-Templates get them as `site.assets`, each with its `url` and `format`.
+A file has one format, which its extension says. `src/default/data/format.yml` has the formats, each with its media type and extensions. A file with any other extension is published too, without a format.
+
+The build stops when a file in the `asset` folder is in no source, when a source isn't there, and when a property, such as `image`, `script` or `icon`, names a file that isn't declared. It doesn't check files on other sites, or those that Markdown shows.
+
+An icon is a whole SVG file, such as `/icon/own.svg`, but needs `id="root"` on its `svg` element, for pages to show it.
+
+This package declares files of its own in the same way, in `src/default/data/asset.yml`: the stylesheet, the scripts, the icons and the shapes. An entry of yours with the same address replaces one, and one left empty removes it:
+
+```yaml
+/js/page-list.js:
+```
+
+Templates get all of them as `site.assets`, each with its `url` and `format`.
 
 
 ## Formats of pages
@@ -141,34 +154,108 @@ pageDefaults:
 
 The colophon of an article lists its formats, with links to their files.
 
-The Markdown is the page's file, at the page's address: `page/one.md` is at `/one.md`. Its front matter is as written, comments included, followed by the properties that the page has from elsewhere: its `type` and `url`, its `pageDefaults`, and its `series`, by the names in `data/page-series.yml`. The Turtle links to it with `page:content`. A page without a file, such as a default one, has no Markdown.
+The Markdown is the page's file, at the page's address: `page/one.md` is at `/one.md`. Its front matter is as written, comments included, followed by the properties that the page has from elsewhere: its `type` and `url`, its `pageDefaults`, and its `series`, by the names in `data/page-series.yml`. The Turtle links to it with `page:content`.
 
-The Turtle describes the page in the terms of the ontologies, with what has its address there, such as the authors on `/authors`, or a collection and its members on its page. That of the homepage describes the site, with its files and links. A link to a page of the site has an address of its own, such as `/#link-home`, as its title and icon are not the page's. It has every property of a page, even those that the HTML doesn't show, such as its `status`, but not its text.
+The Turtle describes the page in the terms of the ontologies, with what has its address there, such as the authors on `/authors`, and the collection that it shows, with its members. That of the homepage describes the site, with its files and [references](#references). It has every property of a page, even those that the HTML doesn't show, such as its `status`, but not its text.
 
-A site with any Turtle also has `/shapes.ttl`: the [SHACL](https://www.w3.org/TR/shacl/) shapes of its own types, which import the [published ones](https://github.com/rdf-link/shapes) for files, pages and sites. Each Turtle file links to it with `sh:shapesGraph`. The build checks the site against them all, whatever its formats. Pages refer to things that other pages describe, such as their authors, so a validator needs the Turtle of the whole site together. No page with Turtle can have the address `/shapes`.
+`/shapes.ttl` has the [SHACL](https://www.w3.org/TR/shacl/) shapes of its own types, which import the [published ones](https://github.com/rdf-link/shapes) for files, pages, resources and sites. Each Turtle file links to it with `sh:shapesGraph`. The build checks the site against them all, whatever its formats. Pages refer to things that other pages describe, such as their authors, so a validator needs the Turtle of the whole site together. No page with Turtle can have the address `/shapes`.
 
-The default 404 page and `/bookmarks` are only HTML, and the feed and `robots.txt` have a single format, which their address says.
+The default 404 page and `/bookmarks` are only HTML, and the feed, `robots.txt` and the sitemap have a single format, which their address says. The Turtle of the homepage describes them, as it does any page without Turtle of its own.
 
 
 ## Default pages
 
-Every site has these pages, without a Markdown file for them:
+Every site has these pages, which are in this package's `src/default`:
 
-| Address | Content | Change or remove |
-| --- | --- | --- |
-| `/` | The site's description, and its first articles, series and documentation | A page with `url: /` |
-| `/articles` | Every article, newest first | A page for the collection `article` |
-| `/authors` | Every author, with their articles, other pages and contributions | A page for the collection `author` |
-| `/series` | Every series, with its pages | A page for the collection `page-series` |
-| `/bookmarks` | The pages that a reader has bookmarked | |
-| `/404` | The page for missing addresses, with links to the homepage and articles | A page with `url: /404` |
-| `/feed.xml` | Atom feed of the latest articles | `feed` in `config.yml` |
-| `/robots.txt` | Rules for crawlers | `robots` in `config.yml` |
-| `/sitemap.xml` | Every page, except those with `inSitemap: false` | |
+| Address | Content |
+| --- | --- |
+| `/` | The first articles, series and documentation |
+| `/articles` | Every article, newest first |
+| `/authors` | Every author, with their articles, other pages and contributions |
+| `/series` | Every series, with its pages |
+| `/bookmarks` | The pages that a reader has bookmarked |
+| `/404` | The page for missing addresses, with links to the homepage and articles |
+| `/feed.xml` | Atom feed of the latest articles |
+| `/robots.txt` | Rules for crawlers |
+| `/sitemap.xml` | Every page, except those with `inSitemap: false` |
 
-Those in `config.yml` change the properties of their page, and remove it with `published: false`. A page of your own replaces the others, such as `page/articles.md` for `/articles`, and with `published: false` there is none.
+A page of your own at the same address, or for the same collection, replaces one. The last three have no Markdown, so they are entries of `data/page.yml`, by address, with what any page can have. An entry of yours replaces the properties that it sets, and one left empty removes the page, whichever it is:
+
+```yaml
+/feed.xml:
+  title: News
+  collection: [article, documentation]
+/bookmarks:
+```
+
+`/robots.txt` says which crawlers may visit the site, by the names they go by:
+
+```yaml
+/robots.txt:
+  disallowedUserAgent:
+    - GPTBot
+    - CCBot
+```
+
+Every crawler may, `"*"`, unless `allowedUserAgent` says which. Those with no rule are still allowed, so to allow only some, disallow the others:
+
+```yaml
+/robots.txt:
+  allowedUserAgent: Googlebot
+  disallowedUserAgent: "*"
+```
 
 The 404 page is never in lists, the feed, search or the sitemap, even one of your own, such as `page/404.md`. Give it `type: Page`, as it would be an `Article` otherwise.
+
+
+## References
+
+A reference is to a page, on the site or elsewhere, such as those in the footer. Each is an entry of `data/reference.yml`, by name:
+
+```yaml
+schema-article:
+  title: Article on Schema.org
+  target: https://schema.org/Article
+  tag: Vocabulary
+  dateCreated: 2026-12-20
+```
+
+- `target`: a path, a full address, or `#` and an id for a place in the current page.
+- `title`: optional for a page of the site, which has its own. It can be in several languages, like that of a page.
+- `icon`, `tag` and `dateCreated`, when the reference was added: optional.
+- `id`: the URN that identifies it, optional. By default, it is made from the prefix of the site and its name, such as `urn:link:notes:schema-article`.
+
+A reference is not what it is to, so it has a URN rather than that address: its title and its date are its own. In RDF, it is an `InternalReference` or an `ExternalReference`, by where its target is.
+
+The `related`, `citation`, `breadcrumb`, `changelog`, `isReplacedBy`, `authorLink` and navigation properties name pages, by identifier or address, or references, by `link:` and their name:
+
+```yaml
+related:
+  - styles
+  - link:schema-article
+```
+
+A link has the title, and in the navigation the icon, of what is named: that of the reference, or of the page itself. `breadcrumb` is the way to a page, in order, which can be any: pages have no hierarchy. It starts with the reference `home`.
+
+Every site has these references, which an entry can change, or remove when left empty: `home`, `articles`, `authors`, `series`, `bookmarks`, `feed`, `top` and `mit-license`.
+
+
+## Versions
+
+A page has the version that it is at as its `versionNumber`, and the ones before as `priorVersion`, the latest first:
+
+```yaml
+versionNumber: "1.1"
+priorVersion:
+  - versionNumber: "1.0"
+    url: https://example.org/one-1.0
+changelog: one-changes
+gitSourceControlUri: https://github.com/example/one
+```
+
+`gitSourceControlUri` is the address of the Git repository with its source. A site has versions too, so its `config.yml` can have one.
+
+In RDF, the page is what all its versions are versions of, so its address stays the same. The current version only has an identifier, its page's address and its number, such as `/one/1.1`, where nothing is published. `resource:version` has every version, `resource:versionOf` is its inverse, `resource:priorVersion` goes from the current version to those before it, and `resource:versionHistory` lists them from the current one, for a page with a `versionNumber`.
 
 
 ## Collections
@@ -182,8 +269,8 @@ Every site has these:
 | `article` | Pages of type `Article`, newest first | `/articles` |
 | `author` | `data/author.yml` | `/authors` |
 | `documentation` | Pages of type `Documentation`, newest first | |
-| `link` | `data/link.yml`, without what it changes in the default links | |
 | `page-series` | `data/page-series.yml` | `/series` |
+| `reference` | References to other sites, of `data/reference.yml` | |
 
 A series is a collection too, of pages picked by hand and in order. Series and collections can't have the same name.
 
@@ -197,10 +284,10 @@ ada:
   authorName: Ada Lovelace
   authorPicture: /img/ada.jpg
   authorBio: Wrote the first *program*.
-  authorLink: ada-orcid
+  authorLink: link:ada-orcid
 ```
 
-Only `authorName` is needed. `authorLink` is one or more links: names of entries in `data/link.yml`, or addresses of pages on the site.
+Only `authorName` is needed. `authorLink` is one or more [references](#references), or pages of the site.
 
 What an author is the author of, `authorOf`, is worked out from the pages, so it isn't written: those that name them in `author`, which can have several, and those with a `contribution` of theirs, such as `contribution: { author: ada, description: Review }`.
 
@@ -216,7 +303,7 @@ event:
 ```
 
 - `title`: what it is called.
-- `memberType`: the class of its members: one of [your own types](#your-own-types), or the full address of any other, such as `https://schema.org/Place`; or, for another collection of what a site has already, `Article`, `Author`, `CollectionPage`, `Documentation`, `Link`, `Page` or `PageSeries`. Pages are those of exactly that type.
+- `memberType`: the class of its members: one of [your own types](#your-own-types), or the full address of any other, such as `https://schema.org/Place`; or, for another collection of what a site has already, `Article`, `Author`, `CollectionPage`, `Documentation`, `ExternalReference`, `InternalReference`, `Page` or `PageSeries`. Pages are those of exactly that type.
 - `description`: optional.
 
 The members of a collection of [your own type of page](#your-own-types-of-page) are those pages. With another type of your own, or a full address, its members are in the data file with its name, here `data/event.yml`, in order:
@@ -271,7 +358,7 @@ These keys are the terms of [SHACL](https://www.w3.org/TR/shacl/), as a type say
 | `subClassOf` | `rdfs:subClassOf` |
 | `label` | `sh:name` |
 
-A type of your own can't have the name of one that every site has, such as `Article` or `Link`. Those are in this package's `src/shape`.
+A type of your own can't have the name of one that every site has, such as `Article` or `Reference`. Those are in this package's `src/default/context.yml`.
 
 The build stops on entries that don't have the properties of their type. The page of the collection has its members in its structured data, with these addresses.
 
@@ -287,28 +374,28 @@ The second argument has:
 - `html`, which escapes the values in it, and `optional`, the same, but nothing when a value is missing.
 - `join`, for the values there are, with a separator, and `raw`, for markup that is not escaped.
 - `text`, for a title or a description, which can be in several languages: that of the page.
-- `link`, for a link to a page, an author, a collection or a series, with its title or name.
+- `link`, for a link to a page, a reference, an author, a collection, a series, or something of your own data, with its title or name. Its options are `text`, to show instead, `asIcon`, to show its icon when it has one, and `attributes`, for others of the element.
 - `time`, with `formatDay` or `formatDate`, for a date.
 - `list`, for the members of a collection, or series, `content`, for the rendered Markdown of the page, and `renderMarkdown`, for any other.
+- `types`, for the [members of a collection](#objects) as objects of their own types.
 - `site` and `page`, for anything else.
 
-A template is code, which runs when the site is built. In TypeScript, its type is `ITypeTemplate`.
+A template is code, which runs when the site is built. In TypeScript, its type is `ITemplate`.
 
 
 ### Objects
 
-Templates get objects, whose classes are those of [`@rdf-link/object`](https://github.com/rdf-link/object): `Page`, `Author`, `Link` and so on. Their properties are the RDF of the site, so what a page refers to is an object too: `[...page.authors].map(({ name }) => name)`. RDF has no order for several values, so sort those that need one. `site` also has:
+Templates get objects, whose classes are those of [`@rdf-link/object`](https://github.com/rdf-link/object): `Page`, `Author`, `Referenceable` and so on. Their properties are the RDF of the site, so what a page refers to is an object too: `[...page.authors].map(({ name }) => name)`. RDF has no order for several values, so sort those that need one. `site` and `types` also have:
 
 | | |
 | --- | --- |
 | `site.page('/one')` | The page at an address |
-| `site.articles` | The articles, newest first |
-| `site.collection('event')` | A collection, or series, by name |
-| `site.members(collection)` | Its members, as objects, in the order that lists show them |
-| `site.author('ada')`, `site.pagesBy(author)` | An author, by name, and what they wrote or contributed to |
-| `site.item(page)` | A thing as an object of its own type, with the properties that it declares |
-| `site.placeOf(collection)` | The address that shows a collection, a series or an author |
+| `site.author('ada')`, `site.collection('event')` | An author, and a collection or a series, by identifier |
+| `site.iri('one')` | The URI of what has an identifier |
 | `site.local(address)`, `site.absolute(url)` | An address on the site from a full one, and the other way around |
+| `types.members(collection)` | The members of a collection, as objects, in the order that lists show them |
+| `types.object(page)` | A thing as an object of its own type, with the properties that it declares |
+| `types.nameOf(page)` | The name of the type of a page |
 
 The things of your own types are objects as well: `type/event.yml` gives a class that extends `Page` with a property for each that it declares, one value with a `maxCount` of `1`, or else a `Set`. Dates are JavaScript's, with their `text` as written, a `File` or a `Page` is an object, and the others are text, numbers, `true` or `false`.
 
@@ -354,15 +441,19 @@ Its class has to be its own: no other type, of the site or of every site, can ha
 
 ### Templates of pages
 
-Any page can name a template, whatever its type, with `template`: `template: home` is `template/home.ts`. It works in the same way, and comes before one for the type of the page. In [`pageDefaults`](#page-defaults), it can be for all the pages of a type, such as `Article`, or for one without a file, such as `/authors`. The feed and `robots.txt` have none.
+Every page has a template, which `template` names, whatever the type of the page: `template: poster` is `template/poster.ts`. It works in the same way, and comes before one for the type of the page. In [`pageDefaults`](#page-defaults), it can be for all the pages of a type, or for a default page, such as `/authors`.
 
-These are there for any page, and one of your own with the same name replaces it, such as `template/home.ts`. Each starts with the description of the page and its Markdown:
+These are there for any site, and one of your own with the same name replaces it:
 
-| Name | Content | Default page |
-| --- | --- | --- |
-| `home` | The first articles, series and documentation | `/` |
-| `not-found` | Links to the related pages | `/404` |
-| `bookmarks` | The pages that a reader has bookmarked | `/bookmarks` |
+| Name | Content |
+| --- | --- |
+| `page` | The Markdown of the page, with the properties of a type of your own |
+| `article` | The colophon, with the author, dates and tags, then the Markdown |
+| `collection` | The Markdown, then the members of the collection |
+| `list`, `bookmarks` | A list, for a [part of a page](#templates-in-a-page) |
+| `html`, `md`, `ttl` | A page in each format. `html` has the template of the page in it |
+| `feed`, `robots`, `sitemap` | The pages with that content |
+| `favicon`, `shapes` | The [files](#files) with that content |
 
 
 ### Collection pages
@@ -380,15 +471,33 @@ pageSize: 20
 With `pageSize`, which is optional, it shows that many members at a time.
 
 
-### Lists in a page
+### Templates in a page
 
-Any Markdown page can list a collection, or series, with a line such as:
+A line of Markdown can include a template, with options. `list` shows a collection, or series:
 
 ```markdown
 {{ list event limit=3 }}
 ```
 
 With `limit`, which is optional, it shows the first members, then a link to the collection's page, if there are more and it has one.
+
+A template of your own works too: `{{ poster size=large }}` includes `template/poster.ts`, which gets the page, the view, and `{ size: 'large' }`. A name after that of the template is its `of`, such as `event` above.
+
+
+### Links in a page
+
+A link in Markdown can name a page of the site, or a [reference](#references), instead of giving its address:
+
+```markdown
+See [the class][link:schema-article], [link:schema-article][] and [styles][].
+```
+
+- `[text][name]` has the text given, and `[name][]`, or `[][name]`, the title of what it leads to.
+- A definition in the page itself, such as `[name]: https://example.org/`, comes first.
+- `[name]` alone stays text.
+- The build stops when nothing has the name. The text of a link to a page that is left out shows without a link.
+
+The published Markdown ends with the address of each name, so that other tools can follow these links.
 
 
 ## Architecture
@@ -398,16 +507,16 @@ The package is the last of a stack, in which each has a single concern:
 1. [`ontology`](https://github.com/rdf-link/ontology) defines the terms.
 1. [`shapes`](https://github.com/rdf-link/shapes) says what the RDF of each class can be, and [`vocabulary`](https://github.com/rdf-link/vocabulary) has the terms as constants.
 1. [`object`](https://github.com/rdf-link/object) has classes for things described with them, which read and write RDF.
-1. `site`, this package, turns a folder into those objects, and the objects into a website.
+1. `site`, this package, turns a folder into a knowledge graph, and writes the objects that read it as a website.
 
-A site is built in steps, in `src/build/load.ts`, and each only has what the one before gave:
+A site is built in steps:
 
-1. Read the files.
-1. Check what is written, with the file and property of each problem.
-1. Resolve it: the defaults, the default pages, and what is left out.
-1. Describe it as RDF, with the objects.
-1. Validate the RDF, with [`shacl-engine`](https://github.com/rdf-ext/shacl-engine).
-1. Render the objects, with the templates.
+1. **Read** the YAML and the Markdown as entries: the site, and each of its pages, files, authors and so on, with the defaults.
+1. **Turn** them into one knowledge graph, as [JSON-LD](https://www.w3.org/TR/json-ld11/), whose context gives every key its term.
+1. **Validate** the graph against the shapes, with [`shacl-engine`](https://github.com/rdf-ext/shacl-engine).
+1. **Write** each page of the site with its template, in each of its formats, and each file from its source.
+
+Templates only have the site, an object that reads the graph, and the text of the Markdown, which RDF has no place for.
 
 Its folders are:
 
@@ -417,41 +526,19 @@ Its folders are:
 
 In `src`, `cli.ts` is the command, `mod.ts` has what a site's own files, or another program, can import, and the folders are:
 
-- `build`: runs the steps, writes the website, and serves it locally.
-- `template`: renders the website's files. Each template of a page gets a `view`, in `view.ts`: the page, the site, and what it needs to write HTML.
-  - `layout`: HTML document around every page.
-  - `page`: content of each type of page.
-  - `default`: the pages and icons that every site has.
-  - `element`: smaller parts of layouts and pages. `member.ts` has how each kind of member shows in a list.
-- `site`: the site as an object, for templates, with ways to find what it has.
-- `rdf`: writes what a site says as RDF, checks it against the shapes, and writes it as Turtle.
-- `read`: reads the files, checks them, and adds the defaults, which are in its `default` folder.
-- `shape`: what the files of a site can have.
-- `utils`: shared functions for dates, lists, Markdown, markup and URLs.
-- `component`: web components, which run in the browser.
-- `style`: stylesheets, combined into one.
+- `default`: what every site has, laid out as the folder of a site: `config.yml`, `data` and `page`. It also has `context.yml`, the JSON-LD context, and `model.yml`, which says what the entries of each file of data are.
+- `read`: reads the files, adds the defaults, and works out what follows from them, such as the members of a collection.
+- `rdf`: the graph, its context and shapes, and the checks.
+- `type`: the types that a site declares.
+- `site`: what there is to publish: the site, the objects of its things, and their addresses.
+- `template`: the templates. Each gets what it shows, and a `view`, in `view.ts`.
+  - `layout`: the HTML document around every page.
+  - `element`: smaller parts of pages. `member.ts` has how each kind of member shows in a list.
+- `build`: runs the steps, writes the files to a folder, and serves them locally.
+- `utils`: shared functions for dates, lists, Markdown, markup and addresses.
+- `component`, `icon` and `style`: sources of the scripts, icons and stylesheet, for `default/data/asset.yml`.
 
-From `build` to `utils`, each folder only depends on those after it, and is used through its `mod.ts`, but for `utils`, whose files are used on their own.
-
-
-### Shapes
-
-`src/shape` says once what each type can have, in a line for each property:
-
-```ts
-export const Link = new Shape(LinkObject, PAGE.Link, {
-  title: optional(PAGE.title, PageText),
-  url: required(PAGE.url, LinkAddress),
-  tag: many(PAGE.tag, Tag, 'tags'),
-})
-```
-
-- The class of its objects, from `@rdf-link/object`, and its class in RDF.
-- For each property, how many values it has: `required`, `optional`, `many`, or `ordered`. `derived` is for one that is worked out, so never written.
-- Its term, and the kind of its values, in `value.ts`, which has how each is checked, and what it is on the object.
-- Its name on the object, when it has another there, such as `tags`. TypeScript checks that the object has it. `null` is for one that `src/rdf` writes itself.
-
-The checks, the RDF and the TypeScript types of what is written, such as `IFrontMatter`, all come from these. To add a property, add its line, then show it in a template. The shapes of the RDF itself are in `@rdf-link/shapes`.
+To add a property, add its term to `context.yml`, then show it in a template. Its values are checked by the kind that the context gives it, and by the shapes, in `@rdf-link/shapes`. To add a format of pages, add a template with the name of its extension, then that extension to `PAGE_FORMATS`, in `src/utils/url.ts`.
 
 
 ## Container

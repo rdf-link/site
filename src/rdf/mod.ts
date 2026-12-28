@@ -1,6 +1,6 @@
-/* The site as RDF: written, checked, and as Turtle. */
-export { addresses } from './address.ts'
-export { describeSite, type IDescription } from './describe.ts'
-export { ownShapes, PUBLISHED } from './shapes.ts'
-export { writeTurtle } from './turtle.ts'
-export { validate } from './validate.ts'
+/* The site as RDF: its knowledge graph, from its entries, and the shapes it conforms to. */
+export { problemsInEntries, problemsInTypes } from './check.ts'
+export { contextOf, type Context } from './context.ts'
+export { graphOf, type IGraph } from './graph.ts'
+export { PUBLISHED, shapesOf } from './shapes.ts'
+export { problemsIn } from './validate.ts'

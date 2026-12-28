@@ -1,0 +1,12 @@
+# What the search window can filter pages by, with what each is called in it. A
+# site adds them in searchFilter, in config.yml, and can call one something else, as
+# in tag: { label: Topic }
+author: { id: pageNs:author, label: Author }
+dateIssued: { id: resourceNs:dateIssued, label: Published }
+dateModified: { id: resourceNs:dateModified, label: Updated }
+priorVersion: { id: resourceNs:priorVersion, label: Prior version }
+series: { id: pageNs:series, label: Series }
+status: { id: pageNs:status, label: Status }
+tag: { id: resourceNs:tag, label: Tag }
+type: { id: rdf:type, label: Type }
+versionNumber: { id: resourceNs:versionNumber, label: Version }

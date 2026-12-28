@@ -1,17 +1,20 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
+import { fileURLToPath } from 'node:url'
 import { DataFactory, Parser, Store } from 'n3'
 import { Validator } from 'shacl-engine'
-import { render } from '../src/mod.ts'
 import { PUBLISHED } from '../src/rdf/mod.ts'
+import { render } from '../src/mod.ts'
 import { siteWith } from './fixture.ts'
 
 const FILES = {
-  'config.yml': 'title: { en: Test, fr: Essai }\nurl: https://example.org\nauthor: ada\nlogo: "/a.svg#root"\nheaderNavigation: [/two, /articles]\nsearchFilter: [type, tag]\nfeed: { collection: [article, examples] }\npageDefaults: { language: en, status: Draft, format: [html, md, ttl], override: { targetClass: Article, outlineMinLevel: 2 } }\n',
-  'data/author.yml': 'ada: { authorName: Ada, authorBio: Wrote *programs*., authorLink: example }\n',
+  'config.yml': 'title: { en: Test, fr: Essai }\nurl: https://example.org\nauthor: ada\nlogo: "/a.svg"\nheaderNavigation: [link:two, link:articles]\nsearchFilter: [type, tag]\npageDefaults: { language: en, status: Draft, format: [html, md, ttl], override: { targetClass: Article, outlineMinLevel: 2 } }\n',
+  'data/author.yml': 'ada: { authorName: Ada, authorBio: Wrote *programs*., authorLink: link:example }\n',
   'data/collection.yml': 'gig: { title: Gigs, memberType: Gig }\n',
+  'data/page.yml': '/feed.xml: { collection: [article, examples] }\n',
   'data/gig.yml': 'launch: { title: Launch, startDate: 2027-03-04T18:00Z, seats: 20, price: 9.5, page: /two, url: https://example.com/gig }\n',
-  'data/link.yml': 'example: { title: Example, url: https://example.com/, tag: Pen, dateReferenced: 2026-01-01 }\ntwo: { url: /two, title: Deux, icon: /one.svg }\n',
+  'data/reference.yml': 'example: { title: Example, target: https://example.com/, tag: Pen, dateCreated: 2026-01-01 }\ntwo: { target: /two, title: Deux, icon: /one.svg }\n',
   'data/page-series.yml': 'examples: { title: Examples, page: [/two, /one] }\n',
   'type/gig.yml': 'class: https://schema.org/Event\nproperty:\n  startDate: { path: https://schema.org/startDate, datatype: Date, minCount: 1, maxCount: 1 }\n  seats: { path: https://example.com/seats, datatype: Integer }\n  price: { path: https://example.com/price, datatype: Number }\n  page: { path: https://example.com/page, class: Page }\n',
   'type/recipe.yml': 'class: https://schema.org/Recipe\nsubClassOf: Page\nproperty:\n  recipeYield: { path: https://schema.org/recipeYield, datatype: Text, minCount: 1 }\n',
@@ -25,10 +28,10 @@ about: https://example.com/thing
 dateIssued: 2026-01-01
 dateModified: 2026-01-02T10:00+01:00
 headingStyle: Numbered
-parent: [/articles, /two]
+breadcrumb: [/articles, /two]
 image: /img/one.jpg
-priorVersion: [{ version: "0.9", url: https://example.com/one }, /two]
-related: [example, /two]
+priorVersion: [{ versionNumber: "0.9", url: https://example.com/one }, /two]
+related: [link:example, /two]
 tag: [Pen, Ink]
 translation: { language: fr, url: https://example.com/fr }
 ---
@@ -46,6 +49,7 @@ function graphsOf(files: Map<string, string>) {
 const factory = { ...DataFactory, dataset: () => new Store() }
 
 const PAGE = 'https://ns.rdf.link/page/'
+const RESOURCE = 'https://ns.rdf.link/resource/'
 
 const SUBCLASS = 'http://www.w3.org/2000/01/rdf-schema#subClassOf'
 
@@ -60,17 +64,49 @@ test('publishes shapes that all the Turtle of a site conforms to', async (t) => 
   assert.deepEqual(await problemsOf(shapes, data), [])
   /* With the subclasses too, which make the feed a page */
   const { namedNode } = DataFactory
-  for (const name of ['Article', 'CollectionPage', 'Documentation', 'Link', 'RobotsPage']) data.addQuad(namedNode(PAGE + name), namedNode(SUBCLASS), namedNode(`${PAGE}Page`))
+  for (const name of ['Article', 'CollectionPage', 'Documentation', 'RobotsPage']) data.addQuad(namedNode(PAGE + name), namedNode(SUBCLASS), namedNode(`${PAGE}Page`))
   data.addQuad(namedNode(`${PAGE}FeedPage`), namedNode(SUBCLASS), namedNode(`${PAGE}CollectionPage`))
   data.addQuads(shapes.getQuads(null, SUBCLASS, null, null))
   assert.deepEqual(await problemsOf(shapes, data), [])
   assert.deepEqual(data.getObjects('https://example.org/one.ttl', 'http://www.w3.org/ns/shacl#shapesGraph', null).map(({ value }) => value), ['https://example.org/shapes.ttl'])
 })
 
-test('gives a link to a page without Turtle the title of the page', async (t) => {
-  const { data, shapes } = graphsOf(render(await siteWith(t, { ...FILES, 'page/plain.md': '---\ntitle: Plain\nformat: html\n---\n', 'data/link.yml': `${FILES['data/link.yml']}plain: { url: /plain }\n` })))
-  const valuesOf = (name: string) => data.getObjects('https://example.org/#link-plain', PAGE + name, null).map(({ value }) => value)
-  assert.deepEqual([valuesOf('title'), valuesOf('url')], [['Plain'], ['/plain']])
+/* The terms that say more of a thing that has them, or that they are said of */
+const RDFS_ = 'http://www.w3.org/2000/01/rdf-schema#'
+const TYPE = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type'
+
+/* Everything that the ontologies say of the data: what the domain and the range of each property, and the
+   subclasses, make of each thing */
+function withInferences(data: Store): Store {
+  const { namedNode } = DataFactory
+  const ontologies = new Store(['file', 'page', 'resource', 'site'].flatMap((name) => new Parser().parse(readFileSync(fileURLToPath(import.meta.resolve(`@rdf-link/ontology/${name}`)), 'utf8')))
+    .map(({ subject, predicate, object }) => DataFactory.quad(subject, predicate, object)))
+  /* With what the file ontology says of each format */
+  const all = new Store([...data, ...ontologies])
+  for (let size = -1; size !== all.size;) {
+    size = all.size
+    for (const { subject, predicate, object } of [...all]) {
+      for (const domain of ontologies.getObjects(predicate, `${RDFS_}domain`, null)) all.addQuad(subject, namedNode(TYPE), domain)
+      if (object.termType !== 'Literal') for (const range of ontologies.getObjects(predicate, `${RDFS_}range`, null)) all.addQuad(object, namedNode(TYPE), range)
+      if (predicate.value === TYPE) for (const parent of all.getObjects(object, SUBCLASS, null)) all.addQuad(subject, predicate, parent)
+    }
+  }
+  return all
+}
+
+test('says nothing that the ontologies make wrong', async (t) => {
+  const { data, shapes } = graphsOf(render(await siteWith(t, FILES)))
+  data.addQuads(shapes.getQuads(null, SUBCLASS, null, null))
+  assert.deepEqual(await problemsOf(shapes, withInferences(data)), [])
+  /* A page is one by what the site says of it, even without its type */
+  data.removeQuads(data.getQuads('https://example.org/404', null, null, null))
+  assert.ok((await problemsOf(shapes, withInferences(data))).includes('404 title MinCountConstraintComponent '))
+})
+
+test('gives a reference to a page without Turtle the title of the page', async (t) => {
+  const { data, shapes } = graphsOf(render(await siteWith(t, { ...FILES, 'page/plain.md': '---\ntitle: Plain\nformat: html\n---\n', 'data/reference.yml': `${FILES['data/reference.yml']}plain: { target: /plain }\n` })))
+  const valuesOf = (name: string) => data.getObjects('urn:link:example:plain', RESOURCE + name, null).map(({ value }) => value)
+  assert.deepEqual([valuesOf('title'), valuesOf('target')], [['Plain'], ['https://example.org/plain']])
   assert.deepEqual(await problemsOf(shapes, data), [])
 })
 
@@ -80,8 +116,8 @@ test('has shapes that find what is wrong', async (t) => {
   const one = namedNode('https://example.org/one')
   const [event] = data.getSubjects('http://www.w3.org/1999/02/22-rdf-syntax-ns#type', 'https://schema.org/Event', null)
   data.addQuad(one, namedNode(`${PAGE}status`), namedNode(`${PAGE}Lost`))
-  data.addQuad(one, namedNode(`${PAGE}title`), literal('Another', 'en'))
-  data.addQuad(one, namedNode(`${PAGE}dateCreated`), literal('today'))
+  data.addQuad(one, namedNode(`${RESOURCE}title`), literal('Another', 'en'))
+  data.addQuad(one, namedNode(`${RESOURCE}dateCreated`), literal('today'))
   data.addQuad(one, namedNode(`${PAGE}author`), namedNode('https://example.org/authors#nobody'))
   data.addQuad(one, namedNode(`${PAGE}outlineMaxLevel`), literal('7', namedNode('http://www.w3.org/2001/XMLSchema#integer')))
   data.removeQuads(data.getQuads(event!, 'https://schema.org/startDate', null, null))
@@ -92,10 +128,9 @@ test('has shapes that find what is wrong', async (t) => {
     'startDate MinCountConstraintComponent', 'cake recipeYield MinCountConstraintComponent']) assert.ok(found.includes(expected), `${expected}, in:\n${found}`)
 })
 
-test('has shapes only with Turtle, at an address that no page with Turtle can have', async (t) => {
-  assert.ok(!render(await siteWith(t)).has('shapes.ttl'))
+test('has shapes at an address that no page with Turtle can have', async (t) => {
   const page = (format: string) => ({ 'page/shapes.md': `---\ntitle: Shapes\nformat: ${format}\n---\n` })
-  await assert.rejects(siteWith(t, page('[html, ttl]')), /Shapes can't have the address \/shapes with Turtle/)
+  await assert.rejects(siteWith(t, page('[html, ttl]')), /has the address of \/shapes\.ttl, in data\/asset\.yml/)
   assert.ok(render(await siteWith(t, page('html'))).has('shapes.html'))
 })
 
@@ -103,6 +138,6 @@ test("publishes only the shapes of the site's own types, which import the others
   const shapes = new Store(new Parser().parse(render(await siteWith(t, FILES)).get('shapes.ttl')!))
   const address = 'https://example.org/shapes.ttl'
   assert.deepEqual(shapes.getObjects(address, 'http://www.w3.org/2002/07/owl#imports', null).map(({ value }) => value),
-    ['file', 'page', 'site'].map((name) => `https://shape.rdf.link/${name}/0.1.0`))
+    ['file', 'page', 'resource', 'site'].map((name) => `https://shape.rdf.link/${name}/0.1.0`))
   assert.deepEqual(shapes.getSubjects('http://www.w3.org/1999/02/22-rdf-syntax-ns#type', 'http://www.w3.org/ns/shacl#NodeShape', null).map(({ value }) => value), [`${address}#Gig`, `${address}#Recipe`])
 })

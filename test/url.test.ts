@@ -1,11 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { absoluteUrl } from '../src/utils/url.ts'
+import { extensionOf, fileUrl, pageUrl } from '../src/utils/url.ts'
 
-test('gives the full address of one on the site', () => {
-  const site = 'https://example.org'
-  assert.equal(absoluteUrl(site, '/one'), 'https://example.org/one')
-  assert.equal(absoluteUrl(site, 'https://example.com/'), 'https://example.com/')
-  assert.equal(absoluteUrl(site, undefined), undefined)
-  assert.equal(absoluteUrl(site, null), undefined)
+test('gives the address of a page, by its address or its identifier, and of its files', () => {
+  assert.deepEqual(['one', '/one', 'https://example.com/'].map(pageUrl), ['/one', '/one', 'https://example.com/'])
+  assert.deepEqual(['/one', '/a/b.TTL', '/guide/1.1'].map(extensionOf), [undefined, 'ttl', undefined])
+  assert.deepEqual([['/one', 'ttl'], ['/', 'html'], ['/feed.xml', 'xml']].map(([url, extension]) => fileUrl(url!, extension!)), ['/one.ttl', '/index.html', '/feed.xml'])
 })

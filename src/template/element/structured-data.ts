@@ -4,36 +4,38 @@
    position in it when there is only one, as a position doesn't say in which; every author on the authors page, every series on the series
    page, a series on its own page, and on the page of a collection with a type of
    the site's own, every member, with the addresses that the type declares. */
-import type { Author, CollectionPage, Page, PageSeries } from '@rdf-link/object/page'
+import { PageSeries, type Author, type Collection, type CollectionPage, type Page } from '@rdf-link/object/page'
 import { PAGE } from '@rdf-link/vocabulary'
-import type { OwnType } from '../../shape/mod.ts'
-import type { Website } from '../../site/mod.ts'
+import type { OwnType } from '../../type/own-type.ts'
+import type { Site } from '@rdf-link/object/site'
+import { placeOf } from '../../site/mod.ts'
+import { plainText } from '../../utils/markdown.ts'
 import { withTime } from '../../utils/date.ts'
 import { html, raw } from '../../utils/markup.ts'
-import { authorsOf, lastChanged, tagsOf, titleOf } from '../../utils/order.ts'
+import { authorsOf, byTitle, lastChanged, tagsOf, titleOf } from '../../utils/order.ts'
 import { localName } from '../../utils/words.ts'
 import type { View } from '../view.ts'
 
 export default function structuredData(view: View) {
-  const { page, site } = view
+  const { page, site, types } = view
   const publishers = authorsOf(site)
   const nodes: object[] = [website(publishers, view)]
   const authors = [...publishers]
   if (page.types.has(PAGE.Article)) {
-    const series = site.seriesOf(page)
+    const series = [...page.series].sort(byTitle)
     nodes.push(article(series, publishers, view))
     authors.push(...authorsOf(page))
-    nodes.push(...series.map((part) => seriesNode(part.series, publishers, view)))
+    nodes.push(...series.map((part) => seriesNode(part, publishers, view)))
   }
-  const shown = page.types.has(PAGE.CollectionPage) ? (page as CollectionPage).collection : undefined
+  const collection = page.types.has(PAGE.CollectionPage) ? (page as CollectionPage).collection : undefined
+  const shown = collection && types.object<Collection>(collection)
   if (shown) {
-    const { type } = site.kindOf(shown)
-    const own = site.memberTypeOf(shown)
-    if (type === 'Author') authors.push(...site.members<Author>(shown))
-    if (type === 'PageSeries') nodes.push(...site.members<PageSeries>(shown).map((series) => seriesNode(series, publishers, view)))
-    if (own && !own.isPage) for (const member of site.members(shown)) nodes.push(entryNode(member, own, view))
-    const series = site.asSeries(shown)
-    if (series) nodes.push(seriesNode(series, publishers, view))
+    const { type } = types.kindOf(shown)
+    const own = types.memberTypeOf(shown)
+    if (type === PAGE.Author) authors.push(...types.members<Author>(shown))
+    if (type === PAGE.PageSeries) nodes.push(...types.members<PageSeries>(shown).map((series) => seriesNode(series, publishers, view)))
+    if (own && !own.isPage) for (const member of types.members(shown)) nodes.push(entryNode(member, own, view))
+    if (shown instanceof PageSeries) nodes.push(seriesNode(shown, publishers, view))
   }
   /* Each author once: the site's is often the article's too */
   nodes.push(...[...new Map(authors.map((author) => [author.value, author])).values()].map((author) => person(author, view)))
@@ -52,7 +54,7 @@ const oneOrAll = <Value>(values: Value[]) => (values.length > 1 ? values : value
 
 const articleId = (page: Page) => ({ value: `${page.value}#article` })
 
-const absolute = (url: string | undefined, site: Website) => (url ? site.absolute(url) : undefined)
+const absolute = (url: string | undefined, site: Site) => (url ? site.absolute(url) : undefined)
 
 function website(publishers: Author[], { site, text }: View) {
   return {
@@ -65,7 +67,7 @@ function website(publishers: Author[], { site, text }: View) {
   }
 }
 
-function article(series: { series: PageSeries, position: number }[], publishers: Author[], { page, site, text }: View) {
+function article(series: PageSeries[], publishers: Author[], { page, site, text }: View) {
   const authors = authorsOf(page)
   const modified = lastChanged(page)
   return {
@@ -76,14 +78,14 @@ function article(series: { series: PageSeries, position: number }[], publishers:
     description: text(page.description),
     datePublished: page.dateIssued && withTime(page.dateIssued.text),
     dateModified: modified && withTime(modified.text),
-    version: page.version,
-    creativeWorkStatus: page.version && page.status && localName(page.status).toLowerCase(),
+    version: page.versionNumber,
+    creativeWorkStatus: page.versionNumber && page.status && localName(page.status).toLowerCase(),
     keywords: oneOrAll(tagsOf(page)),
     inLanguage: page.languageTag,
     author: oneOrAll((authors.length > 0 ? authors : publishers).map(reference)),
     publisher: oneOrAll(publishers.map(reference)),
-    isPartOf: [reference(site), ...series.map((part) => reference(part.series))],
-    position: series.length === 1 ? series[0]?.position : undefined,
+    isPartOf: [reference(site), ...series.map((part) => reference(part))],
+    position: series.length === 1 ? series[0]?.positionOf(page) : undefined,
   }
 }
 
@@ -91,7 +93,7 @@ function seriesNode(series: PageSeries, publishers: Author[], { site, text }: Vi
   return {
     '@type': 'CreativeWorkSeries',
     '@id': series.value,
-    url: absolute(site.placeOf(series), site),
+    url: absolute(placeOf(series, site), site),
     name: titleOf(series),
     description: text(series.description),
     hasPart: (series.pages ?? []).map((page) => (page.types.has(PAGE.Article) ? reference(articleId(page)) : { url: page.value })),
@@ -100,7 +102,7 @@ function seriesNode(series: PageSeries, publishers: Author[], { site, text }: Vi
 }
 
 function entryNode(item: Page, type: OwnType, { site, text }: View) {
-  const own = Object.entries(type.own).map(([name, property]) => [term(property.path), oneOrAll(property.of(item, name).map(property.declared.json))])
+  const own = type.properties.map((property) => [term(property.path), oneOrAll(property.json(item))])
   return {
     '@type': term(type.class),
     url: absolute(item.url, site),
@@ -113,13 +115,13 @@ function entryNode(item: Page, type: OwnType, { site, text }: View) {
 /* The terms of schema.org go by their names, as the context has them */
 const term = (address: string) => address.replace(/^https?:\/\/schema\.org\/(?=\w+$)/, '')
 
-function person(author: Author, { site, text }: View) {
+function person(author: Author, { renderMarkdown, site, text }: View) {
   return {
     '@type': 'Person',
     '@id': author.value,
-    url: absolute(site.placeOf(author), site),
+    url: absolute(placeOf(author, site), site),
     name: author.name,
     image: author.picture?.value,
-    description: text(author.bio),
+    description: plainText(renderMarkdown(text(author.bio) ?? '')) || undefined,
   }
 }

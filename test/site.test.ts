@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import type { CollectionPage, Page } from '@rdf-link/object/page'
+import type { CollectionPage, Page, PageSeries } from '@rdf-link/object/page'
 import { render } from '../src/mod.ts'
+import { addressOf, placeOf } from '../src/site/mod.ts'
+import { pagesBy } from '../src/template/element/authors.ts'
 import { siteWith } from './fixture.ts'
 
 const series = (...pages: string[]) => `examples:\n  title: Examples\n  page: [${pages.join(', ')}]\n`
@@ -11,12 +13,12 @@ const config = (properties: string) => `title: Test site\nurl: https://example.o
 const titleOf = ({ title }: { title: Map<string, string> }) => [...title.values()][0]
 
 test('gives pages the defaults of their type', async (t) => {
-  const { site } = await siteWith(t)
+  const { site, types } = await siteWith(t)
   const one = site.page('/one')!
-  assert.deepEqual([site.typeOf(one), one.languageTag, one.inFeed, one.outlineMinLevel], ['Article', 'en-GB', true, 2])
+  assert.deepEqual([types.nameOf(one), one.languageTag, one.inFeed, one.outlineMinLevel], ['Article', 'en-GB', true, 2])
   const help = site.page('/help')!
-  assert.deepEqual([site.typeOf(help), help.inFeed], ['Documentation', false])
-  assert.equal(site.typeOf(site.page('/articles')!), 'CollectionPage')
+  assert.deepEqual([types.nameOf(help), help.inFeed], ['Documentation', false])
+  assert.equal(types.nameOf(site.page('/articles')!), 'CollectionPage')
 })
 
 test('has defaults for a page itself before those for its type, in any order', async (t) => {
@@ -39,80 +41,80 @@ test('lets a page change its type, and turn a default off', async (t) => {
 })
 
 test('lists articles newest first, then those without a date', async (t) => {
-  const { site } = await siteWith(t, { 'page/a.md': '---\ntype: Article\ntitle: A\n---\n' })
-  assert.deepEqual(site.articles.map(({ url }) => url), ['/two', '/one', '/a'])
+  const { site, types } = await siteWith(t, { 'page/a.md': '---\ntype: Article\ntitle: A\n---\n' })
+  assert.deepEqual(types.members(site.collection('article')!).map(({ url }) => url), ['/two', '/one', '/a'])
 })
 
 test('has objects for all that a page refers to', async (t) => {
-  const { site } = await siteWith(t, { 'page/one.md': '---\ntitle: One\nauthor: ada\nrelated: [example, /two, authors]\nparent: /help\ndateIssued: 2026-01-01\n---\n' })
+  const { site } = await siteWith(t, { 'page/one.md': '---\ntitle: One\nauthor: ada\nrelated: [link:example, /two, authors]\nbreadcrumb: /help\ndateIssued: 2026-01-01\n---\n' })
   const one = site.page('/one')!
   assert.deepEqual([...one.authors].map(({ name }) => name), ['Ada'])
-  assert.deepEqual([...one.related].map((item) => [titleOf(item), item.url]).sort(), [['Authors', '/authors'], ['Example', 'https://example.com/'], ['Two', '/two']])
-  assert.deepEqual(one.parents?.map(titleOf), ['Help'])
+  assert.deepEqual([...one.related].map((item) => [titleOf(item), addressOf(item, site)]).sort(), [['Authors', '/authors'], ['Example', 'https://example.com/'], ['Two', '/two']])
+  assert.deepEqual(one.breadcrumb?.map(titleOf), ['Help'])
   assert.deepEqual([one.dateIssued?.text, one.dateIssued?.hasTime], ['2026-01-01', false])
   assert.equal(site.page('/missing'), undefined)
 })
 
-test('has the links that every site has, which the site can change, remove or add to', async (t) => {
-  const { site, written } = await siteWith(t, {
-    'config.yml': config('repository: https://github.com/example/site\nfeed: { url: /blog/atom.xml, title: News }\nfooterNavigation: [/one, authors, example, source-code, feed, /help]'),
-    'data/link.yml': 'one:\n  url: /one\n  icon: /one.svg\nauthors:\n  title: People\ntop:\nexample:\n  title: Example\n  url: https://example.com/\n  tag: [A, B]\n  dateReferenced: 2026-01-01\n',
-  })
-  assert.deepEqual(Object.keys(written.links).sort(), ['articles', 'authors', 'bookmarks', 'example', 'feed', 'home', 'mit-license', 'one', 'series', 'source-code'])
-  assert.deepEqual(site.footerNavigation?.map((item) => [titleOf(item), item.url, item.icon && site.local(item.icon.value)]), [
+test('has the references that every site has, which the site can change, remove or add to', async (t) => {
+  const files = {
+    'config.yml': config('gitSourceControlUri: https://github.com/example/site\nfooterNavigation: [link:one, link:authors, link:example, link:source-code, link:feed, /help]'),
+    'data/reference.yml': 'one:\n  target: /one\n  icon: /one.svg\nauthors:\n  title: People\ntop:\nexample:\n  title: Example\n  target: https://example.com/\n  tag: [A, B]\n  dateCreated: 2026-01-01\nsource-code:\n  title: Source code on GitHub\n  target: https://github.com/example/site\n  icon: /icon/github.svg\n',
+  }
+  const { site } = await siteWith(t, files)
+  assert.deepEqual(site.footerNavigation?.map((item) => [titleOf(item), addressOf(item, site), item.icon && site.local(item.icon.value)]), [
     ['One', '/one', '/one.svg'],
     ['People', '/authors', '/icon/author.svg'],
     ['Example', 'https://example.com/', undefined],
     ['Source code on GitHub', 'https://github.com/example/site', '/icon/github.svg'],
-    ['News', '/blog/atom.xml', '/icon/rss.svg'],
+    ['Feed', '/feed.xml', '/icon/rss.svg'],
     /* A page without a link is itself */
     ['Help', '/help', undefined],
   ])
-  const [example] = [...site.links].filter(({ url }) => url === 'https://example.com/')
-  assert.deepEqual([[...example!.tags].map(({ string }) => string), example!.dateReferenced?.text], [['A', 'B'], '2026-01-01'])
-  /* Only its own */
-  assert.deepEqual([...site.links].map(({ url }) => url), ['/one', 'https://example.com/'])
+  const [example] = [...site.references].filter(({ target }) => target === 'https://example.com/')
+  assert.deepEqual([[...example!.tags].map(({ string }) => string), example!.dateCreated?.text], [['A', 'B'], '2026-01-01'])
+  /* All of them, but the one that it removes */
+  assert.deepEqual([...site.references].map(({ identifier }) => identifier).sort(), ['articles', 'authors', 'bookmarks', 'example', 'feed', 'home', 'mit-license', 'one', 'series', 'source-code'].sort())
+  assert.equal(example!.value, 'urn:link:example:example')
 
-  const without = await siteWith(t, { 'config.yml': config('feed:'), 'page/index.md': '---\ntype: Page\ntitle: Welcome\nurl: /\n---\n' })
-  assert.deepEqual(['home', 'feed', 'source-code'].map((name) => name in without.written.links), [true, false, false])
-  assert.equal(without.site.feed, undefined)
+  const { site: withoutFeed } = await siteWith(t, { 'data/page.yml': '/feed.xml:\n' })
+  assert.equal(withoutFeed.feed, undefined)
+  assert.ok(![...withoutFeed.references].some(({ identifier }) => identifier === 'feed'))
 })
 
-test('has the files of its asset folder, each with the format of its extension', async (t) => {
-  const { site } = await siteWith(t, { 'asset/CNAME': '', 'asset/.DS_Store': '', 'asset/img/My photo.JPG': '' })
+test('has the assets that it declares, each with the format of its extension', async (t) => {
+  const { site } = await siteWith(t, { 'asset/CNAME': '', 'asset/img/My photo.JPG': '' })
   const formats = Object.fromEntries([...site.assets].map(({ url, format }) => [url, format?.mediaType]))
   assert.equal(formats['/img/My%20photo.JPG'], 'image/jpeg')
   assert.equal(formats['/a.svg'], 'image/svg+xml')
   assert.ok('/CNAME' in formats && formats['/CNAME'] === undefined)
-  assert.ok(!('/.DS_Store' in formats))
 })
 
 test('finds the series of a page', async (t) => {
   const partsOf = async (content: string, url: string) => {
     const { site } = await siteWith(t, { 'data/page-series.yml': content })
-    return site.seriesOf(site.page(url)!).map(({ series: item, position }) => [site.nameOf(item), position])
+    const page = site.page(url)!
+    return [...page.series].map((item) => [item.identifier, item.positionOf(page)]).sort()
   }
   assert.deepEqual(await partsOf(series('/two', '/one'), '/one'), [['examples', 2]])
   assert.deepEqual(await partsOf(series('/two', '/one'), '/help'), [])
-  /* By their titles */
   assert.deepEqual(await partsOf(`${series('/two', '/one')}basics:\n  title: Basics\n  page: /one\n`, '/one'), [['basics', 1], ['examples', 2]])
 })
 
 test('stops on series it cannot show', async (t) => {
   const load = (content: string) => siteWith(t, { 'data/page-series.yml': content })
-  await assert.rejects(load(series('/missing')), /examples: page names \/missing, which is not a page/)
-  await assert.rejects(load(series('/one', '/one')), /examples lists \/one more than once/)
-  await assert.rejects(load('examples:\n  page: [/one]\n'), /examples: title is missing/)
-  await assert.rejects(load('My series:\n  title: Mine\n'), /lowercase letters/)
+  await assert.rejects(load(series('/missing')), /examples: page names \/missing, which is not on this site/)
+  await assert.rejects(load(series('/one', '/one')), /examples: lists \/one more than once/)
+  await assert.rejects(load('examples:\n  page: [/one]\n'), /examples: title: is missing/)
+  await assert.rejects(load('My series:\n  title: Mine\n'), /must be a name without spaces/)
 })
 
 test('has pages without a type as articles, with their defaults', async (t) => {
-  const { site } = await siteWith(t, { 'page/one.md': '---\ntitle: One\n---\n', 'page/two.md': '---\ntitle: Two\ntype:\n---\n' })
-  assert.deepEqual(site.articles.map(({ url, outlineMinLevel }) => [url, outlineMinLevel]), [['/one', 2], ['/two', 2]])
+  const { site, types } = await siteWith(t, { 'page/one.md': '---\ntitle: One\n---\n', 'page/two.md': '---\ntitle: Two\ntype:\n---\n' })
+  assert.deepEqual(types.members(site.collection('article')!).map(({ url, outlineMinLevel }) => [url, outlineMinLevel]), [['/one', 2], ['/two', 2]])
 })
 
 test('stops on two pages with one address, and a page without front matter', async (t) => {
-  await assert.rejects(siteWith(t, { 'page/one.md': '---\ntype: Article\ntitle: One\nurl: /two\n---\n' }), /Two pages have the address \/two/)
+  await assert.rejects(siteWith(t, { 'page/one.md': '---\ntype: Article\ntitle: One\nurl: /two\n---\n' }), /two has the address of one, in page\/one\.md/)
   await assert.rejects(siteWith(t, { 'page/one.md': 'Text' }), /one\.md has no front matter/)
 })
 
@@ -120,14 +122,14 @@ test('stops on what only its RDF shows to be wrong, with what is', async (t) => 
   await assert.rejects(siteWith(t, {
     'page/one.md': '---\ntitle: One\ntranslation: { language: fr, url: /two }\n---\n',
     'page/two.md': '---\ntitle: Two\nlanguage: de\n---\n',
-  }), /its shapes do not allow:\n- https:\/\/example\.org\/two: language: [^\n]+$/)
+  }), /page\/two\.md: language: [^\n]+$/)
 })
 
 test('has a page for articles, authors and series, which the site can replace or remove', async (t) => {
   const pages = async (files: Record<string, string>) => {
-    const { site } = await siteWith(t, files)
-    return [...site.pages].filter((page) => site.typeOf(page) === 'CollectionPage')
-      .map((page) => [page.url, titleOf(page), site.nameOf(site.item<CollectionPage>(page).collection!)]).sort()
+    const { site, types } = await siteWith(t, files)
+    return [...site.pages].filter((page) => types.nameOf(page) === 'CollectionPage')
+      .map((page) => [page.url, titleOf(page), types.object<CollectionPage>(page).collection!.identifier]).sort()
   }
   assert.deepEqual(await pages({}), [['/articles', 'Articles', 'article'], ['/authors', 'Authors', 'author'], ['/series', 'Series', 'page-series']])
   const own = (more = '') => ({ 'page/writing.md': `---\ntype: CollectionPage\ntitle: Writing\ncollection: article\n${more}---\n` })
@@ -136,12 +138,12 @@ test('has a page for articles, authors and series, which the site can replace or
 })
 
 test('has the collections of every site, its own, and its series', async (t) => {
-  const { site } = await siteWith(t, { 'data/collection.yml': 'article: { title: Writing }\nevent: { title: Events, memberType: https://schema.org/Event }\n', 'data/event.yml': 'launch: { title: Launch }\n', 'data/page-series.yml': series('/two') })
+  const { site, types } = await siteWith(t, { 'data/collection.yml': 'article: { title: Writing }\nevent: { title: Events, memberType: https://schema.org/Event }\n', 'data/event.yml': 'launch: { title: Launch }\n', 'data/page-series.yml': series('/two') })
   const article = site.collection('article')!
-  assert.deepEqual([site.nameOf(article), site.placeOf(article), titleOf(article), [...article.memberTypes]], ['article', '/articles', 'Writing', ['https://ns.rdf.link/page/Article']])
+  assert.deepEqual([article.identifier, placeOf(article, site), titleOf(article), [...article.memberTypes]], ['article', '/articles', 'Writing', ['https://ns.rdf.link/page/Article']])
   const event = site.collection('event')!
-  assert.deepEqual([site.placeOf(event), titleOf(event), [...event.memberTypes], site.members(event).map(titleOf)], [undefined, 'Events', ['https://schema.org/Event'], ['Launch']])
-  assert.equal(site.placeOf(site.collection('examples')!), '/series#examples')
+  assert.deepEqual([placeOf(event, site), titleOf(event), [...event.memberTypes], types.members(event).map(titleOf)], [undefined, 'Events', ['https://schema.org/Event'], ['Launch']])
+  assert.equal(placeOf(site.collection('examples')!, site), '/series#examples')
   assert.equal(site.collection('missing'), undefined)
 })
 
@@ -153,14 +155,14 @@ test('finds what each author is the author of: pages, and contributions to them'
     'page/two.md': '---\ntitle: Two\nauthor: bob\npublished: false\n---\n',
     'page/help.md': '---\ntype: Documentation\ntitle: Help\nauthor: bob\n---\n',
   })
-  const pagesBy = (name: string) => {
-    const { written, contributed } = site.pagesBy(site.author(name))
+  const by = (name: string) => {
+    const { written, contributed } = pagesBy(site.author(name)!, site)
     return [written.map(({ url }) => url), contributed.map(({ page, contributions }) => [page.url, ...contributions.map(({ description }) => [...description.values()][0])])]
   }
-  /* Not the feed, nor the bookmarks and 404 pages, which take the default author */
-  assert.deepEqual(pagesBy('ada'), [['/one', '/'], []])
-  assert.deepEqual(pagesBy('eve'), [['/one'], []])
-  assert.deepEqual(pagesBy('bob'), [['/help'], [['/one', 'Review', 'Translation']]])
+  /* Not the feed, nor the 404 page, which take the default author */
+  assert.deepEqual(by('ada'), [['/one', '/bookmarks', '/'], []])
+  assert.deepEqual(by('eve'), [['/one'], []])
+  assert.deepEqual(by('bob'), [['/help'], [['/one', 'Review', 'Translation']]])
 })
 
 /* A type of data and a type of page, with what their files of the object folder add */
@@ -172,17 +174,13 @@ const TYPES = {
 
 test("has objects of the site's own types, with their properties, and what the site adds", async (t) => {
   const object = 'export default (Gig) => class extends Gig { get days() { return Math.ceil((this.endDate - this.startDate) / 864e5) + 1 } }\n'
-  const { site } = await siteWith(t, { ...TYPES, 'object/gig.js': object })
-  const [gig] = site.members<Page & Record<string, any>>(site.collection('gig')!) as [Page & Record<string, any>]
+  const { site, types } = await siteWith(t, { ...TYPES, 'object/gig.js': object })
+  const [gig] = types.members<Page & Record<string, any>>(site.collection('gig')!) as [Page & Record<string, any>]
   assert.deepEqual([titleOf(gig), gig.startDate.text, [...gig.performer], gig.seats, gig.image?.format?.mediaType, titleOf(gig.page), gig.note, gig.days],
     ['Launch', '2027-03-04T18:00:00Z', ['Ada', 'Bo'], 20, 'image/jpeg', 'Two', undefined, 2])
-  gig.seats = 30
-  gig.performer.delete('Bo')
-  const again = site.item<Page & Record<string, any>>(gig)
-  assert.deepEqual([again.seats, [...again.performer]], [30, ['Ada']])
 
   await assert.rejects(siteWith(t, { ...TYPES, 'object/gig.js': 'export default () => class {}\n' }), /object of the type Gig must be a class that extends/)
-  await assert.rejects(siteWith(t, { ...TYPES, 'object/party.js': 'export default 1\n' }), /object\/party\.js: its type is missing[^]*object\/party\.js: must export a function/)
+  await assert.rejects(siteWith(t, { ...TYPES, 'object/party.js': 'export default 1\n' }), /object\/party\.js must export a function/)
 })
 
 test('shows a page with the template that it names, or has by default, before that of its type', async (t) => {
@@ -197,23 +195,15 @@ test('shows a page with the template that it names, or has by default, before th
   const byDefault = await siteWith(t, { 'template/bold.js': bold, 'config.yml': config('pageDefaults: { override: [{ targetClass: Article, template: bold }, { targetNode: /two, template: }] }') })
   assert.match(render(byDefault).get('one.html')!, /<b>One<\/b>/)
   assert.doesNotMatch(render(byDefault).get('two.html')!, /<b>Two<\/b>/)
-  /* Neither is HTML */
-  assert.deepEqual([(await siteWith(t, { 'template/bold.js': bold, 'config.yml': config('pageDefaults: { template: bold }') })).site.feed?.template], [undefined])
+  /* It has its own, as it isn't HTML */
+  assert.deepEqual([(await siteWith(t, { 'template/bold.js': bold, 'config.yml': config('pageDefaults: { template: bold }') })).site.feed?.template], ['feed'])
 
-  await assert.rejects(siteWith(t, { 'page/a.md': '---\ntitle: A\ntemplate: none\n---\n' }), /page\/a\.md: template names none, which is not a file in template, or one of bookmarks, home, not-found/)
-  await assert.rejects(siteWith(t, { 'template/bold.js': bold }), /template\/bold\.js: its type is missing, in type\/bold\.yml, or a page with template: bold/)
+  await assert.rejects(siteWith(t, { 'page/a.md': '---\ntitle: A\ntemplate: none\n---\n' }), /page\/a\.md: template names none, which is not one of/)
 })
 
-test('has default templates that any page can name, and a site can replace', async (t) => {
-  const page = (template: string) => `---\ntype: Page\ntitle: Start\ndescription: About.\nrelated: /two\ntemplate: ${template}\n---\n\nHello.\n`
-  const files = render(await siteWith(t, { 'page/a.md': page('home'), 'page/b.md': page('not-found'), 'page/c.md': page('bookmarks') }))
-  assert.match(files.get('a.html')!, /<p>About\.<\/p>\s*<p>Hello\.<\/p>\s*<h2>Latest articles<\/h2>/)
-  assert.match(files.get('b.html')!, /<p>About\.<\/p>\s*<p>Hello\.<\/p>\s*<ul><li><a href="\/two">/)
-  assert.match(files.get('c.html')!, /<p>Hello\.<\/p>\s*<page-bookmark-list/)
-
+test('replaces a default template with one of the same name', async (t) => {
   const own = "export default (_, { html }) => html`<b>Own</b>`\n"
-  const replaced = render(await siteWith(t, { 'template/home.js': own }))
-  assert.match(replaced.get('index.html')!, /<b>Own<\/b>/)
+  assert.match(render(await siteWith(t, { 'template/bookmarks.js': own })).get('bookmarks.html')!, /<b>Own<\/b>/)
   const named = render(await siteWith(t, { 'template/people.js': own, 'config.yml': config('pageDefaults: { override: { targetNode: [/authors, /404], template: people } }') }))
   for (const name of ['authors.html', '404.html']) assert.match(named.get(name)!, /<b>Own<\/b>/, name)
 })
@@ -224,4 +214,39 @@ test('gives templates links to pages, authors and series, or only their names wi
   assert.match(render(await siteWith(t, files(template))).get('note.html')!, /<p>\[<a href="\/one">One<\/a>\]\[<a href="\/authors#ada">Ada<\/a>\]\[<a href="\/series#examples">Examples<\/a>\]<\/p>/)
   const without = { ...files(template), 'data/collection.yml': 'author:\n' }
   assert.match(render(await siteWith(t, without)).get('note.html')!, /\[Ada\]/)
+})
+
+test('identifies each thing by its name, after the namespace of the site', async (t) => {
+  const { site } = await siteWith(t, { 'page/one.md': '---\ntitle: One\nrelated: two\nbreadcrumb: [help, link:example]\nchangelog: help\n---\n', 'data/page-series.yml': series('two', 'one') })
+  assert.deepEqual([site.namespacePrefix, site.namespaceUri, site.iri('one')], ['example', 'https://example.org/', 'https://example.org/one'])
+  const one = site.page('/one')!
+  assert.deepEqual([one.identifier, one.value], ['one', site.iri('one')])
+  assert.deepEqual([...one.related].map(({ identifier }) => identifier), ['two'])
+  assert.deepEqual(one.breadcrumb?.map((item) => [item.identifier, addressOf(item, site)]), [['help', '/help'], ['example', 'https://example.com/']])
+  assert.equal(one.changelog?.identifier, 'help')
+  assert.deepEqual([...(site.collection('examples') as PageSeries).pages ?? []].map(({ identifier }) => identifier), ['two', 'one'])
+  /* Its URI is the namespace itself */
+  assert.equal(site.page('/')?.identifier, undefined)
+
+  const prefixOf = async (properties: string) => (await siteWith(t, { 'config.yml': properties })).site.namespacePrefix
+  assert.deepEqual(await Promise.all(['url: https://www.example.org', 'url: https://123.example.org', 'url: https://example.org\nnamespacePrefix: ex'].map(prefixOf)), ['example', 'site', 'ex'])
+  await assert.rejects(siteWith(t, { 'config.yml': 'url: https://example.org\nnamespaceUri: https://other.example/\n' }), /namespaceUri must be https:\/\/example\.org\/, which is where its pages are/)
+})
+
+test('has references with an id of their own, each its own', async (t) => {
+  const reference = (id: string) => `example: { title: Example, target: https://example.com/, id: ${id} }\nother: { title: Other, target: https://other.example/, id: "urn:uuid:7c2f4a0e-3f0b-4f0c-9a51-0d3b6a6f2f11" }\n`
+  const { site } = await siteWith(t, { 'data/reference.yml': reference('urn:example:one') })
+  assert.ok([...site.references].some(({ value }) => value === 'urn:example:one'))
+  await assert.rejects(siteWith(t, { 'data/reference.yml': reference('urn:uuid:7c2f4a0e-3f0b-4f0c-9a51-0d3b6a6f2f11') }), /other has the address of example/)
+  await assert.rejects(siteWith(t, { 'data/reference.yml': reference('https://example.com/') }), /id of a reference must be a URN/)
+})
+
+test('has the files that every site has, which the site can replace or remove', async (t) => {
+  const urls = async (files: Record<string, string>) => [...(await siteWith(t, files)).site.assets].map(({ url }) => url)
+  const byDefault = await urls({})
+  for (const url of ['/css/styles.css', '/js/site-nav.js', '/icon/up.svg', '/icon/favicon.svg']) assert.ok(byDefault.includes(url), url)
+  const without = await siteWith(t, { 'data/asset.yml': '/js/page-list.js:\n', 'data/page.yml': '/sitemap.xml:\n' })
+  const files = render(without)
+  assert.ok(!files.has('sitemap.xml') && !files.get('robots.txt')!.includes('Sitemap'))
+  assert.ok(!files.get('one.html')!.includes('/js/page-list.js') && files.get('one.html')!.includes('/js/site-nav.js'))
 })

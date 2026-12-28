@@ -1,17 +1,15 @@
 /* Markdown to HTML, with footnotes, definition lists, and an id on every
    heading: the one written after it, as in ## Dates {#dates}, or one made from
-   its text. A line such as {{ list article limit=5 }} shows a
-   collection. */
+   its text. A line such as {{ list article limit=5 }} includes a
+   template, by its name, and a link can name a reference, or a page, of the site rather than give its
+   address: [text][name], or [name][], or [][name], for its own title. */
 import MarkdownIt, { type Token } from 'markdown-it'
 import deflist from 'markdown-it-deflist'
 import footnote from 'markdown-it-footnote'
 
-/* A collection as a page's Markdown lists it, as in {{ list article limit=5 }} */
-export interface IListReference {
-  name: string
-  /* The most members it shows: all, without it */
-  limit?: number | undefined
-}
+/* What a line has after the name of a template: limit=5 is one by its name, and a word alone is
+   what it is of */
+export type IOptions = Record<string, string | undefined>
 
 const markdown = new MarkdownIt({ html: true, typographer: true })
   .use(deflist)
@@ -57,37 +55,79 @@ markdown.renderer.rules.footnote_caption = (tokens, index) => {
 markdown.renderer.rules.footnote_block_open = () => '<section class="footnotes" role="doc-endnotes" aria-label="Footnotes">\n<ol>\n'
 markdown.renderer.rules.footnote_block_close = () => '</ol>\n</section>\n'
 
-/* Gives the markup of a list */
-type ListRenderer = (reference: IListReference) => string
+/* Gives the markup of a template */
+type Include = (name: string, options: IOptions) => string
 
-/* A line of its own. Without a renderer, it is text like any other */
-markdown.block.ruler.before('paragraph', 'site_list', (state, line, _end, silent) => {
-  if (!state.env?.list || state.sCount[line]! - state.blkIndent >= 4) return false
+/* A line of its own. Without a way to include one, it is text like any other */
+markdown.block.ruler.before('paragraph', 'site_include', (state, line, _end, silent) => {
+  if (!state.env?.include || state.sCount[line]! - state.blkIndent >= 4) return false
   const text = state.src.slice(state.bMarks[line]! + state.tShift[line]!, state.eMarks[line])
-  const written = /^\{\{\s*list\s+(.*?)\s*\}\}\s*$/.exec(text)?.[1]
+  const written = /^\{\{\s*([a-z][a-z0-9-]*(?:\s+.*?)?)\s*\}\}\s*$/.exec(text)?.[1]
   if (!written) return false
   if (silent) return true
-  const token = state.push('site_list', '', 0)
+  const token = state.push('site_include', '', 0)
   token.content = written
   token.map = [line, line + 1]
   state.line = line + 1
   return true
 }, { alt: ['paragraph', 'blockquote', 'list'] })
-markdown.renderer.rules.site_list = (tokens, index, _options, env) => (env?.list as ListRenderer)(readReference(tokens[index]!.content).reference)
-
-export const renderMarkdown = (text: string, list?: ListRenderer) => markdown.render(text, { list })
-
-/* A collection's name, then its options, and those that are not options */
-function readReference(written: string): { reference: IListReference, wrong: string[] } {
-  const [name = '', ...options] = written.split(/\s+/)
-  const isLimit = (option: string) => /^limit=[1-9]\d*$/.test(option)
-  const limit = options.find(isLimit)?.slice('limit='.length)
-  return { reference: { name, limit: limit ? Number(limit) : undefined }, wrong: options.filter((option) => !isLimit(option)) }
+markdown.renderer.rules.site_include = (tokens, index, _options, env) => {
+  const [name = '', ...options] = tokens[index]!.content.split(/\s+/)
+  return (env!.include as Include)(name, Object.fromEntries(options.map((option) => {
+    const [key, value] = option.split('=')
+    return value === undefined ? ['of', key] : [key, value]
+  })))
 }
 
-/* The lists that Markdown shows, as written and as read */
-export const listReferences = (text: string) => markdown.parse(text, { list: () => '' })
-  .filter(({ type }) => type === 'site_list').map(({ content }) => ({ written: content, ...readReference(content) }))
+/* What a name leads to, for a link: its address, and its title */
+export interface ILinkTarget {
+  title: string
+  url: string
+}
+
+/* Finds it, or gives nothing for one that the site leaves out, whose text shows without a link */
+type Refer = (name: string, written: string) => ILinkTarget | undefined
+
+/* A link that names what it leads to. One that the text defines itself, as in [name]: /address, is
+   for the rule of Markdown itself, as is ![an image][name], and [name] alone stays text. Without a way
+   to find them, it is text like any other */
+markdown.inline.ruler.before('link', 'site_reference', (state, silent) => {
+  const refer = state.env?.refer as Refer | undefined
+  const { pos: start, posMax, src } = state
+  if (!refer || src[start] !== '[' || (src[start - 1] === '!' && src[start - 2] !== '\\')) return false
+  const labelEnd = state.md.helpers.parseLinkLabel(state, start, true)
+  const written = labelEnd < 0 ? null : /^\]\[([^\s[\]^][^\s[\]]*)?\]/.exec(src.slice(labelEnd, posMax))
+  if (!written) return false
+  const label = src.slice(start + 1, labelEnd)
+  const name = written[1] ?? label
+  if (/[\s^]/.test(name) || state.env.references?.[markdown.utils.normalizeReference(name)]) return false
+  const end = labelEnd + written[0].length
+  if (!silent) {
+    const target = refer(name, src.slice(start, end))
+    if (target) state.push('link_open', 'a', 1).attrs = [['href', target.url]]
+    if (!written[1] || !label) state.push('text', '', 0).content = target?.title ?? name
+    else {
+      state.pos = start + 1
+      state.posMax = labelEnd
+      state.linkLevel++
+      state.md.inline.tokenize(state)
+      state.linkLevel--
+    }
+    if (target) state.push('link_close', 'a', -1)
+  }
+  state.pos = end
+  state.posMax = posMax
+  return true
+})
+
+export const renderMarkdown = (text: string, { include, refer }: { include?: Include, refer?: Refer } = {}) => markdown.render(text, { include, refer })
+
+/* The names of what its links lead to */
+export function referencesIn(text: string): string[] {
+  const found = new Set<string>()
+  markdown.render(text, { include: () => '', refer: (name: string) => void found.add(name) })
+  return [...found]
+}
 
 /* The text of rendered Markdown: the ends of blocks become spaces */
 export function plainText(content: string): string {

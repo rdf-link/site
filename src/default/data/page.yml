@@ -1,0 +1,32 @@
+# The pages without Markdown, by address. An address with an extension is that of
+# their only file
+
+# Atom feed of the latest pages of its collections
+/feed.xml:
+  type: FeedPage
+  title: Feed
+  format: xml
+  template: feed
+  collection: article
+  inFeed: false
+  inSearch: false
+  inSitemap: false
+
+# Rules for crawlers, which look for it at this address alone
+/robots.txt:
+  type: RobotsPage
+  title: Robots
+  format: txt
+  template: robots
+  inFeed: false
+  inSearch: false
+  inSitemap: false
+
+# Every page, for search engines
+/sitemap.xml:
+  title: Sitemap
+  format: xml
+  template: sitemap
+  inFeed: false
+  inSearch: false
+  inSitemap: false

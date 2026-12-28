@@ -4,11 +4,11 @@ import type { Page } from '@rdf-link/object/page'
 import { join, optional, type IHtmlValue } from '../../utils/markup.ts'
 import { authorsOf } from '../../utils/order.ts'
 import type { View } from '../view.ts'
-import { authorLink } from './link.ts'
+import link from './link.ts'
 
 export default function byline(page: Page, view: View, ...parts: IHtmlValue[]) {
   // Defaults
-  const authors = join(authorsOf(page).map((author) => authorLink(author, view)), ', ')
+  const authors = join(authorsOf(page).map((author) => link(author, view, { attributes: { rel: 'author' } })), ', ')
   const content = join([optional`By ${authors}`, ...parts], ' · ')
 
   // Template

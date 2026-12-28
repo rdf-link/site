@@ -3,9 +3,10 @@
    are not links. With the name of a filter, each is a value of it in search.
    Styled in tags.css. */
 import { attributes, html } from '../../utils/markup.ts'
+import { anchor } from './link.ts'
 
 export default function tags(names: string[], url: string | undefined, { filter }: { filter?: string } = {}) {
   return names.length > 0 && html`<ul class="tags" aria-label="Tags">
-    ${names.map((name) => html`<li${attributes({ 'data-pagefind-filter': filter })}>${url ? html`<a href="${url}?tag=${encodeURIComponent(name)}">${name}</a>` : html`<span>${name}</span>`}</li>`)}
+    ${names.map((name) => html`<li${attributes({ 'data-pagefind-filter': filter })}>${url ? anchor(name, `${url}?tag=${encodeURIComponent(name)}`) : html`<span>${name}</span>`}</li>`)}
   </ul>`
 }

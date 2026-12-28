@@ -1,0 +1,42 @@
+/* The members of a collection, or of a series. A page shows them where its Markdown has the
+   collection's name, as in {{ list article limit=5 }}: with a limit, the first members, then a
+   link to the page that shows them all, if there is one. Search leaves such a list out, as
+   it repeats what other pages have. */
+import { PageSeries, type Collection, type Page } from '@rdf-link/object/page'
+import { placeOf } from '../site/mod.ts'
+import type { IOptions } from '../utils/markdown.ts'
+import { html } from '../utils/markup.ts'
+import link from './element/link.ts'
+import members from './element/member.ts'
+import type { View } from './view.ts'
+
+/* A series is in order. The items are given when only some of them show */
+export function memberList(collection: Collection, view: View, items = members(collection, view)) {
+  const { isPage, plural = isPage ? 'pages' : 'entries' } = view.types.kindOf(collection)
+  if (items.length === 0) return html`<p>No ${plural} yet.</p>`
+  return collection instanceof PageSeries ? html`<ol>${items}</ol>` : html`<ul>${items}</ul>`
+}
+
+export default function list(_page: Page, view: View, { of = '', limit, ...others }: IOptions) {
+  const { publication: { leftOut }, report, site, text, types } = view
+  const collection = site.collection(of)
+  /* Nothing for a default one that the site removes, as a default page can list it */
+  if (!collection && leftOut.has(`#collection-${of}`)) return undefined
+  if (!collection) return report(`lists ${of || 'nothing'}, which is not a collection, or a series, of this site`)
+  for (const name of Object.keys(others)) report(`lists ${of} with ${name}, but only limit can follow its name`)
+  if (limit !== undefined && !/^[1-9]\d*$/.test(limit)) report(`lists ${of} with limit=${limit}, which must be a whole number, from 1`)
+
+  // Defaults
+  const items = members(collection, view)
+  const shown = items.slice(0, limit === undefined ? undefined : Number(limit))
+  const { plural } = types.kindOf(collection)
+  const hasMore = shown.length < items.length && placeOf(collection, site) !== undefined
+  const all = hasMore && link(collection, view, { text: plural ? `All ${plural}` : `See all in ${text(collection.title)}` })
+
+  // Template
+  return html`<div class="list" data-pagefind-ignore>
+${memberList(collection, view, shown)}
+${all && html`<p>${all}</p>`}
+</div>
+`
+}

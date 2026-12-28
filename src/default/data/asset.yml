@@ -1,0 +1,42 @@
+# The files that aren't pages, by address. The source of each is one file, or several to
+# combine, of the site's folder, or else of this package: one with the same extension
+# is copied, and another is what the file is made from. One in the template folder is a
+# template that writes it, and one that isn't the path of a file is an npm package, which
+# scripts that import it share
+
+/css/styles.css:
+  source:
+    # Variables, then the page layout, then the defaults, before all others
+    - style/root.css
+    - style/layout.css
+    - style/base.css
+    - style/article.css
+    - style/aside.css
+    - style/author.css
+    - style/colophon.css
+    - style/footer.css
+    - style/header.css
+    - style/markdown-example.css
+    - style/numbered-headings.css
+    - style/page-breadcrumb.css
+    - style/page-links.css
+    - style/search.css
+    - style/series.css
+    - style/swatch.css
+    - style/tags.css
+
+/js/site-nav.js: { source: component/site-nav.ts }
+/js/page-bookmark.js: { source: component/page-bookmark.ts }
+/js/page-list.js: { source: component/page-list.ts }
+/js/page-table-of-contents.js: { source: component/page-table-of-contents.ts }
+/js/lit-core.min.js: { source: lit }
+
+/icon/author.svg: { source: icon/author.svg }
+/icon/bookmark.svg: { source: icon/bookmark.svg }
+/icon/favicon.svg: { source: template/favicon.ts }
+/icon/github.svg: { source: icon/github.svg }
+/icon/rss.svg: { source: icon/rss.svg }
+/icon/up.svg: { source: icon/up.svg }
+
+# The shapes of the site's own types, for its Turtle
+/shapes.ttl: { source: template/shapes.ts }

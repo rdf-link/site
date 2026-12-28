@@ -1,39 +1,26 @@
 /* What a page has when it doesn't set it, from pageDefaults in config.yml: the values for every
    page, then those of the overrides for its type, then those of the overrides for the page
-   itself. Their order in the file doesn't matter, as it has none in RDF: two overrides for the
-   same target can't both set a property. */
+   itself. They are only configuration, which the site's RDF doesn't have: each page has the
+   properties that it ends up with. */
 import { list } from '../utils/list.ts'
-import type { IFrontMatter, IPageData, IPageDefaults } from './data.ts'
-
-/* With at least one target: types of page, by name, or pages, by address */
-type IOverride = Extract<NonNullable<IPageDefaults['override']>, unknown[]>[number]
+import { entriesOf } from '../utils/object.ts'
+import { pageUrl } from '../utils/url.ts'
+import type { Values } from './folder.ts'
 
 /* The types that a page is of. The feed is a collection page too */
-const typesOf = (type: string) => (type === 'FeedPage' ? [type, 'CollectionPage'] : [type])
+const typesOf = (type: unknown) => (type === 'FeedPage' ? [type, 'CollectionPage'] : [type])
 
-/* Not for its type and address */
-type IDefaults = Omit<IFrontMatter, 'type' | 'url'>
-
-const merged = (values: IDefaults[]): IDefaults => Object.assign({}, ...values)
-
-/* A page that the site writes, with the defaults for what it doesn't set */
-export const withDefaults = (page: IPageData, pageDefaults: IPageDefaults | null | undefined): IPageData =>
-  ({ ...forAll(page, pageDefaults), ...forPage(page, pageDefaults), ...page })
-
-/* A page that every site has. What a site says of that very page comes before the page's own
-   properties, as the site has no front matter to set them in */
-export const defaultPageWith = (page: IPageData, pageDefaults: IPageDefaults | null | undefined): IPageData =>
-  ({ ...forAll(page, pageDefaults), ...page, ...forPage(page, pageDefaults) })
-
-function forAll({ type }: IPageData, pageDefaults: IPageDefaults | null | undefined): IDefaults {
-  const { override, ...values } = pageDefaults ?? {}
-  return merged([values, ...list(override).filter(({ targetClass }) => typesOf(type).some((name) => list(targetClass).includes(name))).map(overrideValues)])
+/* For any page of a type */
+export function forType(type: unknown, pageDefaults: unknown): Values {
+  const { override, ...values } = entriesOf(pageDefaults)
+  return Object.assign({}, values, ...list(override).map(entriesOf).filter(({ targetClass }) => typesOf(type).some((name) => list(targetClass).includes(name))).map(withoutTargets))
 }
 
-const forPage = ({ url }: IPageData, pageDefaults: IPageDefaults | null | undefined): IDefaults =>
-  merged(list(pageDefaults?.override).filter(({ targetNode }) => list(targetNode).includes(url)).map(overrideValues))
+/* For the page at an address */
+export const forPage = (url: string, pageDefaults: unknown): Values =>
+  Object.assign({}, ...list(entriesOf(pageDefaults).override).map(entriesOf).filter(({ targetNode }) => list(targetNode).some((name) => pageUrl(String(name)) === url)).map(withoutTargets))
 
-/* Without what says which pages it is for */
-export function overrideValues({ targetClass: _class, targetNode: _node, ...values }: IOverride): IDefaults {
+/* Without what says which pages they are for */
+export function withoutTargets({ targetClass: _class, targetNode: _node, ...values }: Values): Values {
   return values
 }
