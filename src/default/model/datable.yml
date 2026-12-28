@@ -1,0 +1,6 @@
+# What has dates
+class: https://ns.rdf.link/resource/Datable
+property:
+  dateCreated: { path: https://ns.rdf.link/resource/dateCreated, datatype: Date }
+  dateIssued: { path: https://ns.rdf.link/resource/dateIssued, datatype: Date }
+  dateModified: { path: https://ns.rdf.link/resource/dateModified, datatype: Date }

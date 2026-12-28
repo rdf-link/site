@@ -1,120 +1,118 @@
 /* Checks what a site's files say before it is RDF, which leaves out what it can't read: that every
-   key has a term, with the kind of value that it takes, and what the graph has no place for, such
-   as templates. What the values can be is for the shapes: see validate.ts. */
-import { XSD } from '@rdf-link/vocabulary'
-import type { IEntries, IFolder } from '../read/mod.ts'
-import { MODEL, withoutTargets } from '../read/mod.ts'
-import { problemsOf, unknownKeys } from '../type/own-type.ts'
+   key is a property of what has it, with the kind of value that it takes, and what the graph has no
+   place for, such as templates. What the values can be is for the shapes: see validate.ts. */
+import { oneOf, propertiesOf, unknownKeys, type Property, type Type } from '../model/mod.ts'
+import { placeOf, withoutTargets, type IEntries, type IEntry, type IFolder, type Values } from '../read/mod.ts'
 import { isDate, timestamp } from '../utils/date.ts'
 import { list } from '../utils/list.ts'
 import { entriesOf, isObject } from '../utils/object.ts'
-import { suggestion } from '../utils/suggestion.ts'
-import { extensionOf, PAGE_FORMATS, pageUrl } from '../utils/url.ts'
-import { typeName } from '../utils/words.ts'
-import { contextOf, termsFor, valueTypeOf, type Context } from './context.ts'
+import { extensionOf, pageUrl } from '../utils/url.ts'
 
-/* What the values of each type are in YAML. Those of any other are text */
-const KINDS: Record<string, { is: string, test: (value: unknown) => boolean }> = {
-  [XSD.boolean]: { is: 'true or false', test: (value) => typeof value === 'boolean' },
-  [XSD.date]: { is: 'a date, such as 2026-12-21 or 2026-12-21T16:30:00Z', test: isDate },
-  [XSD.double]: { is: 'a number', test: Number.isFinite },
-  [XSD.integer]: { is: 'a whole number', test: Number.isInteger },
-  [XSD.positiveInteger]: { is: 'a whole number, from 1', test: (value) => Number.isInteger(value) && Number(value) > 0 },
-  '@id': { is: 'an address, or a name, without spaces', test: (value) => typeof value === 'string' && /^\S+$/.test(value) },
-  '@vocab': { is: 'a name, without spaces', test: (value) => typeof value === 'string' && /^\S+$/.test(value) },
-}
-const TEXT = { is: 'text', test: (value: unknown) => typeof value === 'string' }
-
-const isType = (name: string) => /^[A-Z]/.test(name)
-
-export function problemsInTypes({ data, types }: IFolder, context: Context, templates: string[]): string[] {
-  const names = Object.keys(types).map(typeName)
-  return Object.entries(types).flatMap(([file, declaration], index) => {
-    const taken = entriesOf(declaration).subClassOf === 'Page' ? Object.keys(context) : ['id', 'type', 'title', 'description', 'url']
-    return [
-      ...(/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(file) ? [] : ['its name must have only lowercase letters, digits and hyphens, such as music-event.yml']),
-      ...(Object.hasOwn(context, names[index]!) ? [`${names[index]} is already the name of a type that every site has`] : []),
-      ...(templates.includes(file) ? [`its name is that of a template that every site has: ${file}`] : []),
-      ...problemsOf(declaration, taken),
-      ...Object.entries(types).slice(0, index).filter(([, other]) => entriesOf(other).class === entriesOf(declaration).class).map(([other]) => `its class is that of type/${other}.yml already`),
-      ...(/^https:\/\/ns\.rdf\.link\/(page|resource|file|site)\//.test(String(entriesOf(declaration).class)) ? ['its class is one that every site has already'] : []),
-    ].map((problem) => `type/${file}.yml: ${problem}`)
-  }).concat(Object.keys(data).filter((name) => !Object.hasOwn(MODEL, name) && !Object.hasOwn(entriesOf(data.collection), name)).map((name) => `data/${name}.yml: data/collection.yml has no collection ${name}, for it to have the members of`))
+/* What pages can name: the formats that any can have, by extension, and the templates */
+interface IKnown {
+  formats: string[]
+  templates: string[]
 }
 
-export function problemsInEntries(files: IFolder, entries: IEntries, templates: string[], hasSource: (source: string) => boolean): string[] {
-  const context = contextOf(entries)
-  const { data, types } = entries
-  const typeNames = Object.keys(context).filter(isType)
-  const pageTypes = ['Article', 'CollectionPage', 'Documentation', 'Page', ...types.filter(({ isPage }) => isPage).map(({ name }) => name)]
-  const oneOf = (name: string, value: unknown, names: string[]) =>
-    (names.includes(String(value)) ? [] : [`${name} must be one of ${names.join(', ')}, not ${show(value)}${String(value).length > 3 ? suggestion(String(value), names) : ''}`])
+export function problemsInEntries(layers: IFolder[], all: IEntries, known: IKnown, hasSource: (source: string) => boolean): string[] {
+  const { entries, leftOut, site, types } = all
+  /* Those that things can be of, rather than those that only have properties for others */
+  const typeNames = types.all.filter((type) => type.hasSource).map(({ name }) => name)
+  const pageTypes = types.all.filter((type) => type.is('Page'))
 
   /* What is written of one thing: its keys, and their values */
-  const check = (values: object, type: unknown, others: string[] = []): string[] => {
-    const terms = termsFor(context, type)
-    const keys = ['id', 'type', ...others, ...Object.keys(terms).filter((key) => typeof terms[key] === 'object' && !isType(key) && !key.includes(':'))]
+  const check = (values: Values, properties: Map<string, Property>): string[] => {
+    const keys = ['id', 'type', ...[...properties.values()].filter(({ isDerived }) => !isDerived).map(({ name }) => name)]
     return [
       ...unknownKeys(values, keys),
-      ...Object.entries(values).filter(([key, value]) => keys.includes(key) && value !== null && !others.includes(key)).flatMap(([key, value]) => list(value).flatMap((item) => {
-        const valueType = valueTypeOf(terms, terms[key])
-        /* Something described in place, such as a contribution */
-        if (isObject(item) && (valueType === undefined || valueType === '@id')) return check(item, undefined).map((problem) => `${key}: ${problem}`)
-        const { is, test } = KINDS[valueType ?? ''] ?? TEXT
-        const wrong = (isObject(item) && valueType === '@language' ? Object.values(item) : [item]).filter((one) => !test(one))
-        return wrong.map((one) => `${key} must be ${is}${is === 'text' && typeof one !== 'object' ? ', in quotes' : ''}, not ${show(one)}`)
-      })),
+      ...Object.entries(values).filter(([key, value]) => properties.has(key) && keys.includes(key) && value !== null).flatMap(([key, value]) => list(value).flatMap((item) => checkValue(item, properties.get(key)!).map((problem) => `${key}${problem}`))),
     ]
   }
 
-  const { pageDefaults, ...config } = files.config
-  const { override, ...forAll } = entriesOf(pageDefaults)
-  const overrides = list(override).map(entriesOf)
-  const targets = overrides.flatMap((one) => [...list(one.targetClass), ...list(one.targetNode).map((name) => pageUrl(String(name)))].flatMap((target) => Object.keys(withoutTargets(one)).map((key) => `${key} for ${target}`)))
-  const problems = (file: string, found: string[]) => found.map((problem) => `${file}: ${problem}`)
+  const checkValue = (item: unknown, { classes, datatype, kind, written: { is, test } }: Property): string[] => {
+    /* Something described in place, such as a contribution */
+    if (isObject(item) && !kind) return check(item, propertiesOf(classes, types)).map((problem) => `: ${problem}`)
+    if (classes[0] === 'Class') return oneOf('', item, typeNames)
+    return (isObject(item) && datatype === 'LangString' ? Object.values(item) : [item]).filter((one) => !test(one))
+      .map((one) => ` must be ${is}${is === 'text' && typeof one !== 'object' ? ', in quotes' : ''}, not ${show(one)}`)
+  }
 
-  return [
-    ...problems('config.yml', [
-      ...check(config, 'Site'),
-      ...(config.namespaceUri && config.namespaceUri !== `${config.url}/` ? [`namespaceUri must be ${config.url}/, which is where its pages are`] : []),
-      ...check(forAll, undefined).map((problem) => `pageDefaults: ${problem}`),
+  const checkDefaults = (pageDefaults: unknown): string[] => {
+    const { override, ...forAll } = entriesOf(pageDefaults)
+    const overrides = list(override).map(entriesOf)
+    const urls = [...entries.filter(({ type }) => type.is('Page')).map(({ name }) => name), ...leftOut.map(({ url }) => url)]
+    const targets = overrides.flatMap((one) => [...list(one.targetClass), ...list(one.targetNode).map((name) => pageUrl(String(name)))].flatMap((target) => Object.keys(withoutTargets(one)).map((key) => `${key} for ${target}`)))
+    return [
+      ...check(forAll, propertiesOf(['Page'], types)),
       ...overrides.flatMap((one) => [
-        ...check(withoutTargets(one), list(one.targetClass)[0]),
+        ...check(withoutTargets(one), propertiesOf(['Page', ...list(one.targetClass).map(String), ...entries.filter(({ name }) => list(one.targetNode).some((url) => pageUrl(String(url)) === name)).map(({ type }) => type.name)], types)),
         ...(one.targetClass || one.targetNode ? [] : ['targetClass is missing, or targetNode']),
-        ...list(one.targetNode).filter((name) => ![...data.page!.map(({ values }) => values.url), ...entries.leftOut.map(({ url }) => url)].includes(pageUrl(String(name)))).map((name) => `targetNode names ${name}, which is not a page on this site`),
-        ...list(one.targetClass).flatMap((type) => oneOf('targetClass', type, [...pageTypes.filter((name) => name !== 'Page'), 'FeedPage', 'RobotsPage'])),
-      ]).map((problem) => `pageDefaults: override: ${problem}`),
-      ...repeated(targets).map((one) => `pageDefaults: override sets ${one} more than once`),
-    ]),
-    ...files.pages.flatMap(({ file, values }) => problems(file, [...check(values, values.type), ...oneOf('type', values.type ?? 'Article', pageTypes)])),
-    ...Object.entries(data).flatMap(([name, all]) => all.filter(({ file }) => file.startsWith('data/')).flatMap((entry) => problems(`${entry.file}: ${entry.name}`, [
-      ...check(files.data[name]?.[entry.name] ?? {}, entry.values.type),
-      ...(/\s/.test(entry.name) ? ['must be a name without spaces'] : []),
-      ...(name === 'page-series' && data.collection!.some((collection) => collection.name === entry.name) ? ['is already the name of a collection'] : []),
-      ...(name === 'page-series' ? repeated(list(entry.values.page)).map((page) => `lists ${page} more than once`) : []),
-      ...(name === 'collection' && !String(entry.values.memberType).startsWith('http') ? oneOf('memberType', entry.values.memberType, typeNames) : []),
-      ...(name === 'collection' && isOwnData(entry.values.memberType, entries) && !files.data[entry.name] ? [`its members are missing, in data/${entry.name}.yml`] : []),
-      ...(name === 'asset' && !entry.values.source ? ['source is missing'] : []),
-      ...(name === 'asset' ? list(entry.values.source).filter((source) => !hasSource(String(source))).map((source) => `its source, ${source}, is not there`) : []),
-      ...(name === 'asset' && !entry.name.startsWith('/') ? ['must be an address, such as /img/photo.jpg'] : []),
-      ...(name === 'reference' && !entry.values.target ? ['target is missing'] : []),
-    ]))),
-    ...data.page!.flatMap(({ file, name, values: { dateIssued, dateModified, format, template, url } }) => problems(file.startsWith('data/') ? `${file}: ${name}` : file, [
-      ...(/^\/([^\s?#]*[^\s?#/])?$/.test(String(url)) ? [] : [`url must be an address on this site, such as /articles, not ${show(url)}`]),
-      ...(template && !templates.includes(String(template)) ? [`template names ${template}, which is not one of ${templates.join(', ')}`] : []),
-      ...(isDate(dateIssued) && isDate(dateModified) && timestamp(dateModified) < timestamp(dateIssued) ? [`dateModified, ${dateModified}, is before dateIssued, ${dateIssued}`] : []),
-      ...(extensionOf(String(url)) ? [] : list(format).flatMap((extension) => oneOf('format', extension, PAGE_FORMATS))),
-      ...(!extensionOf(String(url)) && !list(format).includes('html') ? ['format must have html, with any others'] : []),
-    ])),
-    ...undeclared(files, entries).map((file) => `${file}: data/asset.yml doesn't say where it is published, as in /${file.replace(/^asset\//, '')}: { source: ${file} }`),
+        ...list(one.targetNode).filter((name) => !urls.includes(pageUrl(String(name)))).map((name) => `targetNode names ${name}, which is not a page on this site`),
+        ...list(one.targetClass).flatMap((type) => oneOf('targetClass', type, pageTypes.map(({ name }) => name).filter((name) => name !== 'Page'))),
+      ]).map((problem) => `override: ${problem}`),
+      ...repeated(targets).map((one) => `override sets ${one} more than once`),
+    ].map((problem) => `pageDefaults: ${problem}`)
+  }
+
+  const { namespaceUri, url } = site.values
+  return [
+    ...layers.flatMap(({ path, site: { pageDefaults, ...settings } }, level) => [
+      ...check(settings, site.type.properties),
+      ...checkDefaults(pageDefaults),
+    ].map((problem) => `${level < layers.length - 1 ? `${path}/` : ''}site.yml: ${problem}`)),
+    ...[
+      ...(namespaceUri && namespaceUri !== `${url}/` ? [`namespaceUri must be ${url}/, which is where its pages are`] : []),
+      ...types.all.flatMap(({ list: listed, name, template }) => Object.entries({ list: listed, template }).filter(([, value]) => value && !known.templates.includes(value))
+        .map(([key, value]) => `type: ${name}: ${key} names ${value}, which is not one of ${known.templates.sort().join(', ')}`)),
+    ].map((problem) => `site.yml: ${problem}`),
+    ...entries.flatMap((entry) => [
+      ...check(entry.written, entry.type.properties),
+      ...checkType(entry, pageTypes),
+      ...(entry.type.is('Page') ? checkPage(entry, known) : checkThing(entry, entries, hasSource)),
+    ].map((problem) => `${placeOf(entry)}: ${problem}`)),
+    ...undeclared(layers, entries).map((file) => `${file}: nothing says where it is published, as in /${file.replace(/^asset\//, '')}: { source: ${file} }`),
   ]
 }
 
-const isOwnData = (memberType: unknown, { types }: IEntries) => String(memberType).startsWith('http') || types.some(({ isPage, name }) => name === memberType && !isPage)
+/* That it has a type of its own, if any, which its file can have */
+function checkType({ text, type, written }: IEntry, pageTypes: Type[]): string[] {
+  if (!written.type) return []
+  /* A Markdown file is of a page that is HTML */
+  const types = type.is('Page') ? pageTypes.filter(({ extension }) => text === undefined || !extension) : type.lineage
+  return oneOf('type', written.type, types.map(({ name }) => name))
+}
 
-/* The files of the asset folder that nothing is made from */
-function undeclared({ assets }: IFolder, { data }: IEntries): string[] {
-  const sources = new Set((data.asset ?? []).flatMap(({ values }) => list(values.source)))
+function checkPage({ name: url, text, type, values: { dateIssued, dateModified, format, template } }: IEntry, { formats, templates }: IKnown): string[] {
+  return [
+    ...(/^\/([^\s?#]*[^\s?#/])?$/.test(url) ? [] : [`url must be an address on this site, such as /articles, not ${show(url)}`]),
+    ...(text === undefined && type.extension && extensionOf(url) !== type.extension ? [`url must end with .${type.extension}, for a ${type.name}`] : []),
+    ...(template && !templates.includes(String(template)) ? [`template names ${template}, which is not one of ${templates.sort().join(', ')}`] : []),
+    ...(isDate(dateIssued) && isDate(dateModified) && timestamp(dateModified) < timestamp(dateIssued) ? [`dateModified, ${dateModified}, is before dateIssued, ${dateIssued}`] : []),
+    ...(extensionOf(url) ? [] : list(format).flatMap((extension) => oneOf('format', extension, formats))),
+    ...(!extensionOf(url) && !list(format).includes('html') ? ['format must have html, with any others'] : []),
+  ]
+}
+
+function checkThing({ name, type, values: { page, source, target } }: IEntry, entries: IEntry[], hasSource: (source: string) => boolean): string[] {
+  return [
+    ...(/\s/.test(name) ? ['must be a name without spaces'] : []),
+    ...(type.is('PageSeries') ? [
+      ...(entries.some((other) => other.type.name === 'Collection' && other.name === name) ? ['is already the name of a collection'] : []),
+      ...repeated(list(page)).map((one) => `lists ${one} more than once`),
+    ] : []),
+    ...(type.is('File') ? [
+      ...(source ? [] : ['source is missing']),
+      ...list(source).filter((one) => !hasSource(String(one))).map((one) => `its source, ${one}, is not there`),
+      ...(name.startsWith('/') ? [] : ['must be an address, such as /img/photo.jpg']),
+    ] : []),
+    ...(type.is('Reference') && !target ? ['target is missing'] : []),
+  ]
+}
+
+/* The files of the asset folder that nothing is made from. A site can do without those of its base */
+function undeclared(layers: IFolder[], entries: IEntry[]): string[] {
+  const { assets } = layers.at(-1)!
+  const sources = new Set(entries.flatMap(({ values }) => list(values.source)))
   return assets.filter((file) => !sources.has(file))
 }
 

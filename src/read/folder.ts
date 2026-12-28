@@ -1,100 +1,139 @@
-/* Reads the folder of a site, or the defaults of this package, which are laid out in the same way,
-   as it is written. */
+/* Reads the folder of a site as it is written, from its site.yml, which links to every other file but
+   those of the asset and template folders. */
 import { readFile, readdir } from 'node:fs/promises'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { parse } from 'yaml'
 import { SiteError } from '../utils/error.ts'
 import { splitFrontMatter } from '../utils/front-matter.ts'
+import { list } from '../utils/list.ts'
 import { entriesOf, isObject } from '../utils/object.ts'
 
 /* The properties of one thing, by their keys */
 export type Values = Record<string, unknown>
 
-export interface IPageFile {
-  /* Such as page/one.md */
+/* Something that a source has, as it is written */
+export interface IWritten {
+  /* The type that the file is a source of */
+  type: string
   file: string
-  values: Values
-  /* The whole file */
-  text: string
+  /* Its key in a file of data, or that of its file, without its extension */
+  name: string
+  /* Null for one left empty, which removes that of the base */
+  values: Values | null
+  /* The whole file of a Markdown page */
+  text?: string
+}
+
+/* What site.yml says of a type, by its key, with what each file that it links to has */
+export interface ITypeLinks {
+  model?: { file: string, values: Values }
+  object?: unknown
+  template?: string
+  list?: string
+  hasSource: boolean
 }
 
 export interface IFolder {
-  config: Values
-  /* The entries of each file of data, by its name, then by theirs. One left empty is null */
-  data: Record<string, Record<string, Values | null>>
-  pages: IPageFile[]
-  /* What each file declares, by its name, without its extension */
-  types: Values
-  /* What each file exports by default, by its name */
+  /* Where it is */
+  path: string
+  /* The site that it is based on, as it is written */
+  base: unknown
+  /* What site.yml says of the site itself, with its pageDefaults */
+  site: Values
+  types: Record<string, ITypeLinks>
+  written: IWritten[]
+  /* What each file of the template folder exports by default, by its name */
   templates: Values
-  objects: Values
-  /* The files of the asset folder, by their paths in the site's, such as asset/img/logo.png */
+  /* The files of the asset folder, such as asset/img/logo.png */
   assets: string[]
+  problems: string[]
 }
+
+const TYPE_KEYS = ['model', 'source', 'template', 'list', 'object']
+
+/* The folders whose every file site.yml has to link to */
+const LINKED = ['data', 'model', 'object', 'page']
 
 export async function readFolder(folder: string): Promise<IFolder> {
-  /* First, as a folder without one is not that of a site, whatever else it lacks */
-  const config = asObject('config.yml', await readYaml(folder, 'config.yml'))
-  const [data, types, pages, templates, objects, assets] = await Promise.all([
-    readData(folder),
-    readAll(folder, 'type', '.yml', (file) => readYaml(folder, file)),
-    readAll(folder, 'page', '.md', (file) => readPage(folder, file)),
-    readModules(folder, 'template'),
-    readModules(folder, 'object'),
-    listFiles(folder, 'asset', true),
-  ])
-  return { config, data, pages: Object.values(pages), types, templates, objects, assets }
+  const { base, type, ...site } = asObject('site.yml', await readYaml(folder, 'site.yml', 'a site needs one, with at least its base and its url'))
+  const linked: string[] = []
+  const link = (file: string) => { linked.push(file); return file }
+  const problems: string[] = []
+
+  const readType = async (name: string, item: unknown): Promise<[string, ITypeLinks, IWritten[]]> => {
+    const place = `site.yml: type: ${name}`
+    const { list: listed, model, object, source, template, ...others } = asObject(place, item ?? {})
+    for (const key of Object.keys(others)) problems.push(`${place}: ${key} is not one of ${TYPE_KEYS.join(', ')}`)
+    const written = await Promise.all(list(source).map((from) => readSource(folder, name, link(String(from)), place)))
+    for (const { file } of written.flat()) link(file)
+    return [name, {
+      ...(model ? { model: { file: String(model), values: asObject(String(model), await readYaml(folder, link(String(model)), `${place} links to it`)) } } : {}),
+      ...(object ? { object: await readModule(folder, link(String(object)), `${place} links to it`) } : {}),
+      ...(template ? { template: String(template) } : {}),
+      ...(listed ? { list: String(listed) } : {}),
+      hasSource: list(source).length > 0,
+    }, written.flat()]
+  }
+
+  const types = await Promise.all(Object.entries(asObject('site.yml: type', type ?? {})).map(([name, item]) => readType(name, item)))
+  const [templates, assets, others] = await Promise.all([readTemplates(folder), listFiles(folder, 'asset', true), Promise.all(LINKED.map((name) => listFiles(folder, name)))])
+  problems.push(...others.flat().filter((file) => !linked.includes(file) && !file.endsWith('.d.ts') && !file.endsWith('.map')).map((file) => `${file}: site.yml doesn't link to it, as the model, source or object of a type`))
+  return {
+    path: folder,
+    base,
+    site,
+    types: Object.fromEntries(types.map(([name, links]) => [name, links])),
+    written: types.flatMap(([, , written]) => written),
+    templates,
+    assets,
+    problems,
+  }
 }
 
-/* The names of what is in a folder that a site can do without */
+/* A file of data, or a folder of Markdown pages */
+async function readSource(folder: string, type: string, source: string, place: string): Promise<IWritten[]> {
+  if (source.endsWith('.yml')) {
+    const entries = asObject(source, await readYaml(folder, source, `${place} links to it`))
+    return Object.entries(entries).map(([name, entry]) => ({ type, file: source, name, values: entry === null ? null : asObject(`${source}: ${name}`, entry) }))
+  }
+  if (!await listNames(folder, source)) throw new SiteError(`${source} is missing: ${place} links to it`)
+  const files = (await listFiles(folder, source)).filter((file) => file.endsWith('.md'))
+  return Promise.all(files.map(async (file) => {
+    const text = await readFile(path.join(folder, file), 'utf8')
+    const { frontMatter } = splitFrontMatter(text)
+    if (!frontMatter) throw new SiteError(`${file} has no front matter`)
+    return { type, file, name: path.basename(file, '.md'), values: asObject(file, parseYaml(file, frontMatter)), text }
+  }))
+}
+
+const isMissing = (error: any) => { if (error.code === 'ENOENT') return undefined; throw error }
+
+const listNames = (folder: string, name: string, recursive = false) => readdir(path.join(folder, name), { recursive, withFileTypes: true }).catch(isMissing)
+
+/* None in a folder that a site does without */
 async function listFiles(folder: string, name: string, recursive = false): Promise<string[]> {
-  const entries = await readdir(path.join(folder, name), { recursive, withFileTypes: true }).catch((error) => {
-    if (error.code === 'ENOENT') return []
-    throw error
-  })
-  return entries.filter((entry) => entry.isFile() && entry.name !== '.DS_Store')
+  return (await listNames(folder, name, recursive) ?? []).filter((entry) => entry.isFile() && entry.name !== '.DS_Store')
     .map((entry) => path.relative(folder, path.join(entry.parentPath, entry.name)).split(path.sep).join('/')).sort()
 }
 
-/* What each file of a folder with the extension has, by its name without it */
-async function readAll<Content>(folder: string, name: string, extension: string, read: (file: string) => Promise<Content>): Promise<Record<string, Content>> {
-  const files = (await listFiles(folder, name)).filter((file) => file.endsWith(extension))
-  return Object.fromEntries(await Promise.all(files.map(async (file): Promise<[string, Content]> => [path.basename(file, extension), await read(file)])))
-}
-
-async function readData(folder: string): Promise<IFolder['data']> {
-  return readAll(folder, 'data', '.yml', async (file) => {
-    const entries = asObject(file, await readYaml(folder, file))
-    for (const [name, entry] of Object.entries(entries)) if (entry !== null) asObject(`${file}: ${name}`, entry)
-    return entries as Record<string, Values | null>
-  })
-}
-
-async function readPage(folder: string, file: string): Promise<IPageFile> {
-  const text = await readFile(path.join(folder, file), 'utf8')
-  const { frontMatter } = splitFrontMatter(text)
-  if (!frontMatter) throw new SiteError(`${file} has no front matter`)
-  return { file, values: asObject(file, parseYaml(file, frontMatter)), text }
-}
-
 /* Any in a folder of theirs are for them to import */
-async function readModules(folder: string, name: string): Promise<Values> {
-  const files = (await listFiles(folder, name)).filter((file) => /(?<!\.d)\.[jt]s$/.test(file))
-  return Object.fromEntries(await Promise.all(files.map(async (file): Promise<[string, unknown]> => {
-    const { default: exported } = await import(pathToFileURL(path.resolve(folder, file)).href).catch((error) => {
-      throw new SiteError(`${file}: ${error.message}`, { cause: error })
-    })
-    if (typeof exported !== 'function') throw new SiteError(`${file} must export a function by default`)
-    return [path.parse(file).name, exported]
-  })))
+async function readTemplates(folder: string): Promise<Values> {
+  const files = (await listFiles(folder, 'template')).filter((file) => /(?<!\.d)\.[jt]s$/.test(file))
+  return Object.fromEntries(await Promise.all(files.map(async (file): Promise<[string, unknown]> => [path.parse(file).name, await readModule(folder, file)])))
 }
 
-export async function readYaml(folder: string, file: string): Promise<unknown> {
-  const text = await readFile(path.join(folder, file), 'utf8').catch((error) => {
-    if (error.code === 'ENOENT') throw new SiteError(`${file} is missing: a site needs one, with at least its url`, { cause: error })
-    throw error
+async function readModule(folder: string, file: string, reason = 'it is not there'): Promise<unknown> {
+  const { default: exported } = await import(pathToFileURL(path.resolve(folder, file)).href).catch((error) => {
+    throw new SiteError(`${file}: ${error.code === 'ERR_MODULE_NOT_FOUND' ? `${error.message}. ${reason}` : error.message}`, { cause: error })
   })
+  if (typeof exported !== 'function') throw new SiteError(`${file} must export a function by default`)
+  return exported
+}
+
+async function readYaml(folder: string, file: string, reason: string): Promise<unknown> {
+  const text = await readFile(path.join(folder, file), 'utf8').catch(isMissing)
+  if (text === undefined) throw new SiteError(`${file} is missing: ${reason}`)
   return parseYaml(file, text)
 }
 

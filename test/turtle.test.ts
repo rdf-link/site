@@ -15,14 +15,14 @@ const XSD = 'http://www.w3.org/2001/XMLSchema#'
 const ONE = 'https://example.org/one'
 
 const FILES = {
-  'config.yml': 'title: { en: Test, fr: Essai }\nurl: https://example.org\nauthor: ada\nlogo: /a.svg\nheaderNavigation: [link:two, link:articles]\nsearchFilter: [type, tag]\npageDefaults: { language: en, status: Draft, format: [html, ttl], override: { targetClass: Article, outlineMinLevel: 2 } }\n',
+  'site.yml': 'title: { en: Test, fr: Essai }\nurl: https://example.org\nauthor: ada\nlogo: /a.svg\nheaderNavigation: [link:two, link:articles]\nsearchFilter: [type, tag]\npageDefaults: { language: en, status: Draft, format: [html, ttl], override: { targetClass: Article, outlineMinLevel: 2 } }\n',
   'data/author.yml': 'ada:\n  authorName: Ada\n  authorBio: Wrote *programs*.\nbob:\n  authorName: Bob\n',
   'data/collection.yml': 'gig: { title: Gigs, memberType: Gig }\n',
   'data/gig.yml': 'launch: { title: Launch, startDate: 2027-03-04T18:00Z, seats: 20, page: [/two, /later] }\n',
   'data/reference.yml': 'example: { title: Example, target: https://example.com/, tag: Pen }\ntwo: { target: /two, icon: /one.svg }\n',
   'data/page-series.yml': 'examples: { title: Examples, page: [/two, /one] }\n',
-  'type/gig.yml': 'class: https://schema.org/Event\nproperty:\n  startDate: { path: https://schema.org/startDate, datatype: Date }\n  seats: { path: https://example.com/seats, datatype: Integer }\n  page: { path: https://example.com/page, class: Page }\n',
-  'type/recipe.yml': 'class: https://schema.org/Recipe\nsubClassOf: Page\nproperty:\n  recipeYield: { path: https://schema.org/recipeYield, datatype: Text }\n',
+  'model/gig.yml': 'class: https://schema.org/Event\nsubClassOf: [Describable, Identifiable]\nproperty:\n  startDate: { path: https://schema.org/startDate, datatype: Date }\n  seats: { path: https://example.com/seats, datatype: Integer }\n  page: { path: https://example.com/page, class: Page }\n',
+  'model/recipe.yml': 'class: https://schema.org/Recipe\nsubClassOf: Page\nproperty:\n  recipeYield: { path: https://schema.org/recipeYield, datatype: Text }\n',
   'page/cake.md': '---\ntype: Recipe\ntitle: Cake\nrecipeYield: For 8\n---\n',
   'page/gigs.md': '---\ntype: CollectionPage\ntitle: Gigs\ncollection: gig\npageSize: 5\n---\n',
   'page/later.md': '---\ntitle: Later\npublished: false\n---\n',
@@ -82,7 +82,7 @@ test('writes the Turtle of a page, with each value as its ontology says', async 
 
 test('has the versions of a page, which are versions of it, from the current one', async (t) => {
   const { list, values } = graphOf(render(await siteWith(t, {
-    'config.yml': 'url: https://example.org\npageDefaults: { format: [html, ttl] }\n',
+    'site.yml': 'url: https://example.org\npageDefaults: { format: [html, ttl] }\n',
     'page/one.md': '---\ntitle: One\nversionNumber: "1.1"\npriorVersion: { versionNumber: "1.0", url: https://example.com/one }\n---\n',
   })), 'one.ttl')
   const versions = [`${ONE}/1.1`, 'https://example.com/one']
@@ -194,7 +194,7 @@ test('chooses the format that a request prefers', () => {
 
 test('gives the Markdown of a page the properties it has from elsewhere', async (t) => {
   const files = render(await siteWith(t, {
-    'config.yml': 'url: https://example.org\npageDefaults: { format: [html, md], language: en, status: Draft, imageDescription: { en: A, fr: B }, override: { targetClass: Article, outlineMinLevel: 2, inFeed: true } }\n',
+    'site.yml': 'url: https://example.org\npageDefaults: { format: [html, md], language: en, status: Draft, imageDescription: { en: A, fr: B }, override: { targetClass: Article, outlineMinLevel: 2, inFeed: true } }\n',
     'data/page-series.yml': 'examples: { title: Examples, page: [/two, /one] }\n',
     'page/one.md': '---\n# A comment\ntitle: One\nversionNumber: "1.0" # Quoted\nstatus: Stable\noutlineMinLevel:\n---\n\n---\n\nSome *text*.\n',
   }))
@@ -206,10 +206,10 @@ status: Stable
 outlineMinLevel:
 type: Article
 url: /one
+template: article
 format:
   - html
   - md
-template: article
 language: en
 imageDescription:
   en: A
@@ -255,7 +255,7 @@ test('has every property of a page in its Markdown as it is written in YAML', as
     inSitemap: true,
   }
   const files = render(await siteWith(t, {
-    'config.yml': stringify({ url: 'https://example.org', pageDefaults: { override: { targetNode: '/one', format: ['html', 'md'], ...inherited } } }),
+    'site.yml': stringify({ url: 'https://example.org', pageDefaults: { override: { targetNode: '/one', format: ['html', 'md'], ...inherited } } }),
     'data/author.yml': 'ada: { authorName: Ada }\nbob: { authorName: Bob }\n',
     'page/one.md': '---\ntitle: One\n---\n',
   }))
@@ -266,7 +266,7 @@ test('has every property of a page in its Markdown as it is written in YAML', as
 
 test('publishes the Markdown of a page, as its content', async (t) => {
   const written = '---\n# A comment\ntitle: One\nformat: [ html, md, ttl ]\n---\n\nSome *text*.\n'
-  const files = render(await siteWith(t, { 'config.yml': 'url: https://example.org\npageDefaults: { format: [html, md] }\n', 'page/one.md': written }))
+  const files = render(await siteWith(t, { 'site.yml': 'url: https://example.org\npageDefaults: { format: [html, md] }\n', 'page/one.md': written }))
   assert.equal(files.get('one.md'), written.replace(' ]\n', ' ]\ntype: Article\nurl: /one\ntemplate: article\n'))
   const { values } = graphOf(files, 'one.ttl')
   assert.deepEqual(values(ONE, `${PAGE}content`), [`${ONE}.md`])

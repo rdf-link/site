@@ -4,25 +4,22 @@ import { existsSync } from 'node:fs'
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { build, transform, type Plugin } from 'esbuild'
-import { PACKAGE } from '../read/mod.ts'
 import { Asset, type IPublication } from '../site/mod.ts'
+import { templateIn } from '../utils/source.ts'
 import { as } from '../utils/thing.ts'
-
-/* The name of the template that a source is, such as favicon for template/favicon.ts */
-export const templateIn = (source: string): string | undefined => /^template\/([^/]+)\.[jt]s$/.exec(source)?.[1]
 
 const isPackage = (source: string) => !source.startsWith('asset/') && !/\.[a-z0-9]+$/i.test(source)
 
-/* Where a source is: in the site's folder, or in this package, whose TypeScript is JavaScript once it is
+/* Where a source is, in the first of the folders that has it. TypeScript of this package is JavaScript once it is
    compiled. An npm package is where the folder that has it is */
-export function findSource(folder: string, source: string): string | undefined {
-  if (isPackage(source)) return [folder, PACKAGE].find((from) => ancestors(from).some((parent) => existsSync(path.join(parent, 'node_modules', source))))
-  return [path.join(folder, source), path.join(PACKAGE, source), path.join(PACKAGE, source.replace(/\.ts$/, '.js'))].find((file) => existsSync(file))
+export function findSource(folders: string[], source: string): string | undefined {
+  if (isPackage(source)) return folders.find((from) => ancestors(from).some((parent) => existsSync(path.join(parent, 'node_modules', source))))
+  return folders.flatMap((folder) => [path.join(folder, source), path.join(folder, source.replace(/\.ts$/, '.js'))]).find((file) => existsSync(file))
 }
 
 const ancestors = (folder: string): string[] => (path.dirname(folder) === folder ? [folder] : [folder, ...ancestors(path.dirname(folder))])
 
-export async function publishAssets({ site }: IPublication, folder: string, output: string): Promise<void> {
+export async function publishAssets({ folders, site }: IPublication, output: string): Promise<void> {
   const assets = [...site.assets].map((file) => as(Asset, file))
   /* Those that are npm packages, by name, which scripts share */
   const packages = new Map(assets.flatMap(({ sources: [source = ''], url }): [string, string][] => (isPackage(source) ? [[source, url!]] : [])))
@@ -30,7 +27,7 @@ export async function publishAssets({ site }: IPublication, folder: string, outp
     /* A file has the name that its address encodes */
     const file = path.join(output, decodeURIComponent(url!))
     await mkdir(path.dirname(file), { recursive: true })
-    await publish(sources, file, (source) => findSource(folder, source)!, packages)
+    await publish(sources, file, (source) => findSource(folders, source)!, packages)
   }))
 }
 

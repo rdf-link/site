@@ -3,12 +3,14 @@
    the homepage, for the Turtle of each page to say what is there. */
 import { XSD } from '@rdf-link/vocabulary'
 import { DataFactory, Store } from 'n3'
-import type { IEntry, INamespace, Values } from '../read/mod.ts'
+import { propertiesOf, type Property, type Type, type Types } from '../model/mod.ts'
+import type { IEntry, Names, Values } from '../read/mod.ts'
 import { withSeconds } from '../utils/date.ts'
 import { SiteError } from '../utils/error.ts'
+import { list } from '../utils/list.ts'
 import { isObject } from '../utils/object.ts'
+import { contextOf } from './context.ts'
 import { readJsonLd } from './jsonld.ts'
-import { termsFor, valueTypeOf, type Context } from './context.ts'
 
 const { quad } = DataFactory
 
@@ -19,30 +21,45 @@ export interface IGraph {
   byPage: ReadonlyMap<string, Store>
 }
 
-/* What only this package needs to know, which no Turtle says: the formats, which are the same for every
-   site, what its search calls the properties that it filters by, and what each file is made from */
-const PACKAGE_ONLY = 'urn:x-package:only'
-const PACKAGE_FILES = ['data/format.yml', 'data/search-filter.yml']
+/* What only this package needs to know, which no Turtle says: what the models call internal */
+const INTERNAL = 'urn:x-package:internal'
 
-export async function graphOf(entries: IEntry[], context: Context, namespace: INamespace, language: unknown): Promise<IGraph> {
+export async function graphOf(entries: IEntry[], types: Types, names: Names, language: unknown): Promise<IGraph> {
+  /* Without what is left empty, and with the addresses that names stand for. A context gives a key a single
+     datatype, so this says which dates have a time */
+  const written = (values: Values, properties: Map<string, Property>): Values => Object.fromEntries(Object.entries(values).flatMap(([key, value]) => {
+    const property = properties.get(key)
+    const one = (item: unknown): unknown => {
+      if (isObject(item) && property?.datatype !== 'LangString') return written(item, propertiesOf(property?.classes ?? [], types))
+      if (property?.datatype === 'Date' && String(item).includes('T')) return { '@value': withSeconds(String(item)), '@type': XSD.dateTime }
+      return property && !property.kind ? names.idOf(String(item), property.classes[0]!) : item
+    }
+    if (value === null || value === undefined) return []
+    return [[key, Array.isArray(value) ? value.filter((item) => item !== null && item !== undefined).map(one) : one(value)]]
+  }))
+
+  const { uri } = names.namespace
   const graphs = new Map<string, object[]>()
   const add = (graph: string, node: object) => graphs.set(graph, [...graphs.get(graph) ?? [], node])
-  for (const { file, id, values: { id: _name, language: own, source, type, ...values } } of entries) {
-    const page = PACKAGE_FILES.includes(file) ? PACKAGE_ONLY : id.startsWith(namespace.uri) ? id.replace(/#.*$/, '') : namespace.uri
-    add(page, {
+  for (const { id, type, values: { id: _id, type: also, language: own, ...values } } of entries) {
+    const page = type.isInternal ? INTERNAL : id.startsWith(uri) ? id.replace(/#.*$/, '') : uri
+    const node = {
       /* The language of the texts that don't say theirs */
       '@context': { '@language': String(own || language || 'und') },
       id,
-      type,
-      ...written({ language: own, ...values }, termsFor(context, [type].flat()[0])),
-    })
-    if (source) add(PACKAGE_ONLY, { id, source })
+      /* The context is that of the first */
+      type: [type.name, ...classesAbove(type), ...list(also).flatMap((name) => types.get(String(name))?.class ?? []).filter((address) => address !== type.class)],
+    }
+    const all = Object.entries(written({ language: own, ...values }, type.properties))
+    const isInternal = ([key]: [string, unknown]) => !type.isInternal && type.properties.get(key)?.isInternal === true
+    add(page, { ...node, ...Object.fromEntries(all.filter((one) => !isInternal(one))) })
+    if (all.some(isInternal)) add(INTERNAL, { ...node, ...Object.fromEntries(all.filter(isInternal)) })
   }
-  const document = { '@context': { '@base': namespace.uri, ...context }, '@graph': [...graphs].map(([graph, nodes]) => ({ id: graph, '@graph': nodes })) }
+  const document = { '@context': contextOf(types), '@graph': [...graphs].map(([graph, nodes]) => ({ id: graph, '@graph': nodes })) }
   const quads = await readJsonLd(document).catch((error) => { throw new SiteError(`The site can't be read as RDF: ${error.message}`, { cause: error }) })
 
   const data = new Store()
-  const byPage = new Map([...graphs.keys()].filter((graph) => graph !== PACKAGE_ONLY).map((page) => [page, new Store()]))
+  const byPage = new Map([...graphs.keys()].filter((graph) => graph !== INTERNAL).map((page) => [page, new Store()]))
   for (const { subject, predicate, object, graph } of quads) {
     const triple = quad(subject, predicate, object)
     data.addQuad(triple)
@@ -51,17 +68,5 @@ export async function graphOf(entries: IEntry[], context: Context, namespace: IN
   return { data, byPage }
 }
 
-/* Without what is left empty. A context gives a key a single type, so this says which dates have a
-   time */
-function written(values: Values, terms: Context): Values {
-  return Object.fromEntries(Object.entries(values).flatMap(([key, value]) => {
-    const isDate = valueTypeOf(terms, terms[key]) === XSD.date
-    const one = (item: unknown): unknown => {
-      if (isDate && String(item).includes('T')) return { '@value': withSeconds(String(item)), '@type': XSD.dateTime }
-      return isObject(item) && valueTypeOf(terms, terms[key]) !== '@language' ? written(item, terms) : item
-    }
-    if (value === null || value === undefined) return []
-    return [[key, Array.isArray(value) ? value.filter((item) => item !== null && item !== undefined).map(one) : one(value)]]
-  }))
-}
-
+/* Those of the base that a type of the site's own is a subclass of, as others only know them */
+const classesAbove = (type: Type): string[] => (type.isOwn ? type.parents.flatMap((parent) => (parent.isOwn ? classesAbove(parent) : [parent.class])) : [])

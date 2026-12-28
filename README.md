@@ -9,14 +9,14 @@ Builds a website from a folder of Markdown pages and data, described with the RD
 ## Use
 
 ```bash
-# Build the website in content, to public
+# Build the website in config, to public
 site build
 
 # Serve it at http://localhost:8080, and build it again and reload open pages on changes
 site serve
 
 # With other folders
-site build path/to/content path/to/public
+site build path/to/config path/to/public
 ```
 
 Pages with `published: false` are left out, as are those with a `dateIssued` in the future. To include the latter, add `--mode dev`.
@@ -24,7 +24,55 @@ Pages with `published: false` are left out, as are those with a `dateIssued` in 
 
 ## Configuration
 
-A site's configuration is its `config.yml`. Only `url` is needed, as the other properties are optional or have defaults, in this package's `src/default/config.yml`:
+A site is a folder whose `site.yml` is its only entry point. It says what the site is based on, has its settings, and links to everything else:
+
+```yaml
+base: "@rdf-link/site"
+
+title: Notes
+url: https://notes.rdf.link
+
+type:
+  Article: { source: page }
+  Author: { source: data/author.yml }
+  Event: { model: model/event.yml, source: data/event.yml }
+```
+
+By convention, its files are in these folders, all optional:
+
+| Folder | Content |
+| --- | --- |
+| `page` | Pages, in Markdown |
+| `data` | Things of each type, in YAML |
+| `model` | What the site's own types are |
+| `object` | What the site adds to the objects of a type |
+| `template` | Templates |
+| `asset` | Sources of files, such as images |
+
+
+### Base
+
+`base` is `"@rdf-link/site"`, the site in this package's `src/default`, which has the same layout and is read in the same way. It can also be the path of the folder of another site, which has a base itself.
+
+A site has everything that its base has: settings, types, pages, data, templates and files. What it says itself comes first, and what it leaves empty is removed.
+
+
+### Types
+
+`type` has each type of thing on the site, by name, with:
+
+- `model`: the file that says [what it is](#your-own-types). Only a type that the base doesn't have needs one.
+- `source`: where the site has things of the type: a file of `data`, a folder of Markdown pages, or a list of either.
+- `template`: what shows one, by the name of a [template](#templates). By default, that of the type that it is a subclass of.
+- `list`: the template of a [page that shows them all](#collection-pages), optional.
+- `object`: a file that [adds to its objects](#objects), optional.
+
+The build stops when a file that `site.yml` links to is missing, and when it doesn't link to a file of the `data`, `model`, `object` or `page` folder.
+
+
+### Settings
+
+`base` and `url` are the only ones needed. The others are optional, or have defaults in `src/default/site.yml`:
 
 | Property | Default |
 | --- | --- |
@@ -32,13 +80,16 @@ A site's configuration is its `config.yml`. Only `url` is needed, as the other p
 | `themeColor` | `rgb(28, 63, 73)`, the background of the package's own stylesheet |
 | `favicon` | `/icon/favicon.svg`, the package's own icon, in white on a circle of the `themeColor` |
 | `stylesheet` | `/css/styles.css`, the package's own |
+| `script` | The package's own scripts, which every page loads |
 | `searchFilter` | `type`, `author`, `series` and `tag` |
+| `feed`, `notFoundPage`, `robots` | `/feed.xml`, `/404` and `/robots.txt`: which pages have these uses |
+| `shapesGraph` | `/shapes.ttl`, the file with the shapes of the site's own types |
 | `namespaceUri` | The `url` and a `/`, which what identifies each thing follows |
 | `namespacePrefix` | The first part of the host of the `url`, such as `notes` for `https://notes.rdf.link`, without `www` |
 
 A property of your own replaces the default. A property left empty has no value: `description:` for no description. `title` can't be removed.
 
-To add stylesheets, list the package's too:
+To add stylesheets, or scripts, list the package's too:
 
 ```yaml
 stylesheet:
@@ -126,7 +177,7 @@ Every file that a site publishes, besides its pages, is declared in `data/asset.
 - A template, such as `template/favicon.ts`, writes the file.
 - The name of an npm package bundles that package, which the site's scripts then share.
 
-A file has one format, which its extension says. `src/default/data/format.yml` has the formats, each with its media type and extensions. A file with any other extension is published too, without a format.
+A file has one format, which its extension says. `src/default/data/format.yml` has the formats, each with its media type and extensions. Those with a `source`, a template, are the [formats that any page can have](#formats-of-pages). A file with any other extension is published too, without a format.
 
 The build stops when a file in the `asset` folder is in no source, when a source isn't there, and when a property, such as `image`, `script` or `icon`, names a file that isn't declared. It doesn't check files on other sites, or those that Markdown shows.
 
@@ -158,7 +209,7 @@ The Markdown is the page's file, at the page's address: `page/one.md` is at `/on
 
 The Turtle describes the page in the terms of the ontologies, with what has its address there, such as the authors on `/authors`, and the collection that it shows, with its members. That of the homepage describes the site, with its files and [references](#references). It has every property of a page, even those that the HTML doesn't show, such as its `status`, but not its text.
 
-`/shapes.ttl` has the [SHACL](https://www.w3.org/TR/shacl/) shapes of its own types, which import the [published ones](https://github.com/rdf-link/shapes) for files, pages, resources and sites. Each Turtle file links to it with `sh:shapesGraph`. The build checks the site against them all, whatever its formats. Pages refer to things that other pages describe, such as their authors, so a validator needs the Turtle of the whole site together. No page with Turtle can have the address `/shapes`.
+`/shapes.ttl` has the [SHACL](https://www.w3.org/TR/shacl/) shapes of its own types, which import the [published ones](https://github.com/rdf-link/shapes) for files, pages, resources and sites. Each Turtle file links to it with `sh:shapesGraph`. The build checks the site against them all, whatever its formats. Pages refer to things that other pages describe, such as their authors, so a validator needs the Turtle of the whole site together. No page with Turtle can have the address `/shapes`, and the setting `shapesGraph` says where else the file is.
 
 The default 404 page and `/bookmarks` are only HTML, and the feed, `robots.txt` and the sitemap have a single format, which their address says. The Turtle of the homepage describes them, as it does any page without Turtle of its own.
 
@@ -179,7 +230,7 @@ Every site has these pages, which are in this package's `src/default`:
 | `/robots.txt` | Rules for crawlers |
 | `/sitemap.xml` | Every page, except those with `inSitemap: false` |
 
-A page of your own at the same address, or for the same collection, replaces one. The last three have no Markdown, so they are entries of `data/page.yml`, by address, with what any page can have. An entry of yours replaces the properties that it sets, and one left empty removes the page, whichever it is:
+A page of your own at the same address, or for the same collection, replaces one. The last three have no Markdown, so they are entries of `data/page.yml`, by address, with what any page can have. An entry of yours replaces the properties that it sets, and one left empty removes the page, whichever it is. To have the feed, or the 404 page, at another address, add it there, and change the setting too:
 
 ```yaml
 /feed.xml:
@@ -253,7 +304,7 @@ changelog: one-changes
 gitSourceControlUri: https://github.com/example/one
 ```
 
-`gitSourceControlUri` is the address of the Git repository with its source. A site has versions too, so its `config.yml` can have one.
+`gitSourceControlUri` is the address of the Git repository with its source. A site has versions too, so its `site.yml` can have one.
 
 In RDF, the page is what all its versions are versions of, so its address stays the same. The current version only has an identifier, its page's address and its number, such as `/one/1.1`, where nothing is published. `resource:version` has every version, `resource:versionOf` is its inverse, `resource:priorVersion` goes from the current version to those before it, and `resource:versionHistory` lists them from the current one, for a page with a `versionNumber`.
 
@@ -303,10 +354,10 @@ event:
 ```
 
 - `title`: what it is called.
-- `memberType`: the class of its members: one of [your own types](#your-own-types), or the full address of any other, such as `https://schema.org/Place`; or, for another collection of what a site has already, `Article`, `Author`, `CollectionPage`, `Documentation`, `ExternalReference`, `InternalReference`, `Page` or `PageSeries`. Pages are those of exactly that type.
+- `memberType`: the type of its members, by its name in `site.yml`, such as `Article`, or one of [your own](#your-own-types). They are the things of exactly that type.
 - `description`: optional.
 
-The members of a collection of [your own type of page](#your-own-types-of-page) are those pages. With another type of your own, or a full address, its members are in the data file with its name, here `data/event.yml`, in order:
+With `Event: { model: model/event.yml, source: data/event.yml }` in `site.yml`, its members are those of `data/event.yml`, in order:
 
 ```yaml
 launch:
@@ -317,38 +368,47 @@ launch:
   location: London
 ```
 
-Only `title` is needed, with the properties of its type that have a `minCount`. Without a type of your own, `title`, `description` and `url` are all it can have.
+Each has the properties of its type, and needs those that have a `minCount`.
 
 An entry for one of the default collections changes its title or description, and one left empty removes it.
 
 
 ### Your own types
 
-Declare each in a file of the `type` folder, which is optional. Its name is that of the file: `Event` for `type/event.yml`, or `MusicEvent` for `type/music-event.yml`:
+Each has a model, which `site.yml` links to:
 
 ```yaml
 class: https://schema.org/Event
+subClassOf: [Describable, Identifiable]
 property:
+  title:
+    minCount: 1
+  url:
+    path: https://schema.org/url
+    datatype: Url
+    maxCount: 1
   startDate:
     path: https://schema.org/startDate
     datatype: Date
     minCount: 1
     maxCount: 1
-  location:
-    path: https://schema.org/location
-    datatype: Text
-    maxCount: 1
 ```
 
 - `class`: the full address of the class.
-- `subClassOf`: `Page`, for a [type of page](#your-own-types-of-page), optional.
-- `property`: its properties, by name, in the order they show, optional. Every type of data has `title`, `description` and `url` already. Each has:
+- `subClassOf`: one or more types that it has the properties of too, by name, optional. `Describable` has `title`, `description` and `tag`, and `Page` has [all that a page can have](#your-own-types-of-page).
+- `property`: its properties, by name, in the order they show, optional. Each has:
   - `path`: its full address.
-  - `datatype`: `Boolean`, `Date`, `File`, `Integer`, `Markdown`, `Number`, `Text` or `Url`. `File` is the address of a file, such as `/img/photo.jpg`.
-  - `class`: instead of a `datatype`, `Page` if its values are pages of the site, by their addresses.
+  - `datatype`: `Boolean`, `Date`, `Integer`, `LangString`, `Markdown`, `Number`, `PositiveInteger`, `Text` or `Url`. A `LangString` can be in several languages.
+  - `class`: instead of a `datatype`, the type of the things that its values name, such as `Page`, `File` or `Author`.
   - `minCount`: the fewest values it can have, optional. By default, none: with `1`, every entry needs it.
   - `maxCount`: the most values it can have, optional. By default, any number, as a list, or alone if there is one. With `1`, it is never a list.
   - `label`: what it is called, such as `start date`, which shows with a capital letter, optional. By default, it is the property's name in words.
+- `orderBy`: the property that lists are in the order of, with dates newest first, optional. By default, they are in that of their file.
+- `plural`: what several are called, such as `events`, optional.
+
+A property from another type, such as `title` above, already has a `path`. The model can only say more of it.
+
+The types of every site are declared in the same way, in `src/default/model`. A few keys are mostly for them: `uriSpace`, what names follow in addresses, `extension`, that of the addresses of pages with a single file, `namedBy`, another property that names things, and, for a property, `ordered`, `derived` for one that is worked out rather than written, and `internal` for what no Turtle has.
 
 These keys are the terms of [SHACL](https://www.w3.org/TR/shacl/), as a type says what its entries must have, like a shape does. All have the name of their term, except:
 
@@ -358,11 +418,11 @@ These keys are the terms of [SHACL](https://www.w3.org/TR/shacl/), as a type say
 | `subClassOf` | `rdfs:subClassOf` |
 | `label` | `sh:name` |
 
-A type of your own can't have the name of one that every site has, such as `Article` or `Reference`. Those are in this package's `src/default/context.yml`.
+A type can't have the name, or the class, of another.
 
 The build stops on entries that don't have the properties of their type. The page of the collection has its members in its structured data, with these addresses.
 
-Lists show an entry's title and description, then its other properties. To show it another way, add a template with the name of its type, such as `template/event.ts`. It gets the entry, and what it needs to write HTML, and returns what goes in the list item:
+Lists show an entry's title and description, then its other properties. To show it another way, name a template in `site.yml`, such as `template: event` for `template/event.ts`. It gets the entry, and what it needs to write HTML, and returns what goes in the list item:
 
 ```ts
 export default ({ title, startDate, location }, { html, join, text, time, formatDay }) =>
@@ -397,9 +457,9 @@ Templates get objects, whose classes are those of [`@rdf-link/object`](https://g
 | `types.object(page)` | A thing as an object of its own type, with the properties that it declares |
 | `types.nameOf(page)` | The name of the type of a page |
 
-The things of your own types are objects as well: `type/event.yml` gives a class that extends `Page` with a property for each that it declares, one value with a `maxCount` of `1`, or else a `Set`. Dates are JavaScript's, with their `text` as written, a `File` or a `Page` is an object, and the others are text, numbers, `true` or `false`.
+The things of your own types are objects as well: `model/event.yml` gives a class that extends `Page` with a property for each that it declares: one value with a `maxCount` of `1`, or else a `Set`. Dates are JavaScript's, with their `text` as written, things, such as files and pages, are objects, and the others are text, numbers, `true` or `false`.
 
-To give them more, add a file with the name of the type to the `object` folder, which is optional, such as `object/event.ts`. It gets that class and returns one that extends it:
+To give them more, link to a file as the `object` of the type, such as `object: object/event.ts`. It gets that class and returns one that extends it:
 
 ```ts
 export default (Event) => class extends Event {
@@ -412,7 +472,7 @@ export default (Event) => class extends Event {
 
 ### Your own types of page
 
-A page is an `Article` unless its front matter has another `type`: `CollectionPage`, `Documentation`, `Page`, or one of your own, which is a `Page` with what you declare. For `type/recipe.yml`:
+A page is an `Article` unless its front matter has another `type`: `CollectionPage`, `Documentation`, `Page`, or one of your own, which is a `Page` with what you declare. With `Recipe: { model: model/recipe.yml }` in `site.yml`:
 
 ```yaml
 class: https://schema.org/Recipe
@@ -425,9 +485,9 @@ property:
     maxCount: 1
 ```
 
-A page with `type: Recipe` can then have a `recipeYield` in its front matter, with all that any page can have, which a type can't declare again. An override of `pageDefaults` can have `targetClass: Recipe`, and a collection `memberType: Recipe`.
+A page with `type: Recipe` can then have a `recipeYield` in its front matter, with all that any page can have. An override of `pageDefaults` can have `targetClass: Recipe`, and a collection `memberType: Recipe`.
 
-The page shows its Markdown, then these properties. A template, such as `template/recipe.ts`, replaces both. With `list`, it can show collections, or series, each with a limit, which is optional:
+The page shows its Markdown, then these properties. A template, such as `template: recipe` for `template/recipe.ts`, replaces both. With `list`, it can show collections, or series, each with a limit, which is optional:
 
 ```ts
 export default ({ recipeYield }, { content, html, list }) => html`<p>Servings: ${recipeYield}</p>
@@ -439,9 +499,9 @@ export default ({ recipeYield }, { content, html, list }) => html`<p>Servings: $
 Its class has to be its own: no other type, of the site or of every site, can have the same.
 
 
-### Templates of pages
+### Templates
 
-Every page has a template, which `template` names, whatever the type of the page: `template: poster` is `template/poster.ts`. It works in the same way, and comes before one for the type of the page. In [`pageDefaults`](#page-defaults), it can be for all the pages of a type, or for a default page, such as `/authors`.
+Every page has a template, which `template` names, whatever the type of the page: `template: poster` is `template/poster.ts`. It comes before the one that `site.yml` has for its type. In [`pageDefaults`](#page-defaults), it can be for all the pages of a type, or for a default page, such as `/authors`.
 
 These are there for any site, and one of your own with the same name replaces it:
 
@@ -450,6 +510,7 @@ These are there for any site, and one of your own with the same name replaces it
 | `page` | The Markdown of the page, with the properties of a type of your own |
 | `article` | The colophon, with the author, dates and tags, then the Markdown |
 | `collection` | The Markdown, then the members of the collection |
+| `articles`, `authors`, `series` | The members of a [collection page](#collection-pages) |
 | `list`, `bookmarks` | A list, for a [part of a page](#templates-in-a-page) |
 | `html`, `md`, `ttl` | A page in each format. `html` has the template of the page in it |
 | `feed`, `robots`, `sitemap` | The pages with that content |
@@ -469,6 +530,8 @@ pageSize: 20
 ```
 
 With `pageSize`, which is optional, it shows that many members at a time.
+
+The members are in a list, unless their type has a `list` in `site.yml`: the template to show them with, which gets the page. Those of articles, authors and series do, and one of yours can, such as a calendar for events.
 
 
 ### Templates in a page
@@ -511,7 +574,7 @@ The package is the last of a stack, in which each has a single concern:
 
 A site is built in steps:
 
-1. **Read** the YAML and the Markdown as entries: the site, and each of its pages, files, authors and so on, with the defaults.
+1. **Read** the site and its base, down to the one that every site has, as entries: the site, and each of its pages, files, authors and so on, with the defaults.
 1. **Turn** them into one knowledge graph, as [JSON-LD](https://www.w3.org/TR/json-ld11/), whose context gives every key its term.
 1. **Validate** the graph against the shapes, with [`shacl-engine`](https://github.com/rdf-ext/shacl-engine).
 1. **Write** each page of the site with its template, in each of its formats, and each file from its source.
@@ -526,19 +589,18 @@ Its folders are:
 
 In `src`, `cli.ts` is the command, `mod.ts` has what a site's own files, or another program, can import, and the folders are:
 
-- `default`: what every site has, laid out as the folder of a site: `config.yml`, `data` and `page`. It also has `context.yml`, the JSON-LD context, and `model.yml`, which says what the entries of each file of data are.
-- `read`: reads the files, adds the defaults, and works out what follows from them, such as the members of a collection.
-- `rdf`: the graph, its context and shapes, and the checks.
-- `type`: the types that a site declares.
-- `site`: what there is to publish: the site, the objects of its things, and their addresses.
-- `template`: the templates. Each gets what it shows, and a `view`, in `view.ts`.
-  - `layout`: the HTML document around every page.
-  - `element`: smaller parts of pages. `member.ts` has how each kind of member shows in a list.
+- `default`: the base of every site, laid out as any other: `site.yml`, `model`, `data`, `page`, `template` and `asset`.
+  - `template/layout`: the HTML document around every page.
+  - `template/element`: smaller parts of pages.
+- `read`: reads each folder from its `site.yml`, puts a site on its base, adds the defaults, and works out what follows from them, such as the members of a collection.
+- `model`: the types, from their models: what can be written, what it is in RDF, and the objects that templates get.
+- `rdf`: the graph, with its context and shapes, both made from the models, and the checks.
+- `site`: what there is to publish: the site, and the addresses of its things.
+- `view`: what templates are given to write with.
 - `build`: runs the steps, writes the files to a folder, and serves them locally.
 - `utils`: shared functions for dates, lists, Markdown, markup and addresses.
-- `component`, `icon` and `style`: sources of the scripts, icons and stylesheet, for `default/data/asset.yml`.
 
-To add a property, add its term to `context.yml`, then show it in a template. Its values are checked by the kind that the context gives it, and by the shapes, in `@rdf-link/shapes`. To add a format of pages, add a template with the name of its extension, then that extension to `PAGE_FORMATS`, in `src/utils/url.ts`.
+To add a property, add it to a model, in `src/default/model`, then show it in a template. Its values are checked by its `datatype`, and by the shapes, in `@rdf-link/shapes`. To add a format of pages, add a template, then name it as the `source` of the format in `src/default/data/format.yml`.
 
 
 ## Container
@@ -552,8 +614,8 @@ docker run --rm --volume "$PWD":/dist site test
 
 # Serve the website of a sibling folder, such as notes
 # http://localhost:8080
-# Watch changes to its content or to src
-docker run --rm --interactive --tty --publish 8080:8080 --volume "$PWD":/dist --volume "$PWD/../notes":/notes site start -- /notes/content /notes/public
+# Watch changes to its config or to src
+docker run --rm --interactive --tty --publish 8080:8080 --volume "$PWD":/dist --volume "$PWD/../notes":/notes site start -- /notes/config /notes/public
 ```
 
 

@@ -3,8 +3,8 @@
 import { mkdir, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { Page } from '@rdf-link/object/page'
-import { DEFAULTS, type Mode } from '../read/mod.ts'
-import { fileUrl, PAGE_FORMATS } from '../utils/url.ts'
+import type { Mode } from '../read/mod.ts'
+import { fileUrl } from '../utils/url.ts'
 import { publishAssets } from './asset.ts'
 import { loadSite } from './load.ts'
 import { render } from './render.ts'
@@ -30,18 +30,14 @@ export async function build({ source, output, mode = 'prod' }: IBuildOptions): P
     await mkdir(path.dirname(file), { recursive: true })
     await writeFile(file, content)
   }
-  await publishAssets(publication, source, output)
+  await publishAssets(publication, output)
 
-  /* In a format that a page no longer has, or of a page left out, or one of this package's that the site
+  /* In a format that a page no longer has, or of what is left out, such as something of the base that the site
      does without */
   const things = [...site.publishables]
   const published = new Set([...files.keys()].map((name) => `/${name}`).concat(things.map(({ url }) => url!)))
-  const pages = [...things.filter((thing) => thing instanceof Page), ...unpublished]
-  const earlier = [
-    ...Object.keys({ ...DEFAULTS.data.asset, ...DEFAULTS.data.page }),
-    ...pages.flatMap(({ url }) => PAGE_FORMATS.map((extension) => fileUrl(url!, extension))),
-  ]
-  for (const url of earlier) if (!published.has(url)) await rm(path.join(output, url), { force: true })
+  const urls = [...things.filter((thing) => thing instanceof Page).map(({ url }) => url!), ...[...publication.leftOut].filter((name) => name.startsWith('/'))]
+  for (const url of urls.flatMap((name) => [...publication.formats.keys()].map((extension) => fileUrl(name, extension)))) if (!published.has(url)) await rm(path.join(output, url), { force: true })
   for (const { url, reason } of unpublished) console.log(`Left out ${url}: ${reason}`)
 
   await publishSearch(output)

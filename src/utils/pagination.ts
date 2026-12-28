@@ -1,5 +1,5 @@
 /* Which items of a list one of its pages has. Also used in the browser, by
-   component/page-list.ts, so it depends on nothing. */
+   asset/js/page-list.ts, so it depends on nothing. */
 export interface IPagination {
   /* From 1 */
   page: number

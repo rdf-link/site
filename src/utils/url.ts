@@ -7,7 +7,3 @@ export const extensionOf = (url: string): string | undefined => /\.([a-z][a-z0-9
 /* The address of the file of a page in a format, by its extension. One that has an extension is that of
    its only file */
 export const fileUrl = (url: string, extension: string) => (extensionOf(url) ? url : `${url === '/' ? '/index' : url}.${extension}`)
-
-/* Those that any page can have, the first of which each has. Others are of a page whose address has
-   their extension */
-export const PAGE_FORMATS = ['html', 'md', 'ttl']

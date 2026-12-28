@@ -19,7 +19,12 @@ const time = (date: ResourceDate | undefined) => date?.getTime() ?? -Infinity
 /* Newest first, then those without a date */
 export const byDateIssued = (a: Page, b: Page) => time(b.dateIssued) - time(a.dateIssued) || byTitle(a, b)
 
-export const byDateCreated = (a: Referenceable, b: Referenceable) => time(b.dateCreated) - time(a.dateCreated) || byTitle(a, b)
+/* Of two values of a property, or none: dates newest first, numbers from the lowest, and texts in alphabetical order */
+export function inOrder(a: unknown, b: unknown): number {
+  if (a instanceof Date || b instanceof Date) return time(b as ResourceDate) - time(a as ResourceDate)
+  if (typeof a === 'number' && typeof b === 'number') return a - b
+  return compare(String(a ?? ''), String(b ?? ''))
+}
 
 /* When a page last changed: when it was updated, or else published */
 export const lastChanged = ({ dateModified, dateIssued }: Page) => dateModified ?? dateIssued

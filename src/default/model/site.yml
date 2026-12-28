@@ -1,0 +1,32 @@
+# The site itself: what site.yml says, besides base, type and pageDefaults
+class: https://ns.rdf.link/site/Site
+subClassOf: [Describable, Versionable]
+property:
+  url: { path: https://ns.rdf.link/site/url, datatype: Url }
+  namespacePrefix: { path: https://ns.rdf.link/site/namespacePrefix, datatype: Text }
+  namespaceUri: { path: https://ns.rdf.link/site/namespaceUri, datatype: Url }
+  author: { path: https://ns.rdf.link/site/author, class: Author }
+  # How it looks
+  favicon: { path: https://ns.rdf.link/site/favicon, class: File }
+  logo: { path: https://ns.rdf.link/site/logo, class: File }
+  touchIcon: { path: https://ns.rdf.link/site/touchIcon, class: File }
+  image: { path: https://ns.rdf.link/site/image, class: File }
+  imageDescription: { path: https://ns.rdf.link/site/imageDescription, datatype: LangString }
+  script: { path: https://ns.rdf.link/site/script, class: File }
+  stylesheet: { path: https://ns.rdf.link/site/stylesheet, class: File }
+  themeColor: { path: https://ns.rdf.link/site/themeColor, datatype: Text }
+  # What is around its pages
+  headerNavigation: { path: https://ns.rdf.link/site/headerNavigation, class: Referenceable, ordered: true }
+  footerNavigation: { path: https://ns.rdf.link/site/footerNavigation, class: Referenceable, ordered: true }
+  searchFilter: { path: https://ns.rdf.link/site/searchFilter, class: SearchFilter, ordered: true }
+  copyrightNotice: { path: https://ns.rdf.link/site/copyrightNotice, datatype: Text }
+  codeLicense: { path: https://ns.rdf.link/site/codeLicense, class: Resource }
+  # Which of its pages, and files, are for something
+  feed: { path: https://ns.rdf.link/site/feed, class: FeedPage }
+  notFoundPage: { path: https://ns.rdf.link/site/notFoundPage, class: Page }
+  robots: { path: https://ns.rdf.link/site/robots, class: RobotsPage }
+  shapesGraph: { path: http://www.w3.org/ns/shacl#shapesGraph, class: File }
+  # What it has
+  asset: { path: https://ns.rdf.link/site/asset, class: File, derived: true }
+  page: { path: https://ns.rdf.link/site/page, class: Page, derived: true }
+  reference: { path: https://ns.rdf.link/site/reference, class: Reference, derived: true }

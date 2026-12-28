@@ -2,16 +2,20 @@
    place for, which its pages and files are written with. */
 import type { Site } from '@rdf-link/object/site'
 import type { Store } from 'n3'
-import type { ITemplate } from '../template/mod.ts'
-import type { Types } from './objects.ts'
+import type { Types } from '../model/mod.ts'
+import type { ITemplate } from '../view/mod.ts'
 
 export interface IPublication {
+  /* Where the sources of its files are: its own folder, then those of its base */
+  folders: string[]
   /* Its pages, files, authors, collections and references are objects that read the same graph */
   site: Site
-  /* The classes of its things, with those of its own */
+  /* The types of its things, which have the classes of their objects */
   types: Types
-  /* By name: those of this package, and of the site, which come first */
+  /* By name: those of the base, and of the site, which come first */
   templates: Record<string, ITemplate>
+  /* The template of each format that any page can have, by its extension */
+  formats: ReadonlyMap<string, string>
   /* The Markdown file of each page that has one, by the address of the page, with the front matter
      that it ends up with */
   files: ReadonlyMap<string, { file: string, text: string, values: Record<string, unknown> }>

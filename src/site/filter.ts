@@ -5,7 +5,7 @@ import { RDFS } from '@rdf-link/vocabulary'
 import { localName } from '../utils/words.ts'
 
 class Filter extends TermWrapper {
-  /* As config.yml has it, such as dateIssued */
+  /* As site.yml has it, such as dateIssued */
   get name(): string {
     return localName(this.value)
   }

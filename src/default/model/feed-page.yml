@@ -1,0 +1,4 @@
+# The feed, which can have several collections
+class: https://ns.rdf.link/page/FeedPage
+subClassOf: CollectionPage
+extension: xml

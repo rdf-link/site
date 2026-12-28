@@ -1,0 +1,7 @@
+# A reference to a page, which others name as link: and its name
+class: https://ns.rdf.link/resource/Reference
+subClassOf: Referenceable
+uriSpace: "link:"
+orderBy: dateCreated
+property:
+  target: { path: https://ns.rdf.link/resource/target, class: Resource }

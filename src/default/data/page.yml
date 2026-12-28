@@ -1,5 +1,5 @@
 # The pages without Markdown, by address. An address with an extension is that of
-# their only file
+# their only file. Nothing lists them: see pageDefaults, in site.yml
 
 # Atom feed of the latest pages of its collections
 /feed.xml:
@@ -8,9 +8,6 @@
   format: xml
   template: feed
   collection: article
-  inFeed: false
-  inSearch: false
-  inSitemap: false
 
 # Rules for crawlers, which look for it at this address alone
 /robots.txt:
@@ -18,15 +15,9 @@
   title: Robots
   format: txt
   template: robots
-  inFeed: false
-  inSearch: false
-  inSitemap: false
 
 # Every page, for search engines
 /sitemap.xml:
   title: Sitemap
   format: xml
   template: sitemap
-  inFeed: false
-  inSearch: false
-  inSitemap: false

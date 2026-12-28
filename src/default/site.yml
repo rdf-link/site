@@ -1,0 +1,89 @@
+# The base of every site, which is a site itself, but for its address. Another has this
+# as its base, and the same properties: each replaces the one here, or removes it when it is
+# left empty. This is the only file that is looked for. It links to all the others
+
+# Placeholders, for the site to replace
+title: Untitled site
+description: This site has no description yet.
+
+# The background of the stylesheet here
+themeColor: rgb(28, 63, 73)
+
+# On a circle of the themeColor
+favicon: /icon/favicon.svg
+
+# What every page loads. A site that sets others lists these too, to keep them
+stylesheet: /css/styles.css
+script:
+  - /js/site-nav.js
+  - /js/page-bookmark.js
+  - /js/page-list.js
+  - /js/page-table-of-contents.js
+
+# The pages that have a use of their own, and the shapes of the site's own types, for its Turtle
+feed: /feed.xml
+notFoundPage: /404
+robots: /robots.txt
+shapesGraph: /shapes.ttl
+
+# What the search window can filter pages by, in order, of data/search-filter.yml
+searchFilter:
+  - type
+  - author
+  - series
+  - tag
+
+# What pages have when they don't set it
+pageDefaults:
+  format: html
+  override:
+    # Nothing lists the page for what isn't there, or those that aren't for readers
+    - targetNode: [/404, /feed.xml, /robots.txt, /sitemap.xml]
+      inFeed: false
+      inSearch: false
+      inSitemap: false
+
+# Every type of thing, by name, with:
+#
+#   model     What it is, and the properties that it can have
+#   source    Where the site has things of the type: a file of data, a folder of Markdown pages,
+#             or several of either
+#   template  What shows it, by the name of a file of the template folder. By default, that of the
+#             type that it is a subclass of
+#   list      What shows several, on the page of a collection of them, by the name of a template too.
+#             By default, a list of links
+#   object    A file that adds to the objects that templates have of it
+type:
+  # Pages. One without Markdown is in data/page.yml
+  Article: { model: model/article.yml, source: page, template: article, list: articles }
+  CollectionPage: { model: model/collection-page.yml, template: collection }
+  Documentation: { model: model/documentation.yml }
+  FeedPage: { model: model/feed-page.yml }
+  Page: { model: model/page.yml, source: data/page.yml, template: page }
+  RobotsPage: { model: model/robots-page.yml }
+
+  # What goes with them
+  Author: { model: model/author.yml, source: data/author.yml, list: authors }
+  Collection: { model: model/collection.yml, source: data/collection.yml }
+  ExternalReference: { model: model/external-reference.yml }
+  File: { model: model/file.yml, source: data/asset.yml }
+  Format: { model: model/format.yml, source: data/format.yml }
+  HeadingStyle: { model: model/heading-style.yml }
+  InternalReference: { model: model/internal-reference.yml }
+  PageContribution: { model: model/page-contribution.yml }
+  PageSeries: { model: model/page-series.yml, source: data/page-series.yml, list: series }
+  PageStatus: { model: model/page-status.yml }
+  Reference: { model: model/reference.yml, source: data/reference.yml }
+  SearchFilter: { model: model/search-filter.yml, source: data/search-filter.yml }
+  Site: { model: model/site.yml }
+
+  # What things can be, each with the properties for it, which the others are subclasses of
+  Class: { model: model/class.yml }
+  Datable: { model: model/datable.yml }
+  Describable: { model: model/describable.yml }
+  Identifiable: { model: model/identifiable.yml }
+  Publishable: { model: model/publishable.yml }
+  Referenceable: { model: model/referenceable.yml }
+  Resource: { model: model/resource.yml }
+  Translatable: { model: model/translatable.yml }
+  Versionable: { model: model/versionable.yml }

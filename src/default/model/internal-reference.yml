@@ -1,0 +1,4 @@
+# A reference to a page of this site
+class: https://ns.rdf.link/resource/InternalReference
+subClassOf: Reference
+plural: references

@@ -26,6 +26,6 @@
     "src/**/*.ts"
   ],
   "exclude": [
-    "src/component"
+    "src/default/asset"
   ]
 }

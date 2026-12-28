@@ -1,0 +1,11 @@
+# An author, who has a place on the page of the authors
+class: https://ns.rdf.link/page/Author
+subClassOf: Identifiable
+uriSpace: "authors#"
+plural: authors
+orderBy: authorName
+property:
+  authorName: { path: https://ns.rdf.link/page/authorName, datatype: Text }
+  authorBio: { path: https://ns.rdf.link/page/authorBio, datatype: LangString }
+  authorLink: { path: https://ns.rdf.link/page/authorLink, class: Referenceable }
+  authorPicture: { path: https://ns.rdf.link/page/authorPicture, class: File }

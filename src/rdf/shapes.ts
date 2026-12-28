@@ -3,9 +3,9 @@
    its Turtle, and import the others. */
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { NS, OWL, PAGE, RDF, RESOURCE, SCHEMA, XSD } from '@rdf-link/vocabulary'
+import { NS, OWL } from '@rdf-link/vocabulary'
 import { DataFactory, Parser, Store, type Quad } from 'n3'
-import type { OwnType } from '../type/own-type.ts'
+import type { Types } from '../model/mod.ts'
 import { readJsonLd } from './jsonld.ts'
 
 const { quad } = DataFactory
@@ -30,36 +30,25 @@ const CONTEXT = {
   path: { '@id': 'sh:path', '@type': '@id' },
   property: 'sh:property',
   subClassOf: { '@id': 'http://www.w3.org/2000/01/rdf-schema#subClassOf', '@type': '@id' },
-  uniqueLang: 'sh:uniqueLang',
 }
 
-/* What everything of the site's own data has. A page of a type is one of Page too, whose shape has them */
-const ENTRY = [
-  { path: RESOURCE.title, name: 'title', datatype: RDF.langString, uniqueLang: true, minCount: 1 },
-  { path: RESOURCE.description, name: 'description', datatype: RDF.langString, uniqueLang: true },
-  { path: SCHEMA.url, name: 'URL', datatype: XSD.anyURI, maxCount: 1 },
-]
-
 /* At the address that they are published at */
-export async function shapesOf(types: OwnType[], address: string): Promise<Store> {
-  const nodes = types.flatMap(({ class: target, isPage, name, properties }) => [
+export async function shapesOf(types: Types, address: string): Promise<Store> {
+  const nodes = types.all.filter(({ isOwn }) => isOwn).flatMap(({ added, class: target, name, parents, refined }) => [
     {
       '@id': `${address}#${name}`,
       '@type': 'sh:NodeShape',
       class: target,
-      property: [
-        ...(isPage ? [] : ENTRY),
-        ...properties.map(({ datatypes, label, max, min, path }) => ({
-          path,
-          name: label,
-          /* A thing with an address can be on another site, so nothing here has to say its class */
-          ...(datatypes.length === 0 ? { nodeKind: 'sh:IRI' } : datatypes.length > 1 ? { or: datatypes.map((datatype) => ({ datatype })) } : { datatype: datatypes[0] }),
-          ...(min > 0 && { minCount: min }),
-          ...(max < Infinity && { maxCount: max }),
-        })),
-      ],
+      property: [...refined, ...added].map(({ kind, label, max, min, path }) => ({
+        path,
+        name: label,
+        /* A thing with an address can be on another site, so nothing here has to say its class */
+        ...(!kind ? { nodeKind: 'sh:IRI' } : kind.datatypes.length > 1 ? { or: kind.datatypes.map((datatype) => ({ datatype })) } : { datatype: kind.datatypes[0] }),
+        ...(min > 0 && { minCount: min }),
+        ...(max < Infinity && { maxCount: max }),
+      })),
     },
-    ...(isPage ? [{ '@id': target, subClassOf: PAGE.Page }] : []),
+    ...(parents.length > 0 ? [{ '@id': target, subClassOf: parents.map((parent) => parent.class) }] : []),
   ])
   const ontology = { '@id': address, '@type': OWL.Ontology, imports: PUBLISHED.getObjects(null, OWL.versionIRI, null).map(({ value }) => value) }
   return inOneGraph(await readJsonLd({ '@context': CONTEXT, '@graph': [ontology, ...nodes] }))

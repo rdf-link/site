@@ -7,6 +7,6 @@ export type { Mode } from './read/mod.ts'
 export { SiteError } from './utils/error.ts'
 
 // For the files of a site's template and object folders
-export type { IObjectExtension } from './type/own-type.ts'
+export type { IObjectExtension } from './model/mod.ts'
 export type { IPublication } from './site/mod.ts'
-export type { ITemplate, View } from './template/mod.ts'
+export type { ITemplate, View } from './view/mod.ts'

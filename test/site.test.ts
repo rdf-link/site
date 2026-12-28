@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import type { CollectionPage, Page, PageSeries } from '@rdf-link/object/page'
 import { render } from '../src/mod.ts'
 import { addressOf, placeOf } from '../src/site/mod.ts'
-import { pagesBy } from '../src/template/element/authors.ts'
+import { pagesBy } from '../src/default/template/authors.ts'
 import { siteWith } from './fixture.ts'
 
 const series = (...pages: string[]) => `examples:\n  title: Examples\n  page: [${pages.join(', ')}]\n`
@@ -22,7 +22,7 @@ test('gives pages the defaults of their type', async (t) => {
 })
 
 test('has defaults for a page itself before those for its type, in any order', async (t) => {
-  const { site } = await siteWith(t, { 'config.yml': config(`pageDefaults:
+  const { site } = await siteWith(t, { 'site.yml': config(`pageDefaults:
   status: Draft
   outlineMinLevel: 3
   override:
@@ -57,7 +57,7 @@ test('has objects for all that a page refers to', async (t) => {
 
 test('has the references that every site has, which the site can change, remove or add to', async (t) => {
   const files = {
-    'config.yml': config('gitSourceControlUri: https://github.com/example/site\nfooterNavigation: [link:one, link:authors, link:example, link:source-code, link:feed, /help]'),
+    'site.yml': config('gitSourceControlUri: https://github.com/example/site\nfooterNavigation: [link:one, link:authors, link:example, link:source-code, link:feed, /help]'),
     'data/reference.yml': 'one:\n  target: /one\n  icon: /one.svg\nauthors:\n  title: People\ntop:\nexample:\n  title: Example\n  target: https://example.com/\n  tag: [A, B]\n  dateCreated: 2026-01-01\nsource-code:\n  title: Source code on GitHub\n  target: https://github.com/example/site\n  icon: /icon/github.svg\n',
   }
   const { site } = await siteWith(t, files)
@@ -114,7 +114,7 @@ test('has pages without a type as articles, with their defaults', async (t) => {
 })
 
 test('stops on two pages with one address, and a page without front matter', async (t) => {
-  await assert.rejects(siteWith(t, { 'page/one.md': '---\ntype: Article\ntitle: One\nurl: /two\n---\n' }), /two has the address of one, in page\/one\.md/)
+  await assert.rejects(siteWith(t, { 'page/one.md': '---\ntype: Article\ntitle: One\nurl: /two\n---\n' }), /page\/two\.md has the address of page\/one\.md: https:\/\/example\.org\/two/)
   await assert.rejects(siteWith(t, { 'page/one.md': 'Text' }), /one\.md has no front matter/)
 })
 
@@ -138,7 +138,7 @@ test('has a page for articles, authors and series, which the site can replace or
 })
 
 test('has the collections of every site, its own, and its series', async (t) => {
-  const { site, types } = await siteWith(t, { 'data/collection.yml': 'article: { title: Writing }\nevent: { title: Events, memberType: https://schema.org/Event }\n', 'data/event.yml': 'launch: { title: Launch }\n', 'data/page-series.yml': series('/two') })
+  const { site, types } = await siteWith(t, { 'data/collection.yml': 'article: { title: Writing }\nevent: { title: Events, memberType: Event }\n', 'model/event.yml': 'class: https://schema.org/Event\nsubClassOf: Describable\n', 'data/event.yml': 'launch: { title: Launch }\n', 'data/page-series.yml': series('/two') })
   const article = site.collection('article')!
   assert.deepEqual([article.identifier, placeOf(article, site), titleOf(article), [...article.memberTypes]], ['article', '/articles', 'Writing', ['https://ns.rdf.link/page/Article']])
   const event = site.collection('event')!
@@ -149,7 +149,7 @@ test('has the collections of every site, its own, and its series', async (t) => 
 
 test('finds what each author is the author of: pages, and contributions to them', async (t) => {
   const { site } = await siteWith(t, {
-    'config.yml': config('pageDefaults: { override: { targetNode: [/, /404, /bookmarks, /feed.xml], author: ada } }'),
+    'site.yml': config('pageDefaults: { override: { targetNode: [/, /404, /bookmarks, /feed.xml], author: ada } }'),
     'data/author.yml': 'ada: { authorName: Ada }\nbob: { authorName: Bob }\neve: { authorName: Eve }\n',
     'page/one.md': '---\ntitle: One\nauthor: [ada, eve]\ndateIssued: 2026-01-01\ncontribution: [{ author: bob, description: Review }, { author: bob, description: Translation }]\n---\n',
     'page/two.md': '---\ntitle: Two\nauthor: bob\npublished: false\n---\n',
@@ -169,7 +169,7 @@ test('finds what each author is the author of: pages, and contributions to them'
 const TYPES = {
   'data/collection.yml': 'gig: { title: Gigs, memberType: Gig }\n',
   'data/gig.yml': 'launch: { title: Launch, startDate: 2027-03-04T18:00Z, endDate: 2027-03-05, performer: [Ada, Bo], seats: 20, image: /img/gig.jpg, page: /two }\n',
-  'type/gig.yml': 'class: https://schema.org/Event\nproperty:\n  startDate: { path: https://schema.org/startDate, datatype: Date, maxCount: 1 }\n  endDate: { path: https://schema.org/endDate, datatype: Date, maxCount: 1 }\n  performer: { path: https://schema.org/performer, datatype: Text }\n  seats: { path: https://example.com/seats, datatype: Integer, maxCount: 1 }\n  image: { path: https://schema.org/image, datatype: File, maxCount: 1 }\n  page: { path: https://example.com/page, class: Page, maxCount: 1 }\n  note: { path: https://example.com/note, datatype: Markdown, maxCount: 1 }\n',
+  'model/gig.yml': 'class: https://schema.org/Event\nsubClassOf: [Describable, Identifiable]\nproperty:\n  startDate: { path: https://schema.org/startDate, datatype: Date, maxCount: 1 }\n  endDate: { path: https://schema.org/endDate, datatype: Date, maxCount: 1 }\n  performer: { path: https://schema.org/performer, datatype: Text }\n  seats: { path: https://example.com/seats, datatype: Integer, maxCount: 1 }\n  image: { path: https://schema.org/image, class: File, maxCount: 1 }\n  page: { path: https://example.com/page, class: Page, maxCount: 1 }\n  note: { path: https://example.com/note, datatype: Markdown, maxCount: 1 }\n',
 }
 
 test("has objects of the site's own types, with their properties, and what the site adds", async (t) => {
@@ -186,17 +186,17 @@ test("has objects of the site's own types, with their properties, and what the s
 test('shows a page with the template that it names, or has by default, before that of its type', async (t) => {
   const bold = 'export default (page, { content, html, text }) => html`<b>${text(page.title)}</b>${content}`\n'
   const page = (more = '') => `---\ntype: Gig\ntitle: Gig\n${more}---\n\nMusic.\n`
-  const types = { 'type/gig.yml': 'class: https://example.com/Gig\nsubClassOf: Page\n', 'template/gig.js': 'export default (_, { html }) => html`<i>Gig</i>`\n', 'template/bold.js': bold }
+  const types = { 'model/gig.yml': 'class: https://example.com/Gig\nsubClassOf: Page\n', 'template/gig.js': 'export default (_, { html }) => html`<i>Gig</i>`\n', 'template/bold.js': bold }
   const site = await siteWith(t, { ...types, 'page/a.md': page('template: bold\n'), 'page/b.md': page() })
   assert.match(render(site).get('a.html')!, /<b>Gig<\/b><p>Music/)
   assert.match(render(site).get('b.html')!, /<i>Gig<\/i>/)
   assert.equal(site.site.page('/a')?.template, 'bold')
 
-  const byDefault = await siteWith(t, { 'template/bold.js': bold, 'config.yml': config('pageDefaults: { override: [{ targetClass: Article, template: bold }, { targetNode: /two, template: }] }') })
+  const byDefault = await siteWith(t, { 'template/bold.js': bold, 'site.yml': config('pageDefaults: { override: [{ targetClass: Article, template: bold }, { targetNode: /two, template: }] }') })
   assert.match(render(byDefault).get('one.html')!, /<b>One<\/b>/)
   assert.doesNotMatch(render(byDefault).get('two.html')!, /<b>Two<\/b>/)
   /* It has its own, as it isn't HTML */
-  assert.deepEqual([(await siteWith(t, { 'template/bold.js': bold, 'config.yml': config('pageDefaults: { template: bold }') })).site.feed?.template], ['feed'])
+  assert.deepEqual([(await siteWith(t, { 'template/bold.js': bold, 'site.yml': config('pageDefaults: { template: bold }') })).site.feed?.template], ['feed'])
 
   await assert.rejects(siteWith(t, { 'page/a.md': '---\ntitle: A\ntemplate: none\n---\n' }), /page\/a\.md: template names none, which is not one of/)
 })
@@ -204,12 +204,12 @@ test('shows a page with the template that it names, or has by default, before th
 test('replaces a default template with one of the same name', async (t) => {
   const own = "export default (_, { html }) => html`<b>Own</b>`\n"
   assert.match(render(await siteWith(t, { 'template/bookmarks.js': own })).get('bookmarks.html')!, /<b>Own<\/b>/)
-  const named = render(await siteWith(t, { 'template/people.js': own, 'config.yml': config('pageDefaults: { override: { targetNode: [/authors, /404], template: people } }') }))
+  const named = render(await siteWith(t, { 'template/people.js': own, 'site.yml': config('pageDefaults: { override: { targetNode: [/authors, /404], template: people } }') }))
   for (const name of ['authors.html', '404.html']) assert.match(named.get(name)!, /<b>Own<\/b>/, name)
 })
 
 test('gives templates links to pages, authors and series, or only their names without a page', async (t) => {
-  const files = (template: string) => ({ 'type/note.yml': 'class: https://example.org/Note\nsubClassOf: Page\n', 'page/note.md': '---\ntype: Note\ntitle: A note\nurl: /note\n---\n', 'data/page-series.yml': series('/one'), 'template/note.ts': template })
+  const files = (template: string) => ({ 'model/note.yml': 'class: https://example.org/Note\nsubClassOf: Page\n', 'page/note.md': '---\ntype: Note\ntitle: A note\nurl: /note\n---\n', 'data/page-series.yml': series('/one'), 'template/note.ts': template })
   const template = "export default (page, { html, link, site }) => html`<p>${[link(site.page('/one')), link(site.author('ada')), link(site.collection('examples'))].map((one) => html`[${one}]`)}</p>`\n"
   assert.match(render(await siteWith(t, files(template))).get('note.html')!, /<p>\[<a href="\/one">One<\/a>\]\[<a href="\/authors#ada">Ada<\/a>\]\[<a href="\/series#examples">Examples<\/a>\]<\/p>/)
   const without = { ...files(template), 'data/collection.yml': 'author:\n' }
@@ -228,16 +228,16 @@ test('identifies each thing by its name, after the namespace of the site', async
   /* Its URI is the namespace itself */
   assert.equal(site.page('/')?.identifier, undefined)
 
-  const prefixOf = async (properties: string) => (await siteWith(t, { 'config.yml': properties })).site.namespacePrefix
+  const prefixOf = async (properties: string) => (await siteWith(t, { 'site.yml': properties })).site.namespacePrefix
   assert.deepEqual(await Promise.all(['url: https://www.example.org', 'url: https://123.example.org', 'url: https://example.org\nnamespacePrefix: ex'].map(prefixOf)), ['example', 'site', 'ex'])
-  await assert.rejects(siteWith(t, { 'config.yml': 'url: https://example.org\nnamespaceUri: https://other.example/\n' }), /namespaceUri must be https:\/\/example\.org\/, which is where its pages are/)
+  await assert.rejects(siteWith(t, { 'site.yml': 'url: https://example.org\nnamespaceUri: https://other.example/\n' }), /namespaceUri must be https:\/\/example\.org\/, which is where its pages are/)
 })
 
 test('has references with an id of their own, each its own', async (t) => {
   const reference = (id: string) => `example: { title: Example, target: https://example.com/, id: ${id} }\nother: { title: Other, target: https://other.example/, id: "urn:uuid:7c2f4a0e-3f0b-4f0c-9a51-0d3b6a6f2f11" }\n`
   const { site } = await siteWith(t, { 'data/reference.yml': reference('urn:example:one') })
   assert.ok([...site.references].some(({ value }) => value === 'urn:example:one'))
-  await assert.rejects(siteWith(t, { 'data/reference.yml': reference('urn:uuid:7c2f4a0e-3f0b-4f0c-9a51-0d3b6a6f2f11') }), /other has the address of example/)
+  await assert.rejects(siteWith(t, { 'data/reference.yml': reference('urn:uuid:7c2f4a0e-3f0b-4f0c-9a51-0d3b6a6f2f11') }), /other has the address of data\/reference\.yml: example/)
   await assert.rejects(siteWith(t, { 'data/reference.yml': reference('https://example.com/') }), /id of a reference must be a URN/)
 })
 

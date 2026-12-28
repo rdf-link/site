@@ -5,7 +5,7 @@
    site build [source] [output] [--mode dev|prod]
    site serve [source] [output] [--mode dev|prod]
 
-   The source is content by default, and the output public. The mode is prod by
+   The source is config by default, and the output public. The mode is prod by
    default, which leaves out the pages with a dateIssued in the future: dev has
    them. Both leave out those with published: false. */
 import path from 'node:path'
@@ -20,7 +20,7 @@ const isMode = (mode: string): mode is Mode => mode === 'dev' || mode === 'prod'
 function readCommand(): (() => Promise<void>) | undefined {
   try {
     const { positionals, values: { mode } } = parseArgs({ allowPositionals: true, options: { mode: { type: 'string', default: 'prod' } } })
-    const [name = '', source = 'content', output = 'public'] = positionals
+    const [name = '', source = 'config', output = 'public'] = positionals
     const command = Object.hasOwn(commands, name) ? commands[name] : undefined
     return command && isMode(mode) ? () => command({ source: path.resolve(source), output: path.resolve(output), mode }) : undefined
   } catch {

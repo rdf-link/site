@@ -1,0 +1,9 @@
+# A format of files, which others name by its extensions
+class: https://ns.rdf.link/file/Format
+uriSpace: https://ns.rdf.link/file/
+namedBy: extension
+internal: true
+property:
+  mediaType: { path: https://ns.rdf.link/file/mediaType, datatype: Text }
+  source: { path: http://purl.org/dc/terms/source, datatype: Text }
+  extension: { path: https://ns.rdf.link/file/extension, datatype: Text }

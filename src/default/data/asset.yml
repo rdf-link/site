@@ -1,42 +1,41 @@
-# The files that aren't pages, by address. The source of each is one file, or several to
-# combine, of the site's folder, or else of this package: one with the same extension
-# is copied, and another is what the file is made from. One in the template folder is a
-# template that writes it, and one that isn't the path of a file is an npm package, which
-# scripts that import it share
+# The files that aren't pages, by address. The source of each is one file of this folder, or
+# several to combine: one with the same extension is copied, and another is what the file is
+# made from. One in the template folder is a template that writes it, and one that isn't the
+# path of a file is an npm package, which scripts that import it share
 
 /css/styles.css:
   source:
     # Variables, then the page layout, then the defaults, before all others
-    - style/root.css
-    - style/layout.css
-    - style/base.css
-    - style/article.css
-    - style/aside.css
-    - style/author.css
-    - style/colophon.css
-    - style/footer.css
-    - style/header.css
-    - style/markdown-example.css
-    - style/numbered-headings.css
-    - style/page-breadcrumb.css
-    - style/page-links.css
-    - style/search.css
-    - style/series.css
-    - style/swatch.css
-    - style/tags.css
+    - asset/css/root.css
+    - asset/css/layout.css
+    - asset/css/base.css
+    - asset/css/article.css
+    - asset/css/aside.css
+    - asset/css/author.css
+    - asset/css/colophon.css
+    - asset/css/footer.css
+    - asset/css/header.css
+    - asset/css/markdown-example.css
+    - asset/css/numbered-headings.css
+    - asset/css/page-breadcrumb.css
+    - asset/css/page-links.css
+    - asset/css/search.css
+    - asset/css/series.css
+    - asset/css/swatch.css
+    - asset/css/tags.css
 
-/js/site-nav.js: { source: component/site-nav.ts }
-/js/page-bookmark.js: { source: component/page-bookmark.ts }
-/js/page-list.js: { source: component/page-list.ts }
-/js/page-table-of-contents.js: { source: component/page-table-of-contents.ts }
+/js/site-nav.js: { source: asset/js/site-nav.ts }
+/js/page-bookmark.js: { source: asset/js/page-bookmark.ts }
+/js/page-list.js: { source: asset/js/page-list.ts }
+/js/page-table-of-contents.js: { source: asset/js/page-table-of-contents.ts }
 /js/lit-core.min.js: { source: lit }
 
-/icon/author.svg: { source: icon/author.svg }
-/icon/bookmark.svg: { source: icon/bookmark.svg }
+/icon/author.svg: { source: asset/icon/author.svg }
+/icon/bookmark.svg: { source: asset/icon/bookmark.svg }
 /icon/favicon.svg: { source: template/favicon.ts }
-/icon/github.svg: { source: icon/github.svg }
-/icon/rss.svg: { source: icon/rss.svg }
-/icon/up.svg: { source: icon/up.svg }
+/icon/github.svg: { source: asset/icon/github.svg }
+/icon/rss.svg: { source: asset/icon/rss.svg }
+/icon/up.svg: { source: asset/icon/up.svg }
 
 # The shapes of the site's own types, for its Turtle
 /shapes.ttl: { source: template/shapes.ts }

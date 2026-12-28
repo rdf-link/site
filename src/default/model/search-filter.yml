@@ -1,0 +1,6 @@
+# A property that the search window can filter pages by, with what it is called there
+class: http://www.w3.org/1999/02/22-rdf-syntax-ns#Property
+uriSpace: ""
+internal: true
+property:
+  label: { path: http://www.w3.org/2000/01/rdf-schema#label, datatype: Text }

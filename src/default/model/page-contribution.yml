@@ -1,0 +1,5 @@
+# What an author did for a page, besides writing it
+class: https://ns.rdf.link/page/PageContribution
+subClassOf: Describable
+property:
+  author: { path: https://ns.rdf.link/page/author, class: Author }

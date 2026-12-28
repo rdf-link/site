@@ -2,15 +2,15 @@
    formats, and a file whose source is a template. Nothing is written to disk. */
 import { Page } from '@rdf-link/object/page'
 import { Asset, fileOf, type IPublication } from '../site/mod.ts'
-import { View } from '../template/mod.ts'
+import { View } from '../view/mod.ts'
 import { stopFor } from '../utils/error.ts'
 import { html } from '../utils/markup.ts'
+import { templateIn } from '../utils/source.ts'
 import { as } from '../utils/thing.ts'
-import { templateIn } from './asset.ts'
 
 /* The content of each file, by its name */
 export function render(publication: IPublication): Map<string, string> {
-  const { site, templates, types } = publication
+  const { formats, site, types } = publication
   const files = new Map<string, string>()
   const problems = new Set<string>()
   /* Text is that of a file which isn't markup, such as Turtle */
@@ -27,7 +27,7 @@ export function render(publication: IPublication): Map<string, string> {
       /* A format has its own template, or else is what that of the page gives */
       for (const { extensions } of page.formats) {
         const extension = [...extensions][0]!
-        add(fileOf(page, extension), page, Object.hasOwn(templates, extension) ? extension : page.template!, view)
+        add(fileOf(page, extension), page, formats.get(extension) ?? page.template!, view)
       }
     } else {
       const { sources, url } = as(Asset, thing)

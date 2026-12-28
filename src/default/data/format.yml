@@ -1,5 +1,6 @@
 # The formats of files: the media type of each, and its extensions. They are those of the
-# file ontology, by name
+# file ontology, by name. One with a source is that of any page that has it: the template that
+# writes it. A page of another has a template of its own
 Css:
   mediaType: text/css
   extension: css
@@ -9,6 +10,7 @@ Gif:
 Html:
   mediaType: text/html
   extension: html
+  source: template/html.ts
 Ico:
   mediaType: image/vnd.microsoft.icon
   extension: ico
@@ -27,6 +29,7 @@ JsonLd:
 Markdown:
   mediaType: text/markdown
   extension: [md, markdown]
+  source: template/md.ts
 Pdf:
   mediaType: application/pdf
   extension: pdf
@@ -42,6 +45,7 @@ Text:
 Turtle:
   mediaType: text/turtle
   extension: ttl
+  source: template/ttl.ts
 Wasm:
   mediaType: application/wasm
   extension: wasm

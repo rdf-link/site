@@ -1,0 +1,5 @@
+# What is published at an address
+class: https://ns.rdf.link/resource/Publishable
+property:
+  url: { path: https://ns.rdf.link/resource/url, datatype: Url }
+  published: { path: https://ns.rdf.link/resource/published, datatype: Boolean }

@@ -30,9 +30,9 @@
   "scripts": {
     "build": "node src/cli.ts build",
     "dev": "node src/cli.ts serve --mode dev",
-    "prepack": "rm -rf dist && tsc && tsc -p src/component && cp -R src/default src/icon src/style dist/",
+    "prepack": "rm -rf dist && tsc && tsc -p tsconfig.browser.json && node -e \"fs.cpSync('src/default', 'dist/default', { recursive: true, filter: (file) => !file.endsWith('.ts') })\"",
     "start": "node src/cli.ts serve",
-    "test": "tsc --noEmit && tsc -p src/component --noEmit && tsc -p test && node --test \"test/*.test.ts\""
+    "test": "tsc --noEmit && tsc -p tsconfig.browser.json --noEmit && tsc -p test && node --test \"test/*.test.ts\""
   },
   "keywords": [
     "rdf",

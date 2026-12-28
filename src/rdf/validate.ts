@@ -1,24 +1,24 @@
 /* Checks the graph of a site: that it conforms to the shapes, and that everything of the site that it
    names is there. Each problem starts with the file that says it, and the key it has there. */
 import type { Term } from '@rdfjs/types'
-import { FILE, PAGE, RDF, RESOURCE, SHACL } from '@rdf-link/vocabulary'
+import { PAGE, RDF, RESOURCE, SHACL } from '@rdf-link/vocabulary'
 import { DataFactory, Store, type Quad, type Quad_Subject } from 'n3'
 import { Validator, type Result } from 'shacl-engine'
-import type { IEntry, INamespace } from '../read/mod.ts'
+import { placeOf as placeOfEntry, type IEntry, type Names } from '../read/mod.ts'
 import { localName } from '../utils/words.ts'
 
 const factory = { ...DataFactory, dataset: () => new Store() }
 
-/* Whose objects are classes, or terms, rather than things of the site */
-const TERMS: string[] = [RDF.type, PAGE.memberType, FILE.format]
+/* Whose objects are classes, rather than things of the site */
+const TERMS: string[] = [RDF.type, PAGE.memberType]
 
-export async function problemsIn(data: Store, shapes: Store, entries: IEntry[], { prefix, uri }: INamespace): Promise<string[]> {
+export async function problemsIn(data: Store, shapes: Store, entries: IEntry[], { namespace: { prefix, uri } }: Names): Promise<string[]> {
   const byId = new Map(entries.map((entry) => [entry.id, entry]))
 
   /* Where something is written: by its own entry, or that of what refers to it */
   const placeOf = (term: Term, keys: string[] = []): string => {
     const entry = byId.get(term.value)
-    if (entry) return [entry.file, entry.file.startsWith('data/') && entry.name, ...keys].filter(Boolean).join(': ')
+    if (entry) return [placeOfEntry(entry), ...keys].join(': ')
     const [referring] = data.getQuads(null, null, term as Quad, null)
     if (!referring) return [term.value, ...keys].join(': ')
     /* The parts of a list have no name */

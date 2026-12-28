@@ -1,0 +1,3 @@
+# The status of a page: Archived, Draft or Stable
+class: https://ns.rdf.link/page/PageStatus
+uriSpace: https://ns.rdf.link/page/

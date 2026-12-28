@@ -4,10 +4,11 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import type { TestContext } from 'node:test'
+import { parse, stringify } from 'yaml'
 import { loadSite, type ILoadedSite, type Mode } from '../src/mod.ts'
 
 const FILES: Record<string, string> = {
-  'config.yml': `title: Test site
+  'site.yml': `title: Test site
 description: A site for tests.
 url: https://example.org
 author: ada
@@ -35,12 +36,30 @@ const ASSETS = ['a.css', 'a.ico', 'a.png', 'a.svg', 'b.png', 'later.svg', 'one.s
 
 export const siteWith = async (test: TestContext, files?: Record<string, string>, mode?: Mode): Promise<ILoadedSite> => loadSite(await folderWith(test, files), mode)
 
+/* The types that the files of data of the base are of. Any other has the name of its type, as a model has */
+const TYPES: Record<string, string> = { asset: 'File' }
+
+const typeOf = (file: string) => TYPES[file] ?? file.split('-').map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join('')
+
+/* As it is given, with a base, and a link to each of the other files, unless it has its own */
+function linked(site: string, files: string[]): string {
+  const { base = '@rdf-link/site', type, ...settings } = parse(site) ?? {}
+  const types: Record<string, object> = { Article: { source: 'page' } }
+  for (const file of files) {
+    const [, folder = '', name = ''] = /^(data|model|object)\/([^/]+)\.[a-z]+$/.exec(file) ?? []
+    const template = folder === 'model' && files.some((other) => other.startsWith(`template/${name}.`)) && { template: name }
+    if (folder) types[typeOf(name)] = { ...types[typeOf(name)], [folder === 'data' ? 'source' : folder]: file, ...template }
+  }
+  return stringify({ base, ...settings, type: type ?? types })
+}
+
 export async function folderWith(test: TestContext, files: Record<string, string> = {}): Promise<string> {
   const folder = await mkdtemp(path.join(tmpdir(), 'site-'))
   test.after(() => rm(folder, { recursive: true }))
   const all = { ...FILES, ...Object.fromEntries(ASSETS.map((name) => [`asset/${name}`, ''])), ...files }
   const assets = Object.keys(all).filter((name) => name.startsWith('asset/')).map((source) => `${JSON.stringify(encodeURI(source.replace('asset', '')))}: { source: ${JSON.stringify(source)} }\n`)
-  for (const [name, content] of Object.entries({ ...all, 'data/asset.yml': assets.join('') + (files['data/asset.yml'] ?? '') })) {
+  const written: Record<string, string> = { ...all, 'data/asset.yml': assets.join('') + (files['data/asset.yml'] ?? '') }
+  for (const [name, content] of Object.entries({ ...written, 'site.yml': linked(written['site.yml']!, Object.keys(written)) })) {
     const file = path.join(folder, name)
     await mkdir(path.dirname(file), { recursive: true })
     await writeFile(file, content)

@@ -1,0 +1,8 @@
+# A file, by its address. Its source is one file, or several, or a template: see data/asset.yml
+class: https://ns.rdf.link/file/File
+subClassOf: [Datable, Identifiable, Publishable]
+uriSpace: ""
+property:
+  format: { path: https://ns.rdf.link/file/format, class: Format, derived: true }
+  shapesGraph: { path: http://www.w3.org/ns/shacl#shapesGraph, class: File, derived: true }
+  source: { path: http://purl.org/dc/terms/source, datatype: Text, ordered: true, internal: true }

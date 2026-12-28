@@ -1,0 +1,7 @@
+# The rules for crawlers, by the names that they go by
+class: https://ns.rdf.link/page/RobotsPage
+subClassOf: Page
+extension: txt
+property:
+  allowedUserAgent: { path: https://ns.rdf.link/page/allowedUserAgent, datatype: Text }
+  disallowedUserAgent: { path: https://ns.rdf.link/page/disallowedUserAgent, datatype: Text }

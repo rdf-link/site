@@ -9,15 +9,15 @@ import { render } from '../src/mod.ts'
 import { siteWith } from './fixture.ts'
 
 const FILES = {
-  'config.yml': 'title: { en: Test, fr: Essai }\nurl: https://example.org\nauthor: ada\nlogo: "/a.svg"\nheaderNavigation: [link:two, link:articles]\nsearchFilter: [type, tag]\npageDefaults: { language: en, status: Draft, format: [html, md, ttl], override: { targetClass: Article, outlineMinLevel: 2 } }\n',
+  'site.yml': 'title: { en: Test, fr: Essai }\nurl: https://example.org\nauthor: ada\nlogo: "/a.svg"\nheaderNavigation: [link:two, link:articles]\nsearchFilter: [type, tag]\npageDefaults: { language: en, status: Draft, format: [html, md, ttl], override: { targetClass: Article, outlineMinLevel: 2 } }\n',
   'data/author.yml': 'ada: { authorName: Ada, authorBio: Wrote *programs*., authorLink: link:example }\n',
   'data/collection.yml': 'gig: { title: Gigs, memberType: Gig }\n',
   'data/page.yml': '/feed.xml: { collection: [article, examples] }\n',
   'data/gig.yml': 'launch: { title: Launch, startDate: 2027-03-04T18:00Z, seats: 20, price: 9.5, page: /two, url: https://example.com/gig }\n',
   'data/reference.yml': 'example: { title: Example, target: https://example.com/, tag: Pen, dateCreated: 2026-01-01 }\ntwo: { target: /two, title: Deux, icon: /one.svg }\n',
   'data/page-series.yml': 'examples: { title: Examples, page: [/two, /one] }\n',
-  'type/gig.yml': 'class: https://schema.org/Event\nproperty:\n  startDate: { path: https://schema.org/startDate, datatype: Date, minCount: 1, maxCount: 1 }\n  seats: { path: https://example.com/seats, datatype: Integer }\n  price: { path: https://example.com/price, datatype: Number }\n  page: { path: https://example.com/page, class: Page }\n',
-  'type/recipe.yml': 'class: https://schema.org/Recipe\nsubClassOf: Page\nproperty:\n  recipeYield: { path: https://schema.org/recipeYield, datatype: Text, minCount: 1 }\n',
+  'model/gig.yml': 'class: https://schema.org/Event\nsubClassOf: [Describable, Identifiable]\nproperty:\n  url: { path: https://schema.org/url, datatype: Url, maxCount: 1 }\n  startDate: { path: https://schema.org/startDate, datatype: Date, minCount: 1, maxCount: 1 }\n  seats: { path: https://example.com/seats, datatype: Integer }\n  price: { path: https://example.com/price, datatype: Number }\n  page: { path: https://example.com/page, class: Page }\n',
+  'model/recipe.yml': 'class: https://schema.org/Recipe\nsubClassOf: Page\nproperty:\n  recipeYield: { path: https://schema.org/recipeYield, datatype: Text, minCount: 1 }\n',
   'page/cake.md': '---\ntype: Recipe\ntitle: Cake\nrecipeYield: For 8\n---\n',
   'page/gigs.md': '---\ntype: CollectionPage\ntitle: Gigs\ncollection: gig\npageSize: 5\n---\n',
   'page/some.md': '---\ntype: CollectionPage\ntitle: Some\ncollection: examples\n---\n',
@@ -130,7 +130,7 @@ test('has shapes that find what is wrong', async (t) => {
 
 test('has shapes at an address that no page with Turtle can have', async (t) => {
   const page = (format: string) => ({ 'page/shapes.md': `---\ntitle: Shapes\nformat: ${format}\n---\n` })
-  await assert.rejects(siteWith(t, page('[html, ttl]')), /has the address of \/shapes\.ttl, in data\/asset\.yml/)
+  await assert.rejects(siteWith(t, page('[html, ttl]')), /page\/shapes\.md.*: https:\/\/example\.org\/shapes\.ttl/)
   assert.ok(render(await siteWith(t, page('html'))).has('shapes.html'))
 })
 

@@ -1,0 +1,7 @@
+# A collection: everything of the site that is of a type
+class: https://ns.rdf.link/page/Collection
+subClassOf: [Describable, Identifiable]
+uriSpace: "#collection-"
+property:
+  memberType: { path: https://ns.rdf.link/page/memberType, class: Class }
+  member: { path: https://ns.rdf.link/page/member, class: Resource, derived: true }
