@@ -5,6 +5,7 @@ import path from 'node:path'
 import { test, type TestContext } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { DataFactory, Parser, Store } from 'n3'
+import { parse, stringify } from 'yaml'
 import { FILE, PAGE as TERMS, RESOURCE, SITE as SITE_TERMS } from '@rdf-link/vocabulary'
 import { problemsInTypes, Types } from '../src/model/mod.ts'
 import { BASE, readLayers, typesIn } from '../src/read/mod.ts'
@@ -18,7 +19,9 @@ async function problems(t: TestContext, frontMatter: string, files: Record<strin
     return []
   } catch (error) {
     assert.ok(error instanceof SiteError, String(error))
-    return error.message.split('\n').slice(1).map((line) => line.replace(/^- (page\/one\.md: )?/, ''))
+    const [first = '', ...found] = error.message.split('\n')
+    assert.match(first, /^The site has \d+ problems?:$/, error.message)
+    return found.map((line) => line.replace(/^- (page\/one\.md: )?/, ''))
   }
 }
 
@@ -115,8 +118,10 @@ versionNumber: "1.1"`), [])
 })
 
 test('has defaults that a site could write itself, for all it needs but its address', async (t) => {
-  const written = await readFile(new URL('../src/default/site.yml', import.meta.url), 'utf8')
-  assert.deepEqual(await problems(t, '', { 'site.yml': `${written}url: https://example.org\n` }), [])
+  /* All but its types, whose files are its own */
+  const { type, ...settings } = parse(await readFile(new URL('../src/default/site.yml', import.meta.url), 'utf8'))
+  assert.ok(type)
+  assert.deepEqual(await problems(t, '', { 'site.yml': stringify({ ...settings, url: 'https://example.org' }) }), [])
   assert.deepEqual(await problems(t, '', { 'site.yml': 'url: https://example.org\n' }), [])
   assert.deepEqual(await problems(t, '', { 'site.yml': 'title:\nurl: https://example.org\n' }), ['page/index.md: title: A page must have a title.', 'site.yml: title: A site must have a title.'])
   for (const url of ['', 'example.org', 'https://example.org/', 'https://example.org/notes']) {
@@ -140,7 +145,7 @@ test('takes descriptions in several languages, and icons and scripts that are fi
   assert.deepEqual(await site('description: { en: A, fr: B }\nimageDescription: { en: A }\nlogo: /a.svg\nfavicon: a.ico\ntouchIcon: https://example.com/a.png', 'description: { en: A, fr: B }\nimageDescription: A\nscript: [/js/a.js, https://example.com/b.js]'), [])
   assert.deepEqual(await site('logo: a file.svg\ndescription: { fr: 1 }', 'imageDescription: true\nscript: 3'), [
     'site.yml: logo must be an address, or a name, without spaces, not "a file.svg"',
-    'site.yml: description must be text, in quotes, not 1',
+    'site.yml: description must be text, or text by the tags of its languages, such as en, not {"fr":1}',
     'imageDescription must be text, in quotes, not true',
     'script must be an address, or a name, without spaces, not 3',
   ])
@@ -153,7 +158,7 @@ test('takes one title for each language', async (t) => {
   })
   assert.deepEqual(await site('{ en: Test, fr-CA: Essai }', '{ en: One, pt-BR: Um }'), [])
   assert.deepEqual(await site('Test', '{}'), ['title: A page must have a title.'])
-  assert.match((await site('[Test, Essai]', 'One')).join(), /site\.yml: title: Language/)
+  assert.match((await site('[Test, Essai]', 'One')).join(), /site\.yml: title must have a single value/)
   await assert.rejects(siteWith(t, { 'page/one.md': '---\ntitle: { en: One, en: Two }\n---\n' }), /page\/one\.md: Map keys must be unique/)
 })
 
@@ -176,7 +181,12 @@ test('finds values of the wrong kind', async (t) => {
   assert.deepEqual(await problems(t, '', { 'page/two.md': '---\ntype: CollectionPage\ntitle: Two\ncollection: article\npageSize: 1.5\n---\n' }), ['page/two.md: pageSize must be a whole number, from 1, not 1.5'])
   /* Only a collection page has it */
   assert.deepEqual(await problems(t, 'pageSize: 5'), ['pageSize is not a property it can have'])
-  assert.deepEqual((await problems(t, 'status: draft\noutlineMinLevel: 7\ncontribution: { description: Review }')).map((problem) => problem.replace(/:.*/, '')).filter((name, index, all) => all.indexOf(name) === index).sort(), ['contribution', 'outlineMinLevel', 'status'])
+  assert.deepEqual((await problems(t, 'status: draft\noutlineMinLevel: 7\ncontribution: { description: Review }')).sort(), [
+    'contribution: A contribution must have a single author, and a description.',
+    'contribution: author: An author must be described as one, with an address.',
+    'outlineMinLevel must be 6 or less (7)',
+    'status must be one of Archived, Draft, Stable (draft)',
+  ])
 })
 
 test('takes the formats that a page can have, with HTML', async (t) => {
@@ -251,7 +261,7 @@ test("finds mistakes in the site's own types, their entries and templates", asyn
   assert.deepEqual(await problems(t, '', {
     ...collection,
     'model/article.yml': 'class: https://schema.org/Article\n',
-    'model/event.yml': 'class: Event\nsubClassOf: Describable\nproperty:\n  title: { path: https://schema.org/name, datatype: Text }\n  start-date: { path: https://schema.org/startDate, datatype: Date }\n  seats: { datatype: Whole }\n  venue: { path: https://example.com/venue }\n  talk: { path: https://example.com/talk, datatype: Text, class: Page }\n',
+    'model/event.yml': 'class: Event\nsubClassOf: Describable\nproperty:\n  title: { path: https://schema.org/name, datatype: Text }\n  start-date: { path: https://schema.org/startDate, datatype: Date }\n  seats: { path: seats, datatype: Whole }\n  venue: { path: https://example.com/venue }\n  talk: { path: https://example.com/talk, datatype: Text, class: Page }\n',
     'model/my_place.yml': 'class: https://schema.org/Place\n',
   }), [
     "site.yml: type: Article has a model in the base already, so it can't have another",
@@ -260,7 +270,7 @@ test("finds mistakes in the site's own types, their entries and templates", asyn
     "model/event.yml: property: title: it has this from Describable already, so it can't have another datatype",
     'model/event.yml: property: start-date: must be a name of letters and digits, starting with a lowercase letter',
     'model/event.yml: property: seats: path must be a full address, such as https://schema.org/startDate',
-    'model/event.yml: property: seats: datatype must be one of Boolean, Date, Integer, LangString, Markdown, Number, PositiveInteger, Text, Url, not "Whole"',
+    'model/event.yml: property: seats: datatype must be one of Boolean, Date, Integer, LangString, Language, Markdown, Number, PositiveInteger, Text, Url, not "Whole"',
     'model/event.yml: property: venue: needs a datatype or a class, and only one of them',
     'model/event.yml: property: talk: needs a datatype or a class, and only one of them',
     'model/my_place.yml: its name, My_place, must have only letters and digits, and start with a capital letter, such as MusicEvent',
@@ -272,8 +282,8 @@ test("finds mistakes in the site's own types, their entries and templates", asyn
     'data/event.yml': 'launch: { title: Launch, seats: many }\nparty: { title: Party, startDate: March, place: London }\n',
   }), [
     'data/event.yml: launch: seats must be a number, not "many"',
-    'data/event.yml: party: place is not a property it can have. Did you mean page?',
     'data/event.yml: party: startDate must be a date, such as 2026-12-21 or 2026-12-21T16:30:00Z, not "March"',
+    'data/event.yml: party: place is not a property it can have. Did you mean page?',
   ])
 })
 
@@ -286,7 +296,7 @@ test('takes as many values as minCount and maxCount say, and any number without 
   for (const entry of ['', ', speaker: Ada', ', speaker: [Ada, Bob, Eve]']) assert.deepEqual(await event('', entry), [])
   const counts = ', minCount: 2, maxCount: 3'
   assert.deepEqual(await event(counts, ', speaker: [Ada, Bob]'), [])
-  for (const entry of ['', ', speaker: Ada', ', speaker: [A, B, C, D]']) assert.match((await event(counts, entry)).join(), /^data\/event\.yml: launch: speaker: [^:]*$/)
+  for (const entry of ['', ', speaker: Ada', ', speaker: [A, B, C, D]']) assert.match((await event(counts, entry)).join(), /^data\/event\.yml: launch: speaker must have [234] values (or more|at most)$/)
   assert.deepEqual(await event(', maxCount: 1', ', speaker: [Ada]'), [])
   assert.deepEqual(await event(', minCount: 3, maxCount: 2', ''), ['model/event.yml: property: speaker: minCount, 3, is more than maxCount, 2'])
   assert.deepEqual(await event(', minCount: true, maxCount: 0', ''), [
@@ -320,7 +330,7 @@ test("finds mistakes in pages of the site's own types, and in their types", asyn
   assert.match((await problems(t, '', {
     'model/recipe.yml': 'class: https://schema.org/Recipe\nsubClassOf: Page\nproperty:\n  servings: { path: https://example.com/servings, datatype: Number, minCount: 1, maxCount: 1 }\n',
     'page/cake.md': '---\ntype: Recipe\ntitle: Cake\n---\n',
-  })).join(), /^page\/cake\.md: servings: [^:]*$/)
+  })).join(), /^page\/cake\.md: servings is missing$/)
 })
 
 test('finds collections and templates that are not there', async (t) => {
@@ -345,7 +355,38 @@ test('finds collections and templates that are not there', async (t) => {
 })
 
 test('says which file has a YAML mistake', async (t) => {
-  await assert.rejects(siteWith(t, { 'data/author.yml': 'ada: [' }), (error) => error instanceof SiteError && error.message.startsWith('data/author.yml: '))
+  await assert.rejects(siteWith(t, { 'data/author.yml': 'ada: [' }), (error) => error instanceof SiteError && error.message.includes('\n- data/author.yml: '))
+})
+
+test('finds the mistakes of every file at once', async (t) => {
+  /* Those of files that can't be read */
+  await assert.rejects(siteWith(t, { 'data/author.yml': 'ada: [', 'page/two.md': 'Second.', 'page/help.md': '---\n- x\n---\n', 'template/broken.js': 'export default 1' }), (error: Error) => {
+    for (const file of ['data/author.yml', 'page/two.md', 'page/help.md', 'template/broken.js']) assert.ok(error.message.includes(`\n- ${file}`), `${file} in ${error.message}`)
+    return true
+  })
+  /* Those that a file shows, with those that only the RDF does, once each */
+  assert.deepEqual((await problems(t, 'inFeed: maybe\nstatus: Draft', { 'data/author.yml': 'ada: { authorBio: Hi }\n' })).sort(),
+    ['data/author.yml: ada: authorName is missing', 'inFeed must be true or false, not "maybe"'])
+})
+
+test('says which file has a language, or a prefix, that RDF has no place for', async (t) => {
+  assert.deepEqual(await problems(t, 'language: British English'), ['language must be the tag of a language, such as en or pt-BR, not "British English"'])
+  assert.deepEqual(await problems(t, 'description: { "not a tag": Hello }'), ['description must be text, or text by the tags of its languages, such as en, not {"not a tag":"Hello"}'])
+  assert.deepEqual(await problems(t, '', { 'site.yml': 'url: https://example.org\nnamespacePrefix: my site\n' }), ['site.yml: namespacePrefix must be letters, digits and hyphens, starting with a letter, not "my site"'])
+})
+
+test('gives a property the address of its name, after that of the class, without a path', async (t) => {
+  const { types } = await siteWith(t, {
+    'model/event.yml': 'class: https://example.com/terms#Event\nsubClassOf: Describable\nproperty: { startDate: { datatype: Date }, place: { path: "https://schema.org/location", datatype: Text } }\n',
+    'data/event.yml': 'launch: { title: Launch }\n',
+  })
+  assert.deepEqual(types.get('Event')!.own.map(({ path: address }) => address), ['https://example.com/terms#startDate', 'https://schema.org/location'])
+})
+
+test('knows which of its own templates nothing uses', async (t) => {
+  const site = await siteWith(t, { 'template/one.js': 'export default () => ""', 'template/spare.js': 'export default () => ""', 'page/two.md': '---\ntitle: Two\ntemplate: one\n---\n' })
+  render(site)
+  assert.deepEqual([...site.unusedTemplates], ['spare'])
 })
 
 test('takes page defaults, with overrides that say which pages they are for, and agree', async (t) => {
@@ -393,6 +434,7 @@ test('reads a site from its site.yml, which links to its other files', async (t)
 
 test('is based on every site, or on another', async (t) => {
   const under = await folderWith(t, {
+    'site.yml': 'title: Under\nurl: https://example.org\nnamespacePrefix: under\nnamespaceUri: https://example.org/\n',
     'model/event.yml': 'class: https://schema.org/Event\nsubClassOf: Describable\n',
     'data/event.yml': 'launch: { title: Launch }\nparty: { title: Party }\n',
     'data/collection.yml': 'event: { title: Events, memberType: Event }\n',
@@ -400,6 +442,8 @@ test('is based on every site, or on another', async (t) => {
   })
   const { site, types } = await siteWith(t, { 'site.yml': `base: ${under}\ntitle: Over\nurl: https://example.com\n`, 'data/event.yml': 'party:\nlaunch: { title: Lift-off }\n', 'page/two.md': '---\ntype: Page\ntitle: Two\n---\n' })
   assert.deepEqual([...site.title.values()], ['Over'])
+  /* Its own namespace, as its address is */
+  assert.equal(site.namespaceUri, 'https://example.com/')
   assert.deepEqual(types.members(site.collection('event')!).map(({ title }) => [...title.values()][0]), ['Lift-off'])
   /* Its pages too, but for one that this has at the same address */
   assert.deepEqual([site.page('/one')?.url, [...site.page('/two')!.title.values()], site.page('/help')?.url], ['/one', ['Two'], '/help'])

@@ -3,5 +3,5 @@ class: https://ns.rdf.link/page/Collection
 subClassOf: [Describable, Identifiable]
 uriSpace: "#collection-"
 property:
-  memberType: { path: https://ns.rdf.link/page/memberType, class: Class }
-  member: { path: https://ns.rdf.link/page/member, class: Resource, derived: true }
+  memberType: { class: Class }
+  member: { class: Resource, derived: true }

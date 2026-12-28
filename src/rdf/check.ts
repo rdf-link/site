@@ -1,7 +1,7 @@
 /* Checks what a site's files say before it is RDF, which leaves out what it can't read: that every
    key is a property of what has it, with the kind of value that it takes, and what the graph has no
    place for, such as templates. What the values can be is for the shapes: see validate.ts. */
-import { oneOf, propertiesOf, unknownKeys, type Property, type Type } from '../model/mod.ts'
+import { oneOf, propertiesOf, unknownKeys, type Property, type Type, type Types } from '../model/mod.ts'
 import { placeOf, withoutTargets, type IEntries, type IEntry, type IFolder, type Values } from '../read/mod.ts'
 import { isDate, timestamp } from '../utils/date.ts'
 import { list } from '../utils/list.ts'
@@ -16,26 +16,9 @@ interface IKnown {
 
 export function problemsInEntries(layers: IFolder[], all: IEntries, known: IKnown, hasSource: (source: string) => boolean): string[] {
   const { entries, leftOut, site, types } = all
-  /* Those that things can be of, rather than those that only have properties for others */
-  const typeNames = types.all.filter((type) => type.hasSource).map(({ name }) => name)
   const pageTypes = types.all.filter((type) => type.is('Page'))
 
-  /* What is written of one thing: its keys, and their values */
-  const check = (values: Values, properties: Map<string, Property>): string[] => {
-    const keys = ['id', 'type', ...[...properties.values()].filter(({ isDerived }) => !isDerived).map(({ name }) => name)]
-    return [
-      ...unknownKeys(values, keys),
-      ...Object.entries(values).filter(([key, value]) => properties.has(key) && keys.includes(key) && value !== null).flatMap(([key, value]) => list(value).flatMap((item) => checkValue(item, properties.get(key)!).map((problem) => `${key}${problem}`))),
-    ]
-  }
-
-  const checkValue = (item: unknown, { classes, datatype, kind, written: { is, test } }: Property): string[] => {
-    /* Something described in place, such as a contribution */
-    if (isObject(item) && !kind) return check(item, propertiesOf(classes, types)).map((problem) => `: ${problem}`)
-    if (classes[0] === 'Class') return oneOf('', item, typeNames)
-    return (isObject(item) && datatype === 'LangString' ? Object.values(item) : [item]).filter((one) => !test(one))
-      .map((one) => ` must be ${is}${is === 'text' && typeof one !== 'object' ? ', in quotes' : ''}, not ${show(one)}`)
-  }
+  const check = (values: Values, properties: Map<string, Property>) => Object.values(checkKeys(values, properties, types)).flat()
 
   const checkDefaults = (pageDefaults: unknown): string[] => {
     const { override, ...forAll } = entriesOf(pageDefaults)
@@ -54,13 +37,14 @@ export function problemsInEntries(layers: IFolder[], all: IEntries, known: IKnow
     ].map((problem) => `pageDefaults: ${problem}`)
   }
 
-  const { namespaceUri, url } = site.values
+  const { namespacePrefix, namespaceUri, url } = site.values
   return [
     ...layers.flatMap(({ path, site: { pageDefaults, ...settings } }, level) => [
       ...check(settings, site.type.properties),
       ...checkDefaults(pageDefaults),
     ].map((problem) => `${level < layers.length - 1 ? `${path}/` : ''}site.yml: ${problem}`)),
     ...[
+      ...(/^[a-z][a-z0-9-]*$/i.test(String(namespacePrefix)) ? [] : [`namespacePrefix must be letters, digits and hyphens, starting with a letter, not ${show(namespacePrefix)}`]),
       ...(namespaceUri && namespaceUri !== `${url}/` ? [`namespaceUri must be ${url}/, which is where its pages are`] : []),
       ...types.all.flatMap(({ list: listed, name, template }) => Object.entries({ list: listed, template }).filter(([, value]) => value && !known.templates.includes(value))
         .map(([key, value]) => `type: ${name}: ${key} names ${value}, which is not one of ${known.templates.sort().join(', ')}`)),
@@ -72,6 +56,33 @@ export function problemsInEntries(layers: IFolder[], all: IEntries, known: IKnow
     ].map((problem) => `${placeOf(entry)}: ${problem}`)),
     ...undeclared(layers, entries).map((file) => `${file}: nothing says where it is published, as in /${file.replace(/^asset\//, '')}: { source: ${file} }`),
   ]
+}
+
+/* What is wrong with each key of one thing, or its values */
+function checkKeys(values: Values, properties: Map<string, Property>, types: Types): Record<string, string[]> {
+  const keys = ['id', 'type', ...[...properties.values()].filter(({ isDerived }) => !isDerived).map(({ name }) => name)]
+  return Object.fromEntries(Object.entries(values).map(([key, value]) => {
+    const property = properties.get(key)
+    if (!keys.includes(key)) return [key, unknownKeys({ [key]: value }, keys)]
+    return [key, property && value !== null ? list(value).flatMap((item) => checkValue(item, property, types).map((problem) => `${key}${problem}`)) : []]
+  }))
+}
+
+function checkValue(item: unknown, { classes, kind, written: { is, test } }: Property, types: Types): string[] {
+  /* Something described in place, such as a contribution */
+  if (isObject(item) && !kind) return Object.values(checkKeys(item, propertiesOf(classes, types), types)).flat().map((problem) => `: ${problem}`)
+  /* Those that things can be of, rather than those that only have properties for others */
+  if (classes[0] === 'Class') return oneOf('', item, types.all.filter((type) => type.hasSource).map(({ name }) => name))
+  return test(item) ? [] : [` must be ${is.startsWith('text') && typeof item !== 'object' ? 'text, in quotes' : is}, not ${show(item)}`]
+}
+
+/* Without the keys that have problems, for the rest to be checked as RDF too */
+export function readable(all: IEntries): IEntries {
+  const read = (entry: IEntry): IEntry => {
+    const problems = checkKeys(entry.values, entry.type.properties, all.types)
+    return { ...entry, values: Object.fromEntries(Object.entries(entry.values).filter(([key]) => !problems[key]?.length)) }
+  }
+  return { ...all, site: read(all.site), entries: all.entries.map(read) }
 }
 
 /* That it has a type of its own, if any, which its file can have */

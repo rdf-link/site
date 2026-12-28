@@ -1,4 +1,4 @@
 # What has a name of its own on the site
 class: https://ns.rdf.link/resource/Identifiable
 property:
-  identifier: { path: https://ns.rdf.link/resource/identifier, datatype: Text, derived: true }
+  identifier: { datatype: Text, derived: true }

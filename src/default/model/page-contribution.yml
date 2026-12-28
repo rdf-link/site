@@ -2,4 +2,4 @@
 class: https://ns.rdf.link/page/PageContribution
 subClassOf: Describable
 property:
-  author: { path: https://ns.rdf.link/page/author, class: Author }
+  author: { class: Author }

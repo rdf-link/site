@@ -1,5 +1,5 @@
 /* Serves a built site, and builds it at the start and whenever one of its files
-   changes, or one of this package's. Open pages then reload, with a script that
+   changes, or one of what it is based on, or of this package. Open pages then reload, with a script that
    is added to them as they are served, and isn't in the files.
 
    Addresses work as on GitHub Pages: /articles is articles.html, and a missing
@@ -39,7 +39,10 @@ const RELOAD_SCRIPT = `<script>new EventSource('${RELOAD}').onmessage = () => lo
 
 /* Runs until the process is stopped */
 export async function serve({ source, output, mode = 'prod', port = 8080 }: IBuildOptions & { port?: number }): Promise<never> {
-  let built = await snapshot([source, PACKAGE])
+  /* With those of the sites that it is based on. One that can't be read is an error of the build */
+  const bases = await readLayers(source).catch(() => [])
+  const folders = [...new Set([source, PACKAGE, ...bases.map((layer) => layer.path)])]
+  let built = await snapshot(folders)
   await build(source, output, mode)
 
   const open = new Set<ServerResponse>()
@@ -64,7 +67,7 @@ export async function serve({ source, output, mode = 'prod', port = 8080 }: IBui
 
   while (true) {
     await wait(500)
-    const current = await snapshot([source, PACKAGE]).catch(() => built)
+    const current = await snapshot(folders).catch(() => built)
     if (current === built) continue
     built = current
     if (await build(source, output, mode)) for (const response of open) response.write('data: built\n\n')

@@ -384,21 +384,22 @@ property:
   title:
     minCount: 1
   url:
-    path: https://schema.org/url
     datatype: Url
     maxCount: 1
   startDate:
-    path: https://schema.org/startDate
     datatype: Date
     minCount: 1
+    maxCount: 1
+  location:
+    datatype: Text
     maxCount: 1
 ```
 
 - `class`: the full address of the class.
 - `subClassOf`: one or more types that it has the properties of too, by name, optional. `Describable` has `title`, `description` and `tag`, and `Page` has [all that a page can have](#your-own-types-of-page).
 - `property`: its properties, by name, in the order they show, optional. Each has:
-  - `path`: its full address.
-  - `datatype`: `Boolean`, `Date`, `Integer`, `LangString`, `Markdown`, `Number`, `PositiveInteger`, `Text` or `Url`. A `LangString` can be in several languages.
+  - `path`: its full address, optional. By default, it is its name after what the address of the class starts with, such as `https://schema.org/startDate`.
+  - `datatype`: `Boolean`, `Date`, `Integer`, `LangString`, `Language`, `Markdown`, `Number`, `PositiveInteger`, `Text` or `Url`. A `LangString` can be in several languages, and a `Language` is the tag of one.
   - `class`: instead of a `datatype`, the type of the things that its values name, such as `Page`, `File` or `Author`.
   - `minCount`: the fewest values it can have, optional. By default, none: with `1`, every entry needs it.
   - `maxCount`: the most values it can have, optional. By default, any number, as a list, or alone if there is one. With `1`, it is never a list.
@@ -406,7 +407,7 @@ property:
 - `orderBy`: the property that lists are in the order of, with dates newest first, optional. By default, they are in that of their file.
 - `plural`: what several are called, such as `events`, optional.
 
-A property from another type, such as `title` above, already has a `path`. The model can only say more of it.
+A property from another type, such as `title` above, already has a `path`, and a `datatype` or a `class`. The model can only say more of it.
 
 The types of every site are declared in the same way, in `src/default/model`. A few keys are mostly for them: `uriSpace`, what names follow in addresses, `extension`, that of the addresses of pages with a single file, `namedBy`, another property that names things, and, for a property, `ordered`, `derived` for one that is worked out rather than written, and `internal` for what no Turtle has.
 
@@ -479,7 +480,6 @@ class: https://schema.org/Recipe
 subClassOf: Page
 property:
   recipeYield:
-    path: https://schema.org/recipeYield
     datatype: Text
     label: servings
     maxCount: 1

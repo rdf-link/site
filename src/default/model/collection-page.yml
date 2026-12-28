@@ -3,5 +3,5 @@ class: https://ns.rdf.link/page/CollectionPage
 subClassOf: Page
 plural: collection pages
 property:
-  collection: { path: https://ns.rdf.link/page/collection, class: Collection }
-  pageSize: { path: https://ns.rdf.link/page/pageSize, datatype: PositiveInteger }
+  collection: { class: Collection }
+  pageSize: { datatype: PositiveInteger }

@@ -5,27 +5,27 @@ uriSpace: ""
 orderBy: dateIssued
 property:
   # What it is about, and what it goes with
-  about: { path: https://ns.rdf.link/page/about, class: Resource }
-  author: { path: https://ns.rdf.link/page/author, class: Author }
-  breadcrumb: { path: https://ns.rdf.link/page/breadcrumb, class: Referenceable, ordered: true }
-  citation: { path: https://ns.rdf.link/page/citation, class: Referenceable }
-  contribution: { path: https://ns.rdf.link/page/contribution, class: PageContribution }
-  related: { path: https://ns.rdf.link/page/related, class: Referenceable }
-  status: { path: https://ns.rdf.link/page/status, class: PageStatus }
+  about: { class: Resource }
+  author: { class: Author }
+  breadcrumb: { class: Referenceable, ordered: true }
+  citation: { class: Referenceable }
+  contribution: { class: PageContribution }
+  related: { class: Referenceable }
+  status: { class: PageStatus }
   # How it shows
   format: { path: https://ns.rdf.link/file/format, class: Format }
-  headingStyle: { path: https://ns.rdf.link/page/headingStyle, class: HeadingStyle }
-  image: { path: https://ns.rdf.link/page/image, class: File }
-  imageDescription: { path: https://ns.rdf.link/page/imageDescription, datatype: LangString }
-  outlineMaxLevel: { path: https://ns.rdf.link/page/outlineMaxLevel, datatype: Integer }
-  outlineMinLevel: { path: https://ns.rdf.link/page/outlineMinLevel, datatype: Integer }
-  script: { path: https://ns.rdf.link/page/script, class: File }
-  template: { path: https://ns.rdf.link/page/template, datatype: Text }
+  headingStyle: { class: HeadingStyle }
+  image: { class: File }
+  imageDescription: { datatype: LangString }
+  outlineMaxLevel: { datatype: Integer }
+  outlineMinLevel: { datatype: Integer }
+  script: { class: File }
+  template: { datatype: Text }
   # Where it shows
-  inFeed: { path: https://ns.rdf.link/page/inFeed, datatype: Boolean }
-  inSearch: { path: https://ns.rdf.link/page/inSearch, datatype: Boolean }
-  inSitemap: { path: https://ns.rdf.link/page/inSitemap, datatype: Boolean }
+  inFeed: { datatype: Boolean }
+  inSearch: { datatype: Boolean }
+  inSitemap: { datatype: Boolean }
   # What follows from the rest of the site
-  content: { path: https://ns.rdf.link/page/content, class: File, derived: true }
+  content: { class: File, derived: true }
   hasFormat: { path: http://purl.org/dc/terms/hasFormat, class: File, derived: true }
-  series: { path: https://ns.rdf.link/page/series, class: PageSeries, derived: true }
+  series: { class: PageSeries, derived: true }

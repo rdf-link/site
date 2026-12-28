@@ -3,5 +3,5 @@ class: https://ns.rdf.link/page/RobotsPage
 subClassOf: Page
 extension: txt
 property:
-  allowedUserAgent: { path: https://ns.rdf.link/page/allowedUserAgent, datatype: Text }
-  disallowedUserAgent: { path: https://ns.rdf.link/page/disallowedUserAgent, datatype: Text }
+  allowedUserAgent: { datatype: Text }
+  disallowedUserAgent: { datatype: Text }

@@ -4,6 +4,7 @@ import { ResourceDate } from '@rdf-link/object/resource'
 import { RDF, XSD } from '@rdf-link/vocabulary'
 import { LiteralAs, type TermWrapper } from '@rdfjs/wrapper'
 import { isDate } from '../utils/date.ts'
+import { isObject } from '../utils/object.ts'
 import { plainText, renderMarkdown } from '../utils/markdown.ts'
 
 export interface IKind {
@@ -18,6 +19,8 @@ export interface IKind {
   json?: (value: any) => unknown
 }
 
+const isLanguage = (value: unknown) => /^[a-z]{2,3}(-[A-Za-z0-9]{1,8})*$/.test(String(value))
+
 const isText = (value: unknown) => typeof value === 'string'
 
 const TEXT: IKind = { is: 'text', test: isText, datatypes: [XSD.string], as: LiteralAs.string }
@@ -27,7 +30,13 @@ export const KINDS = {
   Date: { is: 'a date, such as 2026-12-21 or 2026-12-21T16:30:00Z', test: isDate, datatypes: [XSD.date, XSD.dateTime], as: ResourceDate.as, json: ({ text }: ResourceDate) => text },
   Integer: { is: 'a whole number', test: Number.isInteger, datatypes: [XSD.integer], as: LiteralAs.number },
   /* In the language of what has it, or in several, by their tags */
-  LangString: { ...TEXT, datatypes: [RDF.langString] },
+  LangString: {
+    ...TEXT,
+    is: 'text, or text by the tags of its languages, such as en',
+    test: (value) => isText(value) || (isObject(value) && Object.entries(value).every(([tag, text]) => isLanguage(tag) && isText(text))),
+    datatypes: [RDF.langString],
+  },
+  Language: { ...TEXT, is: 'the tag of a language, such as en or pt-BR', test: isLanguage },
   /* With no datatype of its own */
   Markdown: { ...TEXT, json: (text: string) => plainText(renderMarkdown(text)) },
   Number: { is: 'a number', test: Number.isFinite, datatypes: [XSD.double], as: LiteralAs.number },

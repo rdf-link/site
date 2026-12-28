@@ -66,7 +66,7 @@ export class Type {
     this.orderBy = (model.orderBy as string | undefined) ?? inherited(parents, 'orderBy')
     this.isInternal = model.internal === true
     const declared = Object.entries(entriesOf(model.property)).map(([key, item]): [string, Declaration] => [key, entriesOf(item)])
-    this.added = declared.filter(([key]) => !this.#inherited(key)).map(([key, item]) => new Property(key, item))
+    this.added = declared.filter(([key]) => !this.#inherited(key)).map(([key, item]) => new Property(key, { path: namespaceOf(this.class) + key, ...item }))
     this.refined = declared.flatMap(([key, item]) => {
       const property = this.#inherited(key)
       return property ? [new Property(key, { path: property.path, class: property.classes, datatype: property.datatype, label: property.label, ordered: property.isOrdered, ...item })] : []
@@ -99,6 +99,9 @@ export class Type {
 }
 
 const inherited = <Key extends 'list' | 'orderBy' | 'template' | 'uriSpace'>(parents: Type[], key: Key): Type[Key] | undefined => parents.map((parent) => parent[key]).find((value) => value !== undefined)
+
+/* What the address of a class starts with, such as https://schema.org/ */
+const namespaceOf = (address: string) => address.replace(/[^/#]*$/, '')
 
 /* The names of the types that a model says it is a subclass of */
 export const parentsOf = (model: Declaration): string[] => list(model.subClassOf).map(String)

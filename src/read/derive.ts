@@ -5,6 +5,7 @@ import { entriesOf } from '../utils/object.ts'
 import { extensionOf, fileUrl } from '../utils/url.ts'
 import type { IEntries, IEntry } from './entries.ts'
 import type { Values } from './folder.ts'
+import { versionsAmong } from './versions.ts'
 
 /* Each entry with those values too */
 export function derive({ entries, names, site, types }: IEntries): IEntry[] {
@@ -16,8 +17,7 @@ export function derive({ entries, names, site, types }: IEntries): IEntry[] {
   /* None of what a site is without */
   const idOf = (key: string) => (site.values[key] ? at(site.values[key]) : undefined)
   const [shapesGraph, notFoundPage] = [idOf('shapesGraph'), idOf('notFoundPage')]
-  /* The pages that are an earlier version of another */
-  const versions = new Set(pages.flatMap(({ id, values }) => priorVersions(values).map(({ url }) => at(url)).filter((version) => version !== id)))
+  const versions = versionsAmong(pages, at)
   const titles = new Map(pages.map(({ id, values: { language, title } }) => [id, typeof title === 'string' ? { [String(language ?? 'und')]: title } : title]))
 
   /* Without a format, for an extension of none */
@@ -39,24 +39,7 @@ export function derive({ entries, names, site, types }: IEntries): IEntry[] {
       series: idsOf(series.filter(({ values: { page } }) => list(page).some((name) => at(name) === id))),
       contribution: list(values.contribution).map((one) => ({ type: 'PageContribution', ...entriesOf(one) })),
       translation: list(values.translation).map(entriesOf).map(({ language, url: other }) => ({ id: at(other), language })),
-      ...(versions.has(id) ? { priorVersion: priorVersions(values).map(described) } : describeVersions(id, url, values)),
-    }
-  }
-
-  const described = ({ url, versionNumber }: Values) => ({ id: at(url), versionNumber })
-
-  /* The versions of a page are things of their own, that it is what they are versions of: the current
-     one, which only has an identifier, such as /guide/1.1, then the earlier ones */
-  const describeVersions = (id: string, url: string, values: Values): Values => {
-    const { versionNumber } = values
-    const prior = priorVersions(values).map((version) => ({ ...described(version), versionOf: id }))
-    const priorIds = prior.map((version) => version.id)
-    if (!versionNumber) return { priorVersion: null, version: prior }
-    const current = at(`${url === '/' ? '' : url}/${encodeURIComponent(String(versionNumber))}`)
-    return {
-      priorVersion: null,
-      version: [{ id: current, type: 'Versionable', versionNumber, versionOf: id, priorVersion: priorIds }, ...prior],
-      versionHistory: [current, ...priorIds],
+      ...versions.of(id, url, values),
     }
   }
 
@@ -77,13 +60,16 @@ export function derive({ entries, names, site, types }: IEntries): IEntry[] {
 
   const apart = [idOf('feed'), idOf('robots'), notFoundPage]
 
-  const describe = (entry: IEntry): Values => {
-    const { name, type } = entry
-    if (type.is('Page')) return describePage(entry)
-    if (type.is('File')) return file(name)
-    if (type.is('Reference')) return describeReference(entry)
-    return { ...(type.is('Identifiable') && { identifier: name }), ...(type.name === 'Collection' && { member: membersOf(entry) }) }
+  /* By the type that a thing is of, the first that it is */
+  const DESCRIBE: Record<string, (entry: IEntry) => Values> = {
+    Page: describePage,
+    File: ({ name }) => file(name),
+    Reference: describeReference,
+    PageSeries: ({ name }) => ({ identifier: name }),
+    Collection: (entry) => ({ identifier: entry.name, member: membersOf(entry) }),
+    Identifiable: ({ name }) => ({ identifier: name }),
   }
+  const describe = (entry: IEntry): Values => Object.entries(DESCRIBE).find(([type]) => entry.type.is(type))?.[1](entry) ?? {}
 
   return [
     {
@@ -106,6 +92,3 @@ export function derive({ entries, names, site, types }: IEntries): IEntry[] {
 
 /* None for the homepage, whose URI is that of the namespace itself */
 const identifierOf = (url: string) => url.slice(1) || null
-
-/* Each with its url, whether it is written alone or not */
-const priorVersions = ({ priorVersion }: Values): Values[] => list(priorVersion).map((version) => (typeof version === 'string' ? { url: version } : entriesOf(version)))

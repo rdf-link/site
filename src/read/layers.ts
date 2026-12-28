@@ -23,8 +23,11 @@ export async function readLayers(folder: string, above: string[] = []): Promise<
 }
 
 /* What they say of the site itself: each replaces what those under it say, and leaves empty what it
-   removes */
-export const settingsOf = (layers: IFolder[]): Values => Object.assign({}, ...layers.map(({ site }) => site))
+   removes. The namespace is that of an address, so a site with an address of its own has none of its base */
+export const settingsOf = (layers: IFolder[]): Values => layers.reduce<Values>((under, { site }) => {
+  const { namespacePrefix, namespaceUri, ...others } = under
+  return { ...(site.url ? others : under), ...site }
+}, {})
 
 /* The types of all, by name: each layer adds to what those under it say. Only one can have the model */
 export function typesIn(layers: IFolder[]): { sources: ITypeSource[], problems: string[] } {

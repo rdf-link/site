@@ -1,5 +1,5 @@
 # What is in a language, and can be in others elsewhere
 class: https://ns.rdf.link/resource/Translatable
 property:
-  language: { path: https://ns.rdf.link/resource/language, datatype: Text }
-  translation: { path: https://ns.rdf.link/resource/translation, class: [Translatable, Publishable] }
+  language: { datatype: Language }
+  translation: { class: [Translatable, Publishable] }

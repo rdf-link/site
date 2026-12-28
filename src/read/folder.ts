@@ -50,34 +50,46 @@ export interface IFolder {
   problems: string[]
 }
 
+/* Undefined for what can't be read, which is then one of the problems */
+type Attempt = <Value>(reading: Promise<Value>) => Promise<Value | undefined>
+
 const TYPE_KEYS = ['model', 'source', 'template', 'list', 'object']
 
 /* The folders whose every file site.yml has to link to */
 const LINKED = ['data', 'model', 'object', 'page']
 
 export async function readFolder(folder: string): Promise<IFolder> {
-  const { base, type, ...site } = asObject('site.yml', await readYaml(folder, 'site.yml', 'a site needs one, with at least its base and its url'))
+  const problems: string[] = []
+  /* What is wrong with a file is reported with what is wrong with the others */
+  const attempt = <Value>(reading: Promise<Value>): Promise<Value | undefined> => reading.catch((error) => {
+    if (!(error instanceof SiteError)) throw error
+    problems.push(error.message)
+    return undefined
+  })
+
+  const { base, type, ...site } = await readObject(folder, 'site.yml', 'a site needs one, with at least its base and its url')
   const linked: string[] = []
   const link = (file: string) => { linked.push(file); return file }
-  const problems: string[] = []
 
   const readType = async (name: string, item: unknown): Promise<[string, ITypeLinks, IWritten[]]> => {
     const place = `site.yml: type: ${name}`
     const { list: listed, model, object, source, template, ...others } = asObject(place, item ?? {})
     for (const key of Object.keys(others)) problems.push(`${place}: ${key} is not one of ${TYPE_KEYS.join(', ')}`)
-    const written = await Promise.all(list(source).map((from) => readSource(folder, name, link(String(from)), place)))
-    for (const { file } of written.flat()) link(file)
+    const written = (await Promise.all(list(source).map((from) => attempt(readSource(folder, name, link(String(from)), { attempt, link, place }))))).flatMap((found) => found ?? [])
+    const declared = model ? await attempt(readObject(folder, link(String(model)), `${place} links to it`)) : undefined
+    const extension = object ? await attempt(readModule(folder, link(String(object)), `${place} links to it`)) : undefined
     return [name, {
-      ...(model ? { model: { file: String(model), values: asObject(String(model), await readYaml(folder, link(String(model)), `${place} links to it`)) } } : {}),
-      ...(object ? { object: await readModule(folder, link(String(object)), `${place} links to it`) } : {}),
+      /* One that can't be read is a problem already, rather than missing */
+      ...(model ? { model: { file: String(model), values: declared ?? {} } } : {}),
+      ...(extension ? { object: extension } : {}),
       ...(template ? { template: String(template) } : {}),
       ...(listed ? { list: String(listed) } : {}),
       hasSource: list(source).length > 0,
-    }, written.flat()]
+    }, written]
   }
 
   const types = await Promise.all(Object.entries(asObject('site.yml: type', type ?? {})).map(([name, item]) => readType(name, item)))
-  const [templates, assets, others] = await Promise.all([readTemplates(folder), listFiles(folder, 'asset', true), Promise.all(LINKED.map((name) => listFiles(folder, name)))])
+  const [templates, assets, others] = await Promise.all([readTemplates(folder, attempt), listFiles(folder, 'asset', true), Promise.all(LINKED.map((name) => listFiles(folder, name)))])
   problems.push(...others.flat().filter((file) => !linked.includes(file) && !file.endsWith('.d.ts') && !file.endsWith('.map')).map((file) => `${file}: site.yml doesn't link to it, as the model, source or object of a type`))
   return {
     path: folder,
@@ -91,20 +103,22 @@ export async function readFolder(folder: string): Promise<IFolder> {
   }
 }
 
-/* A file of data, or a folder of Markdown pages */
-async function readSource(folder: string, type: string, source: string, place: string): Promise<IWritten[]> {
+/* A file of data, or a folder of Markdown pages, but for what of it can't be read */
+async function readSource(folder: string, type: string, source: string, { attempt, link, place }: { attempt: Attempt, link: (file: string) => string, place: string }): Promise<IWritten[]> {
   if (source.endsWith('.yml')) {
-    const entries = asObject(source, await readYaml(folder, source, `${place} links to it`))
-    return Object.entries(entries).map(([name, entry]) => ({ type, file: source, name, values: entry === null ? null : asObject(`${source}: ${name}`, entry) }))
+    const entries = await readObject(folder, source, `${place} links to it`)
+    const read = async (name: string, entry: unknown): Promise<IWritten> => ({ type, file: source, name, values: entry === null ? null : asObject(`${source}: ${name}`, entry) })
+    return (await Promise.all(Object.entries(entries).map(([name, entry]) => attempt(read(name, entry))))).filter((one) => one !== undefined)
   }
   if (!await listNames(folder, source)) throw new SiteError(`${source} is missing: ${place} links to it`)
   const files = (await listFiles(folder, source)).filter((file) => file.endsWith('.md'))
-  return Promise.all(files.map(async (file) => {
+  const read = async (file: string): Promise<IWritten> => {
     const text = await readFile(path.join(folder, file), 'utf8')
     const { frontMatter } = splitFrontMatter(text)
     if (!frontMatter) throw new SiteError(`${file} has no front matter`)
     return { type, file, name: path.basename(file, '.md'), values: asObject(file, parseYaml(file, frontMatter)), text }
-  }))
+  }
+  return (await Promise.all(files.map((file) => attempt(read(link(file)))))).filter((one) => one !== undefined)
 }
 
 const isMissing = (error: any) => { if (error.code === 'ENOENT') return undefined; throw error }
@@ -118,9 +132,10 @@ async function listFiles(folder: string, name: string, recursive = false): Promi
 }
 
 /* Any in a folder of theirs are for them to import */
-async function readTemplates(folder: string): Promise<Values> {
+async function readTemplates(folder: string, attempt: Attempt): Promise<Values> {
   const files = (await listFiles(folder, 'template')).filter((file) => /(?<!\.d)\.[jt]s$/.test(file))
-  return Object.fromEntries(await Promise.all(files.map(async (file): Promise<[string, unknown]> => [path.parse(file).name, await readModule(folder, file)])))
+  const read = await Promise.all(files.map(async (file): Promise<[string, unknown]> => [path.parse(file).name, await attempt(readModule(folder, file))]))
+  return Object.fromEntries(read.filter(([, exported]) => exported))
 }
 
 async function readModule(folder: string, file: string, reason = 'it is not there'): Promise<unknown> {
@@ -136,6 +151,8 @@ async function readYaml(folder: string, file: string, reason: string): Promise<u
   if (text === undefined) throw new SiteError(`${file} is missing: ${reason}`)
   return parseYaml(file, text)
 }
+
+const readObject = async (folder: string, file: string, reason: string): Promise<Values> => asObject(file, await readYaml(folder, file, reason))
 
 function parseYaml(file: string, text: string): unknown {
   try {

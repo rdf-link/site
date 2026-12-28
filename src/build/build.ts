@@ -38,8 +38,11 @@ export async function build({ source, output, mode = 'prod' }: IBuildOptions): P
   const published = new Set([...files.keys()].map((name) => `/${name}`).concat(things.map(({ url }) => url!)))
   const urls = [...things.filter((thing) => thing instanceof Page).map(({ url }) => url!), ...[...publication.leftOut].filter((name) => name.startsWith('/'))]
   for (const url of urls.flatMap((name) => [...publication.formats.keys()].map((extension) => fileUrl(name, extension)))) if (!published.has(url)) await rm(path.join(output, url), { force: true })
+  for (const name of publication.unusedTemplates) console.log(`Nothing uses the template ${name}`)
   for (const { url, reason } of unpublished) console.log(`Left out ${url}: ${reason}`)
 
-  await publishSearch(output)
+  /* The address of a page, not that of its file */
+  const pages = things.map(({ url }) => [url!, fileUrl(url!, 'html')] as const).filter(([, file]) => file.endsWith('.html'))
+  await publishSearch(output, new Map(pages.flatMap(([url, file]) => (files.has(file.slice(1)) ? [[url, files.get(file.slice(1))!]] : []))))
   console.log(`Published ${things.length} pages and files to ${output}, for ${mode}`)
 }

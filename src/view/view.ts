@@ -62,7 +62,8 @@ export class View {
 
   /* What a template gives, by its name */
   readonly render = (name: string, item: Page = this.page, options: IOptions = {}): IHtmlValue => {
-    const { templates } = this.publication
+    const { templates, unusedTemplates } = this.publication
+    unusedTemplates.delete(name)
     if (Object.hasOwn(templates, name)) return templates[name]!(item, this, options)
     this.report(`names the template ${name}, which is not one of ${Object.keys(templates).sort().join(', ')}${suggestion(name, Object.keys(templates))}`)
     return undefined

@@ -1,6 +1,6 @@
 # What has a title, a description and tags, in one language or more
 class: https://ns.rdf.link/resource/Describable
 property:
-  title: { path: https://ns.rdf.link/resource/title, datatype: LangString }
-  description: { path: https://ns.rdf.link/resource/description, datatype: LangString }
-  tag: { path: https://ns.rdf.link/resource/tag, datatype: LangString }
+  title: { datatype: LangString }
+  description: { datatype: LangString }
+  tag: { datatype: LangString }

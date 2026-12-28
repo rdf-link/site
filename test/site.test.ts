@@ -104,7 +104,7 @@ test('stops on series it cannot show', async (t) => {
   const load = (content: string) => siteWith(t, { 'data/page-series.yml': content })
   await assert.rejects(load(series('/missing')), /examples: page names \/missing, which is not on this site/)
   await assert.rejects(load(series('/one', '/one')), /examples: lists \/one more than once/)
-  await assert.rejects(load('examples:\n  page: [/one]\n'), /examples: title: is missing/)
+  await assert.rejects(load('examples:\n  page: [/one]\n'), /examples: title is missing/)
   await assert.rejects(load('My series:\n  title: Mine\n'), /must be a name without spaces/)
 })
 
@@ -122,7 +122,7 @@ test('stops on what only its RDF shows to be wrong, with what is', async (t) => 
   await assert.rejects(siteWith(t, {
     'page/one.md': '---\ntitle: One\ntranslation: { language: fr, url: /two }\n---\n',
     'page/two.md': '---\ntitle: Two\nlanguage: de\n---\n',
-  }), /page\/two\.md: language: [^\n]+$/)
+  }), /page\/two\.md: language must have a single value$/)
 })
 
 test('has a page for articles, authors and series, which the site can replace or remove', async (t) => {

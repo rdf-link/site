@@ -1,17 +1,18 @@
-/* Indexes the built pages for search with Pagefind (https://pagefind.app),
+/* Indexes the pages for search with Pagefind (https://pagefind.app),
    into /pagefind, with the interface that <site-nav> opens. */
 import { rm } from 'node:fs/promises'
 import path from 'node:path'
 import { close, createIndex } from 'pagefind'
 
-export async function publishSearch(output: string): Promise<void> {
+/* The pages are the HTML of each, by its address, which the results link to */
+export async function publishSearch(output: string, pages: Map<string, string>): Promise<void> {
   const outputPath = path.join(output, 'pagefind')
   /* Pagefind leaves the files of earlier indexes there */
   await rm(outputPath, { recursive: true, force: true })
   try {
     const { index } = check(await createIndex())
     if (!index) throw new Error('Pagefind made no index')
-    check(await index.addDirectory({ path: output }))
+    for (const [url, content] of pages) check(await index.addHTMLFile({ url, content }))
     check(await index.writeFiles({ outputPath }))
   } finally {
     await close()

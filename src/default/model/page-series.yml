@@ -5,4 +5,4 @@ uriSpace: "series#"
 plural: series
 orderBy: title
 property:
-  page: { path: https://ns.rdf.link/page/page, class: Page, ordered: true }
+  page: { class: Page, ordered: true }

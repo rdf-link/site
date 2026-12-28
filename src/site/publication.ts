@@ -14,6 +14,8 @@ export interface IPublication {
   types: Types
   /* By name: those of the base, and of the site, which come first */
   templates: Record<string, ITemplate>
+  /* Those of the site's own that nothing has used so far */
+  unusedTemplates: Set<string>
   /* The template of each format that any page can have, by its extension */
   formats: ReadonlyMap<string, string>
   /* The Markdown file of each page that has one, by the address of the page, with the front matter

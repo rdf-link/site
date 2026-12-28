@@ -27,7 +27,7 @@ export function problemsInTypes(sources: ITypeSource[]): string[] {
     return seen
   }
   const inheritedBy = (name: string) => new Map([...ancestors(name)].flatMap((parent) => Object.entries(entriesOf(byName.get(parent)?.model.property)).map(([key, item]) => [key, parent, entriesOf(item)] as const))
-    .filter(([, , item]) => item.path).map(([key, parent]) => [key, parent]))
+    .filter(([, , item]) => item.datatype || item.class).map(([key, parent]) => [key, parent]))
 
   return sources.flatMap(({ file, model, name }, index) => {
     const { class: address, property } = model
@@ -54,7 +54,7 @@ function propertyProblems(name: string, item: Declaration, types: string[], from
     ...unknownKeys(item, PROPERTY_KEYS),
     /* One that it has already can only be said more of */
     ...(from ? ['path', 'datatype', 'class'].filter((key) => Object.hasOwn(item, key)).map((key) => `it has this from ${from} already, so it can't have another ${key}`) : [
-      ...(isAddress(path) ? [] : ['path must be a full address, such as https://schema.org/startDate']),
+      ...(path === undefined || isAddress(path) ? [] : ['path must be a full address, such as https://schema.org/startDate']),
       ...(!datatype === !classes ? ['needs a datatype or a class, and only one of them'] : []),
       ...(datatype ? oneOf('datatype', datatype, Object.keys(KINDS)) : []),
       ...list(classes).flatMap((one) => oneOf('class', one, types)),

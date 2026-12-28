@@ -9,11 +9,11 @@ import { Store, type Quad_Object } from 'n3'
 import { turtle } from '../../utils/turtle.ts'
 import type { View } from '../../view/mod.ts'
 
-export default function ttl(page: Page, { publication: { graphs }, site }: View): string {
+export default function ttl(page: Page, view: View): string {
   // Defaults
+  const { publication: { graphs }, site } = view
   const home = graphs.get(site.absolute('/'))
-  const withTurtle = new Set([...site.pages].filter(({ formats }) => [...formats].some(({ value }) => value === FILE.Turtle)).map(({ value }) => value))
-  const others = page.url === '/' ? [...graphs].filter(([address]) => !withTurtle.has(address)).map(([, graph]) => graph) : []
+  const others = page.url === '/' ? withoutTurtle(view) : []
   const document = new Store([graphs.get(page.value)!, ...others].flatMap((graph) => [...graph]))
   /* In the graph of the homepage, unlike pages, and with an identifier, unlike the homepage. The files
      there are only named */
@@ -28,4 +28,10 @@ export default function ttl(page: Page, { publication: { graphs }, site }: View)
 
   // Template
   return turtle(document, site)
+}
+
+/* The graphs of what has no Turtle of its own */
+function withoutTurtle({ publication: { graphs }, site }: View): Store[] {
+  const withTurtle = new Set([...site.pages].filter(({ formats }) => [...formats].some(({ value }) => value === FILE.Turtle)).map(({ value }) => value))
+  return [...graphs].filter(([address]) => !withTurtle.has(address)).map(([, graph]) => graph)
 }

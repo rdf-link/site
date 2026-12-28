@@ -1,11 +1,11 @@
 # What has versions
 class: https://ns.rdf.link/resource/Versionable
 property:
-  versionNumber: { path: https://ns.rdf.link/resource/versionNumber, datatype: Text }
-  priorVersion: { path: https://ns.rdf.link/resource/priorVersion, class: [Versionable, Publishable] }
-  changelog: { path: https://ns.rdf.link/resource/changelog, class: Referenceable }
-  gitSourceControlUri: { path: https://ns.rdf.link/resource/gitSourceControlUri, datatype: Url }
-  isReplacedBy: { path: https://ns.rdf.link/resource/isReplacedBy, class: Referenceable }
-  version: { path: https://ns.rdf.link/resource/version, class: Versionable, derived: true }
-  versionHistory: { path: https://ns.rdf.link/resource/versionHistory, class: Versionable, ordered: true, derived: true }
-  versionOf: { path: https://ns.rdf.link/resource/versionOf, class: Versionable, derived: true }
+  versionNumber: { datatype: Text }
+  priorVersion: { class: [Versionable, Publishable] }
+  changelog: { class: Referenceable }
+  gitSourceControlUri: { datatype: Url }
+  isReplacedBy: { class: Referenceable }
+  version: { class: Versionable, derived: true }
+  versionHistory: { class: Versionable, ordered: true, derived: true }
+  versionOf: { class: Versionable, derived: true }
