@@ -3,6 +3,8 @@ class: https://ns.rdf.link/resource/Versionable
 property:
   versionNumber: { datatype: Text }
   priorVersion: { class: [Versionable, Publishable] }
+  # What changed since the version before, in Markdown
+  versionNotes: { path: http://www.w3.org/ns/adms#versionNotes, datatype: LangString }
   changelog: { class: Referenceable }
   gitSourceControlUri: { datatype: Url }
   isReplacedBy: { class: Referenceable }

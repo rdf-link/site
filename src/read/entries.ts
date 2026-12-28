@@ -10,6 +10,7 @@ import { extensionOf, fileUrl, pageUrl, versionUrl } from '../utils/url.ts'
 import type { IFolder, IWritten, Values } from './folder.ts'
 import { settingsOf } from './layers.ts'
 import { Names, namespaceOf } from './names.ts'
+import { withChangelogs } from './changelog.ts'
 import { withDefaults } from './page-defaults.ts'
 import { placeOf } from './place.ts'
 import { withVersionOf } from './versions.ts'
@@ -70,13 +71,14 @@ export function entriesFrom(layers: IFolder[], types: Types, mode: Mode): IEntri
     identified.some((other) => other.text !== undefined && other.level > level && (other.name === name || (collection && other.values.collection === collection && !other.values.versionOf)))
     || removed.some((other) => other.type.is('Collection') && other.name === collection))
 
+  const defaultsFor = (entry: IEntry) => withDefaults(entry, layers.map((layer) => layer.site.pageDefaults), settings)
   const entries: IEntry[] = []
   for (const entry of identified) {
     if (!entry.type.is('Page')) entries.push(entry)
     else if (isReplaced(entry)) {
       if (!identified.some(({ level, name }) => level > entry.level && name === entry.name)) leftOut.push({ id: entry.id, url: entry.name, names: [entry.name] })
     } else {
-      const page = { ...entry, values: withDefaults(entry, layers.map((layer) => layer.site.pageDefaults), settings) }
+      const page = { ...entry, values: defaultsFor(entry) }
       const reason = reasonToLeaveOut(page.values, mode)
       if (reason) leftOut.push({ id: page.id, url: page.name, reason, names: [page.name] })
       else entries.push(page)
@@ -85,7 +87,7 @@ export function entriesFrom(layers: IFolder[], types: Types, mode: Mode): IEntri
   /* So are the versions of a page that is */
   const isLeftOut = ({ values: { versionOf } }: IEntry) => Boolean(versionOf) && leftOut.some(({ id }) => id === names.resolve(String(versionOf)))
   const versions = entries.filter(isLeftOut).map(({ id, name, values: { versionOf } }): ILeftOut => ({ id, url: name, reason: `${versionOf}, which it is a version of, is left out`, names: [name] }))
-  return withoutLeftOut({ types, names, site, entries: entries.filter((entry) => !isLeftOut(entry)), leftOut: [...leftOut, ...versions] })
+  return withChangelogs(withoutLeftOut({ types, names, site, entries: entries.filter((entry) => !isLeftOut(entry)), leftOut: [...leftOut, ...versions] }), defaultsFor)
 }
 
 /* What the layers say of each thing, together, with what the site itself has first. A Markdown page is a thing

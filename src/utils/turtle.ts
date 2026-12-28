@@ -4,7 +4,7 @@ import { NS } from '@rdf-link/vocabulary'
 import { type BlankNode, type NamedNode, type Quad, type Quad_Object, Store, type Term, Writer as TurtleSyntax } from 'n3'
 
 const PREFIXES: Record<string, string> = {
-  ...Object.fromEntries([NS.DC, NS.FILE, NS.OWL, NS.PAGE, NS.RDFS, NS.RESOURCE, NS.SITE, NS.XSD].map(({ prefix, iri }) => [prefix, iri])),
+  ...Object.fromEntries([NS.ADMS, NS.DC, NS.FILE, NS.OWL, NS.PAGE, NS.RDFS, NS.RESOURCE, NS.SITE, NS.XSD].map(({ prefix, iri }) => [prefix, iri])),
   /* As the shapes themselves have it */
   sh: NS.SHACL.iri,
 }

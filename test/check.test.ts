@@ -342,7 +342,7 @@ test('finds collections and templates that are not there', async (t) => {
     'page/b.md: collection names /#collection-events, which is not on this site',
   ])
   assert.deepEqual(await problems(t, 'template: hero'), [
-    'template names hero, which is not one of article, articles, authors, bookmarks, collection, favicon, feed, html, list, md, page, robots, series, shapes, sitemap, ttl',
+    'template names hero, which is not one of article, articles, authors, bookmarks, changelog, collection, favicon, feed, html, list, md, page, robots, series, shapes, sitemap, ttl',
   ])
   assert.deepEqual(await problems(t, '', {
     'page/two.md': '---\ntype: Article\ntitle: Two\n---\n\n{{ list authors }}\n\n{{ list article limt=5 }}\n\n{{ list article limit=0 }}\n\n{{ lst article }}\n\n`{{ list code }}`\n',
@@ -350,7 +350,7 @@ test('finds collections and templates that are not there', async (t) => {
     'page/two.md: lists authors, which is not a collection, or a series, of this site',
     'page/two.md: lists article with limt, but only limit can follow its name',
     'page/two.md: lists article with limit=0, which must be a whole number, from 1',
-    'page/two.md: names the template lst, which is not one of article, articles, authors, bookmarks, collection, favicon, feed, html, list, md, page, robots, series, shapes, sitemap, ttl. Did you mean list?',
+    'page/two.md: names the template lst, which is not one of article, articles, authors, bookmarks, changelog, collection, favicon, feed, html, list, md, page, robots, series, shapes, sitemap, ttl. Did you mean list?',
   ])
 })
 

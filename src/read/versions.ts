@@ -30,7 +30,8 @@ export function withVersionOf(entries: IEntry[], at: Resolve): IEntry[] {
 /* What follows for each page: its versions, or, for one of those, the ones before it */
 export function versionsAmong(pages: IEntry[], at: Resolve): (page: IEntry) => Values {
   const byId = new Map(pages.map((page) => [page.id, page]))
-  const described = ({ url, versionNumber }: Values) => ({ id: at(url), versionNumber: versionNumber ?? byId.get(at(url))?.values.versionNumber })
+  /* One of the site has its versionNotes in its own file */
+  const described = ({ url, versionNotes, versionNumber }: Values) => ({ id: at(url), versionNotes, versionNumber: versionNumber ?? byId.get(at(url))?.values.versionNumber })
   const named = new Set(pages.flatMap(({ id, values }) => priorVersions(values).map(({ url }) => at(url)).filter((version) => version !== id)))
   /* Those that say what they are a version of, by that. Any that a priorVersion names has its place there */
   const byCurrent = new Map<string, IEntry[]>()
@@ -57,7 +58,7 @@ export function versionsAmong(pages: IEntry[], at: Resolve): (page: IEntry) => V
   }
 
   return (page) => {
-    const { id, name: url, values: { versionNumber, versionOf } } = page
+    const { id, name: url, values: { versionNotes, versionNumber, versionOf } } = page
     const current = byId.get(versionOf ? at(versionOf) : id)
     const prior = current ? before(current) : []
     if (versionOf) return { priorVersion: prior.slice(prior.findIndex((version) => version.id === id) + 1) }
@@ -70,7 +71,7 @@ export function versionsAmong(pages: IEntry[], at: Resolve): (page: IEntry) => V
     const priorVersion = prior.map((one) => one.id)
     return {
       priorVersion: null,
-      version: [{ id: latest, type: 'Versionable', versionNumber, versionOf: id, priorVersion }, ...version],
+      version: [{ id: latest, type: 'Versionable', versionNotes, versionNumber, versionOf: id, priorVersion }, ...version],
       versionHistory: [latest, ...priorVersion],
     }
   }

@@ -1,0 +1,62 @@
+/* The changelog of a page: its versions, each with how it differs from the one before. A line that
+   is removed or added has a sign before it, and one that is changed has its words struck out or
+   underlined, so that colours aren't all that tells them apart */
+.version + .version {
+  border-top: 1px solid var(--table-border);
+  margin-top: 2rem;
+}
+
+.version summary {
+  cursor: pointer;
+  font-family: var(--font-ui);
+}
+
+.diff {
+  border: 1px solid var(--table-border);
+  border-radius: .3rem;
+  font-family: var(--font-code);
+  font-size: .85rem;
+  line-height: 1.5;
+  margin: 1rem 0;
+  overflow-wrap: anywhere;
+  padding: .6rem 0;
+  white-space: pre-wrap;
+}
+
+.diff > div {
+  padding: .15rem 1rem .15rem 2rem;
+}
+
+.diff > :is(.removed, .added, .changed)::before {
+  display: inline-block;
+  margin-left: -1.2rem;
+  width: 1.2rem;
+}
+
+.diff > .removed::before {
+  content: '−';
+}
+
+.diff > .added::before {
+  content: '+';
+}
+
+.diff > .changed::before {
+  content: '~';
+}
+
+.diff > .removed, .diff del {
+  background: rgb(255, 232, 230);
+}
+
+.diff > .added, .diff ins {
+  background: rgb(222, 248, 226);
+}
+
+.diff > :is(.removed, .added) > * {
+  text-decoration: none;
+}
+
+.diff > .gap {
+  opacity: .6;
+}

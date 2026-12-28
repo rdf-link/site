@@ -4,6 +4,7 @@ import { DataFactory } from 'n3'
 import { loadSite, render, SiteError } from '../src/mod.ts'
 import { pagesBy } from '../src/default/template/authors.ts'
 import { versionsOf } from '../src/site/mod.ts'
+import { diffText } from '../src/utils/diff.ts'
 import { folderWith, siteWith } from './fixture.ts'
 
 const page = (frontMatter: string, body = '') => `---\ntitle: One\n${frontMatter}\n---\n\n${body}\n`
@@ -86,7 +87,7 @@ test('says which version a page is, and leads to the others', async (t) => {
     '<title>One, version 1.9 - Test site</title>',
     '<link rel="canonical" href="https://example.org/one">',
     '<li><a href="/one">One</a><span class="separator" aria-hidden="true">/</span></li><li><span aria-current="page">Version 1.9</span></li>',
-    'This is version 1.9 of this page. See the <a href="/one" rel="latest-version">current version, 1.10</a>.',
+    'This is version 1.9 of this page. See the <a href="/one" rel="latest-version">current version, 1.10</a>, or <a href="/one/changelog">what changed</a>.',
     '<dt>Prior versions</dt><dd><a href="/one/1.2" data-pagefind-filter="priorVersion">1.2</a></dd>',
     '<ul><li><a href="/one">1.10</a>, current version, <time datetime="2026-01-05">5 January 2026</time></li><li><span aria-current="page">1.9</span>, <time datetime="2026-01-04">4 January 2026</time></li><li><a href="/one/1.2">1.2</a>, <time datetime="2026-01-01">1 January 2026</time></li></ul>',
   ]) assert.ok(earlier!.includes(part), `${part}\n${earlier}`)
@@ -134,4 +135,73 @@ test('finds mistakes in versions', async (t) => {
     'page/one-a.md: versionOf names one, which has the same address: remove its url, or give it another',
     'page/one.md has the address of page/one-a.md: https://example.org/one',
   ])
+})
+
+/* Each row as a line, with a sign for its kind, and its changed words in brackets */
+const shown = (before: string, after: string) => diffText(before, after).map((row) => {
+  if (!row) return '...'
+  const sign = { same: ' ', removed: '-', added: '+', changed: '~' }[row.kind]
+  return sign + row.parts.map(({ kind, text }) => (row.kind !== 'changed' || kind === 'same' ? text : `[${kind === 'added' ? '+' : '-'}${text}]`)).join('')
+})
+
+test('finds the lines that differ, by their words, with those around them', () => {
+  assert.deepEqual(shown('a\n\nb', 'a\nb\n'), [])
+  assert.deepEqual(shown('', 'a\nb'), ['+a', '+b'])
+  assert.deepEqual(shown('a\nb', ''), ['-a', '-b'])
+  assert.deepEqual(shown('1\n2\n3\n4\n5\n6\n7\n8\n9', '1\n2\n3\n4\n6\n7\n8\n9'), ['...', ' 3', ' 4', '-5', ' 6', ' 7', '...'])
+  assert.deepEqual(shown('One old line here.\nGone', 'New\nOne new line here.'), ['+New', '~One [-old][+new] line here.', '-Gone'])
+  /* Whatever it shows, the parts of each text are all there, in order */
+  const [before, after] = ['a b c\nd e\nf g h i\nz', 'd e x\nf g i\na b c\nq']
+  const kept = (without: string) => diffText(before, after).flatMap((row) => (row!.kind === without ? [] : [row!.parts.filter(({ kind }) => kind !== without).map(({ text }) => text).join('')])).join('\n')
+  assert.deepEqual([kept('added'), kept('removed')], [before, after])
+})
+
+const CHANGELOG = {
+  'page/one.md': `---\ntitle: One\nversionNumber: "1.2"\nversionNotes: "Says *more*, as [][/two] does"\nbreadcrumb: /articles\n---\n\nA <new> text.\n\nKept.\n`,
+  'page/one-a.md': '---\ntitle: One\nversionOf: one\nversionNumber: "1.1"\n---\n\nA text.\n\nKept.\n',
+  'page/one-b.md': '---\ntitle: One\nversionOf: one\nversionNumber: "1.0"\nversionNotes: The first\n---\n\nA text.\n\nKept.\n',
+}
+
+test('has a changelog for a page with versions, with their notes, and how each differs from the one before', async (t) => {
+  const site = await siteWith(t, CHANGELOG)
+  const files = render(site)
+  const changelog = files.get('one/changelog.html')!.replace(/>\s+</g, '><')
+  for (const part of [
+    '<h1>One: changelog</h1>',
+    '<li><a href="/articles">Articles</a><span class="separator" aria-hidden="true">/</span></li><li><a href="/one">One</a>',
+    '<h2 id="version-1.2"><a href="/one">Version 1.2</a></h2><p class="byline">Current version</p><p>Says <em>more</em>, as <a href="/two">Two</a> does</p>',
+    '<summary>Differences from version 1.1</summary><div class="diff"><div class="changed">A <ins>&lt;new&gt; </ins>text.</div><div class="same">Kept.</div></div>',
+    '<h2 id="version-1.1"><a href="/one/1.1">Version 1.1</a></h2><p>The text is the same as in version 1.0.</p>',
+    '<h2 id="version-1.0"><a href="/one/1.0">Version 1.0</a></h2><p>The first</p></section>',
+  ]) assert.ok(changelog.includes(part), `${part}\n${changelog}`)
+  for (const name of ['one', 'one/1.1', 'one/1.0']) assert.match(files.get(`${name}.html`)!, /<dt>Changes<\/dt><dd><a href="\/one\/changelog">One: changelog<\/a>/, name)
+  for (const name of ['articles.html', 'feed.xml', 'sitemap.xml', 'index.html']) assert.ok(!files.get(name)!.includes('/changelog'), name)
+  assert.ok(!files.has('two/changelog.html'))
+
+  const notes = (subject: string) => [...site.site.dataset.match(DataFactory.namedNode(`https://example.org${subject}`), DataFactory.namedNode('http://www.w3.org/ns/adms#versionNotes'))].map(({ object }) => object.value)
+  assert.deepEqual(['/one/1.2', '/one/1.1', '/one/1.0'].map(notes), [['Says *more*, as [][/two] does'], [], ['The first']])
+})
+
+test('has the changelog of the site instead, or none, when a page says so', async (t) => {
+  const withOne = async (more: string, files = {}) => render(await siteWith(t, { ...CHANGELOG, 'page/one.md': CHANGELOG['page/one.md'].replace('title: One\n', `title: One\n${more}`), ...files }))
+  const none = await withOne('changelog:\n')
+  assert.ok(!none.has('one/changelog.html'))
+  assert.doesNotMatch(none.get('one/1.1.html')!, /\/changelog|what changed/)
+  const other = await withOne('changelog: /help\n')
+  assert.ok(!other.has('one/changelog.html'))
+  assert.match(other.get('one.html')!, /<dt>Changes<\/dt><dd><a href="\/help">Help<\/a>/)
+  /* One at its address, which can have the same template after its own text */
+  const own = await withOne('', { 'page/changes.md': '---\ntype: Page\ntitle: News\nurl: /one/changelog\ntemplate: changelog\n---\n\nHello.\n' })
+  assert.match(own.get('one/changelog.html')!, /<h1>News<\/h1>\s*<p>Hello\.<\/p>\s*<section class="version">/)
+  await assert.rejects(async () => render(await siteWith(t, { 'page/a.md': '---\ntitle: A\ntemplate: changelog\n---\n' })), /page\/a\.md: has the template changelog, but is not the changelog of a page/)
+})
+
+test('has titles and notes in several languages, and those of versions elsewhere, in a changelog', async (t) => {
+  const files = render(await siteWith(t, {
+    'page/one.md': '---\ntitle: { en: One, fr: Un }\nlanguage: fr\nversionNumber: "2"\nversionNotes: { en: Better, fr: Mieux }\npriorVersion: { versionNumber: "0", url: https://example.com/one, versionNotes: Elsewhere }\n---\n\nB\n',
+    'page/old.md': '---\ntitle: One\nversionOf: one\nversionNumber: "1"\n---\n\nA\n',
+  }))
+  const changelog = files.get('one/changelog.html')!
+  for (const part of ['<html lang="fr">', '<h1>Un: changelog</h1>', '<p>Mieux</p>', '<a href="https://example.com/one">Version 0</a>', '<p>Elsewhere</p>']) assert.ok(changelog.includes(part), `${part}\n${changelog}`)
+  assert.equal(changelog.match(/<details>/g)?.length, 1)
 })

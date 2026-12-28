@@ -3,3 +3,4 @@ export { addressOf, fileOf, linkedBy, pagesOf, placeOf, priorVersionsOf, version
 export { Asset } from './asset.ts'
 export { filtersOf } from './filter.ts'
 export type { IPublication } from './publication.ts'
+export { Version } from './version.ts'

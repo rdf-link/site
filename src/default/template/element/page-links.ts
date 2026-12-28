@@ -77,6 +77,7 @@ function related(view: View) {
 /* From the current one, each with when it last changed, for those on the site */
 function versions(view: View) {
   // Defaults
+  const { changelog } = view.page
   const [current, ...others] = versionsOf(view.page)
   if (others.length === 0) return null
 
@@ -84,6 +85,7 @@ function versions(view: View) {
   return html`<nav class="page-versions" aria-labelledby="page-versions-title">
     <h2 id="page-versions-title">Versions</h2>
     <ul>${[current!, ...others].map((version) => versionItem(version, version === current, view))}</ul>
+    ${changelog && html`<p>${link(changelog, view, { text: 'What changed in each' })}</p>`}
   </nav>`
 }
 

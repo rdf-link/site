@@ -305,7 +305,7 @@ A page has the version that it is at as its `versionNumber`. An earlier one is a
    versionNumber: "1.0"
    ```
 
-1. In `page/one.md`, raise the `versionNumber`, then make the changes.
+1. In `page/one.md`, raise the `versionNumber`, say what changes in [`versionNotes`](#changelog), then make the changes.
 
 The current version stays at `/one`, and the earlier one is at `/one/1.0`, unless it has a `url`. It starts with a link to the current version, and both end with a list of all versions, in the order of their numbers, so `1.10` comes before `1.9`.
 
@@ -320,13 +320,34 @@ versionNumber: "1.1"
 priorVersion:
   - versionNumber: "0.9"
     url: https://example.org/one-0.9
-changelog: one-changes
 gitSourceControlUri: https://github.com/example/one
 ```
 
 `gitSourceControlUri` is the address of the Git repository with its source. A site has versions too, so its `site.yml` can have one.
 
 In RDF, the page is what all its versions are versions of, so its address stays the same. The current version only has an identifier, its page's address and its number, such as `/one/1.1`, where nothing is published until it is an earlier version. `resource:version` has every version, `resource:versionOf` is its inverse, `resource:priorVersion` goes from a version to those before it, and `resource:versionHistory` lists them from the current one, for a page with a `versionNumber`.
+
+
+### Changelog
+
+`versionNotes` says what changed since the version before, in Markdown, or in one text for each language:
+
+```yaml
+versionNumber: "1.1"
+versionNotes: |
+  - Explains *versions*.
+  - Has a shorter introduction.
+```
+
+A page with earlier versions on the site has a changelog, at its address and `/changelog`, such as `/one/changelog`. It has each version, from the current one, with its date, its `versionNotes`, and the differences between its text and that of the version before. These are of the Markdown after the front matter, by line, then by word in lines that are alike. A version that is elsewhere has no differences, as the site doesn't have its text.
+
+The page and its versions link to the changelog. The feed, search and the sitemap don't have it, unless an override of `pageDefaults` for its address says so.
+
+- To have another page as the changelog, name it, or a reference, in the page and in each of its versions: `changelog: one-changes`.
+- To have none, leave it empty in the page: `changelog:`.
+- To write an introduction, add a page of your own at that address, with `template: changelog`.
+
+In RDF, the notes are the [`adms:versionNotes`](https://www.w3.org/TR/vocab-adms/) of the version, and the page has the changelog as its `resource:changelog`.
 
 
 ## Collections
