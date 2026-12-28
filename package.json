@@ -1,6 +1,6 @@
 {
   "name": "@rdf-link/site",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Builds a website from Markdown pages, described with the RDF Link page and site ontologies",
   "type": "module",
   "bin": {
