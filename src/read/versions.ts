@@ -71,7 +71,7 @@ export function versionsAmong(pages: IEntry[], at: Resolve): (page: IEntry) => V
     const priorVersion = prior.map((one) => one.id)
     return {
       priorVersion: null,
-      version: [{ id: latest, type: 'Versionable', versionNotes, versionNumber, versionOf: id, priorVersion }, ...version],
+      version: [{ id: latest, type: 'Version', versionNotes, versionNumber, versionOf: id, priorVersion }, ...version],
       versionHistory: [latest, ...priorVersion],
     }
   }

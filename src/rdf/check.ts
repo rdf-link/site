@@ -64,19 +64,21 @@ export function problemsInEntries(layers: IFolder[], all: IEntries, known: IKnow
 
 /* What is wrong with each key of one thing, or its values */
 function checkKeys(values: Values, properties: Map<string, Property>, types: Types): Record<string, string[]> {
+  /* The members of a dynamic collection are the results of its query, rather than from a source */
+  const isMember = ({ hasSource, isOwn }: Type) => hasSource || (isOwn && properties.has('query'))
   const keys = ['id', 'type', ...[...properties.values()].filter(({ isDerived }) => !isDerived).map(({ name }) => name)]
   return Object.fromEntries(Object.entries(values).map(([key, value]) => {
     const property = properties.get(key)
     if (!keys.includes(key)) return [key, unknownKeys({ [key]: value }, keys)]
-    return [key, property && value !== null ? list(value).flatMap((item) => checkValue(item, property, types).map((problem) => `${key}${problem}`)) : []]
+    return [key, property && value !== null ? list(value).flatMap((item) => checkValue(item, property, types, isMember).map((problem) => `${key}${problem}`)) : []]
   }))
 }
 
-function checkValue(item: unknown, { classes, kind, written: { is, test } }: Property, types: Types): string[] {
+function checkValue(item: unknown, { classes, kind, written: { is, test } }: Property, types: Types, isMember: (type: Type) => boolean): string[] {
   /* Something described in place, such as a contribution */
   if (isObject(item) && !kind) return Object.values(checkKeys(item, propertiesOf(classes, types), types)).flat().map((problem) => `: ${problem}`)
   /* Those that things can be of, rather than those that only have properties for others */
-  if (classes[0] === 'Class') return oneOf('', item, types.all.filter((type) => type.hasSource).map(({ name }) => name))
+  if (classes[0] === 'Class') return oneOf('', item, types.all.filter(isMember).map(({ name }) => name))
   return test(item) ? [] : [` must be ${is.startsWith('text') && typeof item !== 'object' ? 'text, in quotes' : is}, not ${show(item)}`]
 }
 
@@ -97,12 +99,15 @@ function checkType({ text, type, written }: IEntry, pageTypes: Type[]): string[]
   return oneOf('type', written.type, types.map(({ name }) => name))
 }
 
-function checkPage({ name: url, text, type, values: { dateIssued, dateModified, format, template } }: IEntry, { formats, templates }: IKnown): string[] {
+function checkPage({ name: url, text, type, values }: IEntry, { formats, templates }: IKnown): string[] {
+  const { dateIssued, dateModified, format, publishEndDate, publishStartDate, template } = values
   return [
     ...(/^\/([^\s?#]*[^\s?#/])?$/.test(url) ? [] : [`url must be an address on this site, such as /articles, not ${show(url)}`]),
     ...(text === undefined && type.extension && extensionOf(url) !== type.extension ? [`url must end with .${type.extension}, for a ${type.name}`] : []),
     ...(template && !templates.includes(String(template)) ? [`template names ${template}, which is not one of ${templates.sort().join(', ')}`] : []),
     ...(isDate(dateIssued) && isDate(dateModified) && timestamp(dateModified) < timestamp(dateIssued) ? [`dateModified, ${dateModified}, is before dateIssued, ${dateIssued}`] : []),
+    ...['isPublished', 'publishStartDate', 'publishEndDate'].filter((key) => Array.isArray(values[key])).map((key) => `${key} must have a single value`),
+    ...(isDate(publishStartDate) && isDate(publishEndDate) && timestamp(publishEndDate) <= timestamp(publishStartDate) ? [`publishEndDate, ${publishEndDate}, is not after publishStartDate, ${publishStartDate}`] : []),
     ...(extensionOf(url) ? [] : list(format).flatMap((extension) => oneOf('format', extension, formats))),
     ...(!extensionOf(url) && !list(format).includes('html') ? ['format must have html, with any others'] : []),
   ]
@@ -112,7 +117,7 @@ function checkThing({ name, type, values: { page, source, target } }: IEntry, en
   return [
     ...(/\s/.test(name) ? ['must be a name without spaces'] : []),
     ...(type.is('PageSeries') ? [
-      ...(entries.some((other) => other.type.name === 'Collection' && other.name === name) ? ['is already the name of a collection'] : []),
+      ...(entries.some((other) => other.type.is('Collection') && !other.type.is('PageSeries') && other.name === name) ? ['is already the name of a collection'] : []),
       ...repeated(list(page)).map((one) => `lists ${one} more than once`),
     ] : []),
     ...(type.is('File') ? [

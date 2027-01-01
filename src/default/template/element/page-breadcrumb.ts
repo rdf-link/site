@@ -7,6 +7,7 @@ import { linkedBy } from '../../../site/mod.ts'
 import { attributes, html, optional } from '../../../utils/markup.ts'
 import { nameOf, titleOf } from '../../../utils/order.ts'
 import { isSame } from '../../../utils/thing.ts'
+import { OFFLINE } from '../../../utils/url.ts'
 import { link, type View } from '../../../view/mod.ts'
 
 export default function pageBreadcrumb(view: View) {
@@ -18,7 +19,7 @@ export default function pageBreadcrumb(view: View) {
   const title = page.versionOf && page.versionNumber ? `Version ${page.versionNumber}` : titleOf(page)
   const home = linkedBy('link:home', site) ?? site.page('/')
   const items = [...(home ? [home] : []), ...page.breadcrumb ?? [], ...(page.versionOf ? [page.versionOf] : [])]
-  const canBookmark = !isSame(site.notFoundPage, page) && !String(view.content ?? '').includes('<page-bookmark-list')
+  const canBookmark = !isSame(site.notFoundPage, page) && page.url !== OFFLINE && !String(view.content ?? '').includes('<page-bookmark-list')
 
   // Template
   return html`<nav class="page-breadcrumb" aria-label="Breadcrumb">

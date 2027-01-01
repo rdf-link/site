@@ -21,11 +21,11 @@ const FILES = {
   'data/gig.yml': 'launch: { title: Launch, startDate: 2027-03-04T18:00Z, seats: 20, page: [/two, /later] }\n',
   'data/reference.yml': 'example: { title: Example, target: https://example.com/, tag: Pen }\ntwo: { target: /two, icon: /one.svg }\n',
   'data/page-series.yml': 'examples: { title: Examples, page: [/two, /one] }\n',
-  'model/gig.yml': 'class: https://schema.org/Event\nsubClassOf: [Describable, Identifiable]\nproperty:\n  startDate: { path: https://schema.org/startDate, datatype: Date }\n  seats: { path: https://example.com/seats, datatype: Integer }\n  page: { path: https://example.com/page, class: Page }\n',
+  'model/gig.yml': 'class: https://schema.org/Event\ninclude: [Describable, Identifiable]\nproperty:\n  startDate: { path: https://schema.org/startDate, datatype: Date }\n  seats: { path: https://example.com/seats, datatype: Integer }\n  page: { path: https://example.com/page, class: Page }\n',
   'model/recipe.yml': 'class: https://schema.org/Recipe\nsubClassOf: Page\nproperty:\n  recipeYield: { path: https://schema.org/recipeYield, datatype: Text }\n',
   'page/cake.md': '---\ntype: Recipe\ntitle: Cake\nrecipeYield: For 8\n---\n',
   'page/gigs.md': '---\ntype: CollectionPage\ntitle: Gigs\ncollection: gig\npageSize: 5\n---\n',
-  'page/later.md': '---\ntitle: Later\npublished: false\n---\n',
+  'page/later.md': '---\ntitle: Later\nisPublished: false\n---\n',
   'page/one.md': `---
 title: { en: '"One" \\ <two>', fr: Un }
 author: bob

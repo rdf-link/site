@@ -1,6 +1,6 @@
 # A page, by its address
 class: https://ns.rdf.link/page/Page
-subClassOf: [Publishable, Referenceable, Translatable, Versionable]
+subClassOf: [Dereferenceable, Publishable, Referenceable, Translatable, Versionable]
 uriSpace: ""
 orderBy: dateIssued
 property:
@@ -12,8 +12,8 @@ property:
   contribution: { class: PageContribution }
   related: { class: Referenceable }
   status: { class: PageStatus }
-  # What it is an earlier version of, which it says itself, rather than it being worked out
-  versionOf: { derived: false }
+  # What it is an earlier version of, which makes it a Version too
+  versionOf: { path: https://ns.rdf.link/resource/versionOf, class: Versionable }
   # How it shows
   format: { path: https://ns.rdf.link/file/format, class: Format }
   headingStyle: { class: HeadingStyle }

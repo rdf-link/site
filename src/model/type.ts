@@ -14,6 +14,8 @@ export interface ITypeSource {
   list: string | undefined
   /* What the file of its objects exports */
   object: unknown
+  /* Where that file is */
+  objectFile?: string | undefined
   hasSource: boolean
   /* Whether it is the site's own, rather than one of the base of every site */
   isOwn: boolean
@@ -24,7 +26,10 @@ export class Type {
   readonly name: string
   readonly file: string
   readonly class: string
+  /* All that it has the properties of */
   readonly parents: Type[]
+  /* Those of them that it is a kind of, which RDF says of its class */
+  readonly superclasses: Type[]
   readonly isOwn: boolean
   /* Those that it declares itself, in order: new ones, and those of a type that it is a subclass of,
      which it says more of, such as that one is needed */
@@ -54,6 +59,7 @@ export class Type {
     this.file = file
     this.class = String(model.class)
     this.parents = parents
+    this.superclasses = parents.filter((parent) => superclassesOf(model).includes(parent.name))
     this.isOwn = isOwn
     this.object = object
     this.list = listed ?? inherited(parents, 'list')
@@ -83,7 +89,7 @@ export class Type {
     return this.isOwn ? [...this.parents.flatMap((parent) => parent.own), ...this.added] : []
   }
 
-  /* Whether it is a type, or a subclass of it, by name */
+  /* Whether it is a type, or has all that it has, by name */
   is(name: string): boolean {
     return this.name === name || this.parents.some((parent) => parent.is(name))
   }
@@ -103,5 +109,8 @@ const inherited = <Key extends 'list' | 'orderBy' | 'template' | 'uriSpace'>(par
 /* What the address of a class starts with, such as https://schema.org/ */
 const namespaceOf = (address: string) => address.replace(/[^/#]*$/, '')
 
-/* The names of the types that a model says it is a subclass of */
-export const parentsOf = (model: Declaration): string[] => list(model.subClassOf).map(String)
+/* The names of the types that a model says it is a kind of */
+export const superclassesOf = (model: Declaration): string[] => list(model.subClassOf).map(String)
+
+/* Those, and the ones whose properties it only includes */
+export const parentsOf = (model: Declaration): string[] => [...new Set([...superclassesOf(model), ...list(model.include).map(String)])]

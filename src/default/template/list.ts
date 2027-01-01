@@ -3,9 +3,10 @@
    link to the page that shows them all, if there is one. Search leaves such a list out, as
    it repeats what other pages have. */
 import { PageSeries, type Collection, type Page } from '@rdf-link/object/page'
-import { placeOf } from '../../site/mod.ts'
+import { placeOf, queryOf } from '../../site/mod.ts'
 import type { IOptions } from '../../utils/markdown.ts'
 import { html } from '../../utils/markup.ts'
+import queryList from './element/query-list.ts'
 import members from './element/member.ts'
 import { link, type View } from '../../view/mod.ts'
 
@@ -23,20 +24,26 @@ export default function list(_page: Page, view: View, { of = '', limit, ...other
   /* Nothing for a default one that the site removes, as a default page can list it */
   if (!collection && leftOut.has(`#collection-${of}`)) return undefined
   if (!collection) return report(`lists ${of || 'nothing'}, which is not a collection, or a series, of this site`)
-  for (const name of Object.keys(others)) report(`lists ${of} with ${name}, but only limit can follow its name`)
+  const query = queryOf(collection)
+  const parameters = Object.keys(query?.parameters ?? {})
+  for (const name of Object.keys(others).filter((other) => !parameters.includes(other))) report(`lists ${of} with ${name}, but only ${['limit', ...parameters].join(', ')} can follow its name`)
   if (limit !== undefined && !/^[1-9]\d*$/.test(limit)) report(`lists ${of} with limit=${limit}, which must be a whole number, from 1`)
 
   // Defaults
+  const plural = types.memberTypeOf(collection)?.plural
+  const all = placeOf(collection, site) !== undefined && link(collection, view, { text: plural ? `All ${plural}` : `See all in ${text(collection.title)}` })
+  /* As in YAML, a number is one */
+  const values = Object.fromEntries(Object.entries(others).map(([name, value = '']) => [name, /^-?\d+(\.\d+)?$/.test(value) ? Number(value) : value]))
+  /* The page of the collection has its own values, rather than those given here */
+  if (query) return queryList(collection, query, view, { all: Object.keys(values).length === 0 && all, limit, values })
   const items = members(collection, view)
   const shown = items.slice(0, limit === undefined ? undefined : Number(limit))
-  const plural = types.memberTypeOf(collection)?.plural
-  const hasMore = shown.length < items.length && placeOf(collection, site) !== undefined
-  const all = hasMore && link(collection, view, { text: plural ? `All ${plural}` : `See all in ${text(collection.title)}` })
+  const hasMore = shown.length < items.length
 
   // Template
   return html`<div class="list" data-pagefind-ignore>
 ${memberList(collection, view, shown)}
-${all && html`<p>${all}</p>`}
+${hasMore && all && html`<p>${all}</p>`}
 </div>
 `
 }

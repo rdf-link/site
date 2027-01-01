@@ -30,7 +30,7 @@ export async function graphOf(entries: IEntry[], types: Types, names: Names, lan
   const written = (values: Values, properties: Map<string, Property>): Values => Object.fromEntries(Object.entries(values).flatMap(([key, value]) => {
     const property = properties.get(key)
     const one = (item: unknown): unknown => {
-      if (isObject(item) && property?.datatype !== 'LangString') return written(item, propertiesOf(property?.classes ?? [], types))
+      if (isObject(item) && !property?.kind) return written(item, propertiesOf(property?.classes ?? [], types))
       if (property?.datatype === 'Date' && String(item).includes('T')) return { '@value': withSeconds(String(item)), '@type': XSD.dateTime }
       return property && !property.kind ? names.idOf(String(item), property.classes[0]!) : item
     }

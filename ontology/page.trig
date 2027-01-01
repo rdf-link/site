@@ -1,0 +1,552 @@
+# SPDX-License-Identifier: CC-BY-4.0
+# SPDX-FileCopyrightText: 2026 Matthieu Bosquet
+
+## Namespaces
+prefix :                <https://ns.rdf.link/page/>
+prefix dc:              <http://purl.org/dc/terms/>
+prefix dcat:            <http://www.w3.org/ns/dcat#>
+prefix dcmitype:        <http://purl.org/dc/dcmitype/>
+prefix file:            <https://ns.rdf.link/file/>
+prefix foaf:            <http://xmlns.com/foaf/0.1/>
+prefix o:               <https://ns.rdf.link/ontology/>
+prefix owl:             <http://www.w3.org/2002/07/owl#>
+prefix rdf:             <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+prefix rdfs:            <http://www.w3.org/2000/01/rdf-schema#>
+prefix resource:        <https://ns.rdf.link/resource/>
+prefix schema:          <https://schema.org/>
+prefix skos:            <http://www.w3.org/2004/02/skos/core#>
+prefix xsd:             <http://www.w3.org/2001/XMLSchema#>
+
+
+## Graph
+<https://ns.rdf.link/page/0.1.0> {
+    ## Ontology
+    <https://ns.rdf.link/page/>
+        a owl:Ontology ;
+        rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
+        rdfs:seeAlso <https://ontology.rdf.link/page/> ;
+        owl:imports
+            <https://ns.rdf.link/file/0.1.0>,
+            <https://ns.rdf.link/ontology/0.1.0>,
+            <https://ns.rdf.link/resource/0.1.0> ;
+        owl:versionInfo "0.1.0" ;
+        owl:versionIRI <https://ns.rdf.link/page/0.1.0> ;
+        owl:deprecated false ;
+        o:hasCurrentVersion <https://ns.rdf.link/page/0.1.0> ;
+        o:title "Describing web pages in RDF Link"@en, "Décrire des pages web avec RDF Link"@fr, "Describir páginas web con RDF Link"@es, "Descrever páginas web com RDF Link"@pt ;
+        o:creator [
+            o:creatorName "Matthieu Bosquet" ;
+        ] ;
+        o:description "Defines the terms used to describe web pages, such as in their front matter: their titles, authors, dates, versions and how they are shown."@en, "Définit les termes utilisés pour décrire des pages web, par exemple dans leurs métadonnées d'en-tête : leurs titres, auteurs, dates, versions et leur affichage."@fr, "Define los términos utilizados para describir páginas web, por ejemplo en sus metadatos iniciales: sus títulos, autores, fechas, versiones y cómo se muestran."@es, "Define os termos usados para descrever páginas web, por exemplo em seus metadados iniciais: seus títulos, autores, datas, versões e como são exibidas."@pt ;
+        o:created "2026-12-22"^^xsd:date ;
+        o:issued "2026-12-22"^^xsd:date ;
+        o:modified "2027-01-01"^^xsd:date ;
+        o:license <https://creativecommons.org/licenses/by/4.0/> ;
+        o:copyrightNotice "© 2026 Matthieu Bosquet" ;
+        o:language
+            <http://publications.europa.eu/resource/authority/language/ENG>,
+            <http://publications.europa.eu/resource/authority/language/FRA>,
+            <http://publications.europa.eu/resource/authority/language/SPA>,
+            <http://publications.europa.eu/resource/authority/language/POR> ;
+        o:preferredNamespacePrefix "page" ;
+        o:preferredNamespaceUri "https://ns.rdf.link/page/"^^xsd:anyURI ;
+        o:example
+            <https://example.rdf.link/page-examples/bread/0.1.0>,
+            <https://example.rdf.link/page-examples/recipes/0.1.0> ;
+        o:testManifest <https://test.rdf.link/page/0.1.0> ;
+    .
+
+
+    ## Classes
+    :Article
+        a owl:Class ;
+        rdfs:subClassOf :Page, schema:Article ;
+        rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
+        rdfs:label "Article"@en, "Article"@fr, "Artículo"@es, "Artigo"@pt ;
+        rdfs:comment "A page that is a piece of writing by an author."@en, "Une page qui est un texte écrit par un auteur."@fr, "Una página que es un texto escrito por un autor."@es, "Uma página que é um texto escrito por um autor."@pt ;
+    .
+
+    :Author
+        a owl:Class ;
+        rdfs:subClassOf resource:Identifiable, dc:Agent, foaf:Agent, schema:Person ;
+        rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
+        rdfs:label "Author"@en, "Auteur"@fr, "Autor"@es, "Autor"@pt ;
+        rdfs:comment "The author of a page or contribution."@en, "L'auteur d'une page ou d'une contribution."@fr, "El autor de una página o contribución."@es, "O autor de uma página ou contribuição."@pt ;
+    .
+
+    :Collection
+        a owl:Class ;
+        rdfs:subClassOf resource:Describable, resource:Identifiable, dcmitype:Collection ;
+        rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
+        rdfs:label "Collection"@en, "Collection"@fr, "Colección"@es, "Coleção"@pt ;
+        rdfs:comment "A set of things of one class, such as the articles, authors or events of a site. It is not a page, but a page can show it."@en, "Un ensemble de choses d'une même classe, comme les articles, les auteurs ou les événements d'un site. Ce n'est pas une page, mais une page peut la présenter."@fr, "Un conjunto de cosas de una misma clase, como los artículos, los autores o los eventos de un sitio. No es una página, pero una página puede mostrarla."@es, "Um conjunto de coisas de uma mesma classe, como os artigos, os autores ou os eventos de um site. Não é uma página, mas uma página pode mostrá-la."@pt ;
+    .
+
+    :CollectionPage
+        a owl:Class ;
+        rdfs:subClassOf :Page, schema:CollectionPage ;
+        rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
+        rdfs:label "Collection page"@en, "Page de collection"@fr, "Página de colección"@es, "Página de coleção"@pt ;
+        rdfs:comment "A page that shows the members of a collection, such as the articles of a site."@en, "Une page qui présente les membres d'une collection, comme les articles d'un site."@fr, "Una página que muestra los miembros de una colección, como los artículos de un sitio."@es, "Uma página que mostra os membros de uma coleção, como os artigos de um site."@pt ;
+    .
+
+    :Documentation
+        a owl:Class ;
+        rdfs:subClassOf :Page, schema:TechArticle ;
+        rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
+        rdfs:label "Documentation"@en, "Documentation"@fr, "Documentación"@es, "Documentação"@pt ;
+        rdfs:comment "A page that explains how something works or how to use it."@en, "Une page qui explique comment quelque chose fonctionne ou comment l'utiliser."@fr, "Una página que explica cómo funciona algo o cómo usarlo."@es, "Uma página que explica como algo funciona ou como usá-lo."@pt ;
+    .
+
+    :DynamicCollection
+        a owl:Class ;
+        rdfs:subClassOf :Collection ;
+        rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
+        rdfs:label "Dynamic collection"@en, "Collection dynamique"@fr, "Colección dinámica"@es, "Coleção dinâmica"@pt ;
+        rdfs:comment "A collection whose members are the results of a query, which an endpoint answers."@en, "Une collection dont les membres sont les résultats d'une requête, à laquelle répond un point d'accès."@fr, "Una colección cuyos miembros son los resultados de una consulta, a la que responde un punto de acceso."@es, "Uma coleção cujos membros são os resultados de uma consulta, à qual responde um ponto de acesso."@pt ;
+    .
+
+    :FeedPage
+        a owl:Class ;
+        rdfs:subClassOf :CollectionPage ;
+        rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
+        rdfs:label "Feed page"@en, "Page de flux"@fr, "Página de canal"@es, "Página de feed"@pt ;
+        rdfs:comment "A page that lists the latest pages of a site for feed readers."@en, "Une page qui liste les dernières pages d'un site pour les lecteurs de flux."@fr, "Una página que lista las últimas páginas de un sitio para los lectores de canales."@es, "Uma página que lista as últimas páginas de um site para os leitores de feeds."@pt ;
+    .
+
+    :HeadingStyle
+        a owl:Class ;
+        rdfs:subClassOf skos:Concept ;
+        rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
+        rdfs:label "Heading style"@en, "Style de titres"@fr, "Estilo de encabezados"@es, "Estilo de títulos"@pt ;
+        rdfs:comment "A style in which a page can show its headings."@en, "Un style dans lequel une page peut afficher ses titres."@fr, "Un estilo en que una página puede mostrar sus encabezados."@es, "Um estilo em que uma página pode mostrar os seus títulos."@pt ;
+    .
+
+    :Page
+        a owl:Class ;
+        rdfs:subClassOf resource:Dereferenceable, resource:Publishable, resource:Referenceable, resource:Translatable, resource:Versionable, schema:WebPage ;
+        rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
+        rdfs:label "Page"@en, "Page"@fr, "Página"@es, "Página"@pt ;
+        rdfs:comment "A web page described with RDF Link terms."@en, "Une page web décrite avec les termes de RDF Link."@fr, "Una página web descrita con los términos de RDF Link."@es, "Uma página web descrita com os termos do RDF Link."@pt ;
+    .
+
+    :PageContribution
+        a owl:Class ;
+        rdfs:subClassOf resource:Describable ;
+        rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
+        rdfs:label "Page contribution"@en, "Contribution à une page"@fr, "Contribución a una página"@es, "Contribuição para uma página"@pt ;
+        rdfs:comment "What someone other than its author did for a page, such as reviewing it."@en, "Ce qu'une personne autre que son auteur a fait pour une page, comme la relire."@fr, "Lo que alguien distinto de su autor hizo por una página, como revisarla."@es, "O que alguém além do seu autor fez por uma página, como revisá-la."@pt ;
+    .
+
+    :PageSeries
+        a owl:Class ;
+        rdfs:subClassOf :Collection, schema:CreativeWorkSeries ;
+        rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
+        rdfs:label "Page series"@en, "Série de pages"@fr, "Serie de páginas"@es, "Série de páginas"@pt ;
+        rdfs:comment "A series of pages to read in order."@en, "Une série de pages à lire dans l'ordre."@fr, "Una serie de páginas para leer en orden."@es, "Uma série de páginas para ler em ordem."@pt ;
+    .
+
+    :PageStatus
+        a owl:Class ;
+        rdfs:subClassOf skos:Concept, schema:DefinedTerm ;
+        rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
+        rdfs:label "Page status"@en, "Statut de page"@fr, "Estado de página"@es, "Status de página"@pt ;
+        rdfs:comment "A stage that a page can reach."@en, "Une étape qu'une page peut atteindre."@fr, "Una etapa en que se puede encontrar una página."@es, "Uma etapa em que uma página pode se encontrar."@pt ;
+    .
+
+    :RobotsPage
+        a owl:Class ;
+        rdfs:subClassOf :Page ;
+        rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
+        rdfs:label "Robots page"@en, "Page pour robots"@fr, "Página para robots"@es, "Página para robôs"@pt ;
+        rdfs:comment "A page that tells crawlers whether they may visit a site, such as robots.txt."@en, "Une page qui indique aux robots d'exploration s'ils peuvent visiter un site, comme robots.txt."@fr, "Una página que indica a los rastreadores si pueden visitar un sitio, como robots.txt."@es, "Uma página que indica aos rastreadores se podem visitar um site, como robots.txt."@pt ;
+    .
+
+
+    ## Properties
+    :about
+        a owl:ObjectProperty ;
+        rdfs:subPropertyOf dc:subject, schema:about ;
+        rdfs:domain :Page ;
+        rdfs:range rdfs:Resource ;
+        rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
+        rdfs:label "about"@en, "à propos de"@fr, "acerca de"@es, "sobre"@pt ;
+        rdfs:comment "A thing that a page is about, such as a Wikidata entry."@en, "Une chose dont traite une page, comme une entrée de Wikidata."@fr, "Algo de lo que trata una página, como una entrada de Wikidata."@es, "Algo de que trata uma página, como uma entrada do Wikidata."@pt ;
+    .
+
+    :allowedUserAgent
+        a owl:DatatypeProperty ;
+        rdfs:subPropertyOf owl:topDataProperty ;
+        rdfs:domain :RobotsPage ;
+        rdfs:range xsd:string ;
+        rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
+        rdfs:label "allowed user agent"@en, "agent utilisateur autorisé"@fr, "agente de usuario permitido"@es, "agente de usuário permitido"@pt ;
+        rdfs:comment "The name of a crawler that a site lets visit it, such as Googlebot, or * for any."@en, "Le nom d'un robot d'exploration qu'un site autorise à le visiter, comme Googlebot, ou * pour tous."@fr, "El nombre de un rastreador al que un sitio permite que lo visite, como Googlebot, o * para todos."@es, "O nome de um rastreador que um site permite que o visite, como Googlebot, ou * para todos."@pt ;
+    .
+
+    :author
+        a owl:ObjectProperty ;
+        rdfs:subPropertyOf dc:creator, schema:author ;
+        rdfs:domain rdfs:Resource ;
+        rdfs:range :Author ;
+        rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
+        rdfs:label "author"@en, "auteur"@fr, "autor"@es, "autor"@pt ;
+        rdfs:comment "An author of a page or contribution."@en, "Un auteur d'une page ou d'une contribution."@fr, "Un autor de una página o contribución."@es, "Um autor de uma página ou contribuição."@pt ;
+    .
+
+    :authorBio
+        a owl:DatatypeProperty ;
+        rdfs:subPropertyOf schema:description ;
+        rdfs:domain :Author ;
+        rdfs:range rdf:langString ;
+        rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
+        rdfs:label "author bio"@en, "biographie de l'auteur"@fr, "biografía del autor"@es, "biografia do autor"@pt ;
+        rdfs:comment "A short biography of an author."@en, "Une courte biographie d'un auteur."@fr, "Una breve biografía de un autor."@es, "Uma breve biografia de um autor."@pt ;
+    .
+
+    :authorLink
+        a owl:ObjectProperty ;
+        rdfs:subPropertyOf schema:sameAs ;
+        rdfs:domain :Author ;
+        rdfs:range rdfs:Resource ;
+        rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
+        rdfs:label "author link"@en, "lien de l'auteur"@fr, "enlace del autor"@es, "link do autor"@pt ;
+        rdfs:comment "A page or identifier elsewhere that identifies an author, such as an ORCID."@en, "Une page ou un identifiant externe qui identifie un auteur, comme un ORCID."@fr, "Una página o un identificador externo que identifica a un autor, como un ORCID."@es, "Uma página ou um identificador externo que identifica um autor, como um ORCID."@pt ;
+    .
+
+    :authorName
+        a owl:DatatypeProperty ;
+        rdfs:subPropertyOf foaf:name, schema:name ;
+        rdfs:domain :Author ;
+        rdfs:range xsd:string ;
+        rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
+        rdfs:label "author name"@en, "nom de l'auteur"@fr, "nombre del autor"@es, "nome do autor"@pt ;
+        rdfs:comment "The name of an author."@en, "Le nom d'un auteur."@fr, "El nombre de un autor."@es, "O nome de um autor."@pt ;
+    .
+
+    :authorOf
+        a owl:ObjectProperty ;
+        rdfs:subPropertyOf foaf:made ;
+        owl:inverseOf :author ;
+        rdfs:domain :Author ;
+        rdfs:range rdfs:Resource ;
+        rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
+        rdfs:label "author of"@en, "auteur de"@fr, "autor de"@es, "autor de"@pt ;
+        rdfs:comment "Something that an author is the author of, such as a page or a contribution to one."@en, "Une chose dont un auteur est l'auteur, comme une page ou une contribution à une page."@fr, "Algo de lo que un autor es autor, como una página o una contribución a una página."@es, "Algo de que um autor é autor, como uma página ou uma contribuição para uma página."@pt ;
+    .
+
+    :authorPicture
+        a owl:ObjectProperty ;
+        rdfs:subPropertyOf foaf:depiction, schema:image ;
+        rdfs:domain :Author ;
+        rdfs:range file:File ;
+        rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
+        rdfs:label "author picture"@en, "photo de profil de l'auteur"@fr, "foto de perfil del autor"@es, "foto de perfil do autor"@pt ;
+        rdfs:comment "The profile picture of an author."@en, "La photo de profil d'un auteur."@fr, "La foto de perfil de un autor."@es, "A foto de perfil de um autor."@pt ;
+    .
+
+    :bookmarked
+        a owl:DatatypeProperty ;
+        rdfs:subPropertyOf owl:topDataProperty ;
+        rdfs:domain :Page ;
+        rdfs:range xsd:boolean ;
+        rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
+        rdfs:label "bookmarked"@en, "en favori"@fr, "en marcadores"@es, "nos favoritos"@pt ;
+        rdfs:comment "Whether the reader of a page has bookmarked it."@en, "Indique si le lecteur d'une page l'a ajoutée à ses favoris."@fr, "Indica si el lector de una página la ha añadido a sus marcadores."@es, "Indica se o leitor de uma página a adicionou aos favoritos."@pt ;
+    .
+
+    :breadcrumb
+        a owl:ObjectProperty ;
+        rdfs:subPropertyOf schema:breadcrumb ;
+        rdfs:domain :Page ;
+        rdfs:range rdf:List ;
+        rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
+        rdfs:label "breadcrumb"@en, "fil d'Ariane"@fr, "ruta de navegación"@es, "trilha de navegação"@pt ;
+        rdfs:comment "The ordered list of what a page shows as the way to it, from the homepage, which is left out, to what comes just before the page: pages, or references. It is a choice of the page, as pages are not in a hierarchy."@en, "La liste ordonnée de ce qu'une page présente comme le chemin vers elle, de la page d'accueil, omise, à ce qui précède la page : des pages, ou des références. C'est un choix de la page, car les pages ne forment pas une hiérarchie."@fr, "La lista ordenada de lo que una página muestra como el camino hacia ella, desde la página de inicio, que se omite, hasta lo que precede a la página: páginas, o referencias. Es una elección de la página, ya que las páginas no forman una jerarquía."@es, "A lista ordenada do que uma página mostra como o caminho até ela, da página inicial, que é omitida, ao que precede a página: páginas, ou referências. É uma escolha da página, pois as páginas não formam uma hierarquia."@pt ;
+    .
+
+    :citation
+        a owl:ObjectProperty ;
+        rdfs:subPropertyOf dc:references, schema:citation ;
+        rdfs:domain :Page ;
+        rdfs:range resource:Referenceable ;
+        rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
+        rdfs:label "citation"@en, "citation"@fr, "cita"@es, "citação"@pt ;
+        rdfs:comment "What a page cites: another page, or a reference to something."@en, "Ce que cite une page : une autre page, ou une référence à une chose."@fr, "Lo que cita una página: otra página, o una referencia a algo."@es, "O que uma página cita: outra página, ou uma referência a algo."@pt ;
+    .
+
+    :collection
+        a owl:ObjectProperty ;
+        rdfs:subPropertyOf schema:mainEntity ;
+        rdfs:domain :CollectionPage ;
+        rdfs:range :Collection ;
+        rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
+        rdfs:label "collection"@en, "collection"@fr, "colección"@es, "coleção"@pt ;
+        rdfs:comment "The collection whose members a page shows."@en, "La collection dont une page présente les membres."@fr, "La colección cuyos miembros muestra una página."@es, "A coleção cujos membros uma página mostra."@pt ;
+    .
+
+    :content
+        a owl:ObjectProperty ;
+        rdfs:subPropertyOf schema:encoding ;
+        rdfs:domain :Page ;
+        rdfs:range file:File ;
+        rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
+        rdfs:label "content"@en, "contenu"@fr, "contenido"@es, "conteúdo"@pt ;
+        rdfs:comment "The file that the content of a page is written in, such as a Markdown file."@en, "Le fichier dans lequel le contenu d'une page est écrit, comme un fichier Markdown."@fr, "El archivo en que está escrito el contenido de una página, como un archivo Markdown."@es, "O arquivo em que o conteúdo de uma página está escrito, como um arquivo Markdown."@pt ;
+    .
+
+    :contribution
+        a owl:ObjectProperty ;
+        rdfs:subPropertyOf dc:relation ;
+        rdfs:domain :Page ;
+        rdfs:range :PageContribution ;
+        rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
+        rdfs:label "contribution"@en, "contribution"@fr, "contribución"@es, "contribuição"@pt ;
+        rdfs:comment "A contribution to a page by someone other than its author."@en, "Une contribution à une page par une personne autre que son auteur."@fr, "Una contribución a una página de alguien distinto de su autor."@es, "Uma contribuição para uma página de alguém além do seu autor."@pt ;
+    .
+
+    :disallowedUserAgent
+        a owl:DatatypeProperty ;
+        rdfs:subPropertyOf owl:topDataProperty ;
+        rdfs:domain :RobotsPage ;
+        rdfs:range xsd:string ;
+        rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
+        rdfs:label "disallowed user agent"@en, "agent utilisateur interdit"@fr, "agente de usuario no permitido"@es, "agente de usuário não permitido"@pt ;
+        rdfs:comment "The name of a crawler that a site asks not to visit it, such as GPTBot."@en, "Le nom d'un robot d'exploration auquel un site demande de ne pas le visiter, comme GPTBot."@fr, "El nombre de un rastreador al que un sitio pide que no lo visite, como GPTBot."@es, "O nome de um rastreador ao qual um site pede que não o visite, como GPTBot."@pt ;
+    .
+
+    :endpoint
+        a owl:ObjectProperty ;
+        rdfs:subPropertyOf owl:topObjectProperty ;
+        rdfs:domain :DynamicCollection ;
+        rdfs:range resource:Queryable ;
+        rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
+        rdfs:label "endpoint"@en, "point d'accès"@fr, "punto de acceso"@es, "ponto de acesso"@pt ;
+        rdfs:comment "What answers the query of a dynamic collection, such as an endpoint."@en, "Ce qui répond à la requête d'une collection dynamique, comme un point d'accès."@fr, "Lo que responde a la consulta de una colección dinámica, como un punto de acceso."@es, "O que responde à consulta de uma coleção dinâmica, como um ponto de acesso."@pt ;
+    .
+
+    :headingStyle
+        a owl:ObjectProperty ;
+        rdfs:subPropertyOf owl:topObjectProperty ;
+        rdfs:domain :Page ;
+        rdfs:range :HeadingStyle ;
+        rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
+        rdfs:label "heading style"@en, "style des titres"@fr, "estilo de los encabezados"@es, "estilo dos títulos"@pt ;
+        rdfs:comment "The style in which a page shows its headings."@en, "Le style dans lequel une page affiche ses titres."@fr, "El estilo en que una página muestra sus encabezados."@es, "O estilo em que uma página mostra os seus títulos."@pt ;
+    .
+
+    :image
+        a owl:ObjectProperty ;
+        rdfs:subPropertyOf schema:image ;
+        rdfs:domain :Page ;
+        rdfs:range file:File ;
+        rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
+        rdfs:label "image"@en, "image"@fr, "imagen"@es, "imagem"@pt ;
+        rdfs:comment "An image that represents a page, such as in link previews."@en, "Une image qui représente une page, par exemple dans les aperçus de liens."@fr, "Una imagen que representa una página, por ejemplo en las vistas previas de enlaces."@es, "Uma imagem que representa uma página, por exemplo nas prévias de links."@pt ;
+    .
+
+    :imageDescription
+        a owl:DatatypeProperty ;
+        rdfs:subPropertyOf owl:topDataProperty ;
+        rdfs:domain :Page ;
+        rdfs:range rdf:langString ;
+        rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
+        rdfs:label "image description"@en, "description de l'image"@fr, "descripción de la imagen"@es, "descrição da imagem"@pt ;
+        rdfs:comment "The text that describes a page's image to those who can't see it."@en, "Le texte qui décrit l'image d'une page aux personnes qui ne peuvent pas la voir."@fr, "El texto que describe la imagen de una página a quienes no pueden verla."@es, "O texto que descreve a imagem de uma página para quem não pode vê-la."@pt ;
+    .
+
+    :inFeed
+        a owl:DatatypeProperty ;
+        rdfs:subPropertyOf owl:topDataProperty ;
+        rdfs:domain :Page ;
+        rdfs:range xsd:boolean ;
+        rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
+        rdfs:label "in feed"@en, "dans le flux"@fr, "en el canal"@es, "no feed"@pt ;
+        rdfs:comment "Whether a page is listed in its site's feed."@en, "Indique si une page figure dans le flux de son site."@fr, "Indica si una página aparece en el canal de su sitio."@es, "Indica se uma página aparece no feed do seu site."@pt ;
+    .
+
+    :inSearch
+        a owl:DatatypeProperty ;
+        rdfs:subPropertyOf owl:topDataProperty ;
+        rdfs:domain :Page ;
+        rdfs:range xsd:boolean ;
+        rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
+        rdfs:label "in search"@en, "dans la recherche"@fr, "en la búsqueda"@es, "na busca"@pt ;
+        rdfs:comment "Whether a page can be found with its site's search."@en, "Indique si une page peut être trouvée avec la recherche de son site."@fr, "Indica si una página se puede encontrar con la búsqueda de su sitio."@es, "Indica se uma página pode ser encontrada com a busca do seu site."@pt ;
+    .
+
+    :inSitemap
+        a owl:DatatypeProperty ;
+        rdfs:subPropertyOf owl:topDataProperty ;
+        rdfs:domain :Page ;
+        rdfs:range xsd:boolean ;
+        rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
+        rdfs:label "in sitemap"@en, "dans le plan du site"@fr, "en el mapa del sitio"@es, "no mapa do site"@pt ;
+        rdfs:comment "Whether a page is listed in its site's sitemap."@en, "Indique si une page figure dans le plan de son site."@fr, "Indica si una página aparece en el mapa de su sitio."@es, "Indica se uma página aparece no mapa do seu site."@pt ;
+    .
+
+    :member
+        a owl:ObjectProperty ;
+        rdfs:subPropertyOf dc:hasPart ;
+        rdfs:domain :Collection ;
+        rdfs:range rdfs:Resource ;
+        rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
+        rdfs:label "member"@en, "membre"@fr, "miembro"@es, "membro"@pt ;
+        rdfs:comment "Something that is in a collection, such as an article or an event. The pages of a series are in its list of pages instead, in order."@en, "Une chose qui fait partie d'une collection, comme un article ou un événement. Les pages d'une série sont plutôt dans sa liste de pages, dans l'ordre."@fr, "Algo que forma parte de una colección, como un artículo o un evento. Las páginas de una serie están en cambio en su lista de páginas, en orden."@es, "Algo que faz parte de uma coleção, como um artigo ou um evento. As páginas de uma série estão, em vez disso, em sua lista de páginas, em ordem."@pt ;
+    .
+
+    :memberType
+        a owl:ObjectProperty ;
+        rdfs:subPropertyOf owl:topObjectProperty ;
+        rdfs:domain :Collection ;
+        rdfs:range rdfs:Class ;
+        rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
+        rdfs:label "member type"@en, "type des membres"@fr, "tipo de los miembros"@es, "tipo dos membros"@pt ;
+        rdfs:comment "The class of the members of a collection."@en, "La classe des membres d'une collection."@fr, "La clase de los miembros de una colección."@es, "A classe dos membros de uma coleção."@pt ;
+    .
+
+    :outlineMaxLevel
+        a owl:DatatypeProperty ;
+        rdfs:subPropertyOf owl:topDataProperty ;
+        rdfs:domain :Page ;
+        rdfs:range xsd:integer ;
+        rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
+        rdfs:label "outline maximum level"@en, "niveau maximal du plan"@fr, "nivel máximo del esquema"@es, "nível máximo do sumário"@pt ;
+        rdfs:comment "The deepest heading level that a page's outline lists, from 1 to 6, such as 4 for h4."@en, "Le niveau de titre le plus profond que présente le plan d'une page, de 1 à 6, comme 4 pour h4."@fr, "El nivel de encabezado más profundo que muestra el esquema de una página, de 1 a 6, como 4 para h4."@es, "O nível de título mais profundo que o sumário de uma página apresenta, de 1 a 6, como 4 para h4."@pt ;
+    .
+
+    :outlineMinLevel
+        a owl:DatatypeProperty ;
+        rdfs:subPropertyOf owl:topDataProperty ;
+        rdfs:domain :Page ;
+        rdfs:range xsd:integer ;
+        rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
+        rdfs:label "outline minimum level"@en, "niveau minimal du plan"@fr, "nivel mínimo del esquema"@es, "nível mínimo do sumário"@pt ;
+        rdfs:comment "The highest heading level that a page's outline lists, from 1 to 6, such as 2 for h2."@en, "Le niveau de titre le plus élevé que présente le plan d'une page, de 1 à 6, comme 2 pour h2."@fr, "El nivel de encabezado más alto que muestra el esquema de una página, de 1 a 6, como 2 para h2."@es, "O nível de título mais alto que o sumário de uma página apresenta, de 1 a 6, como 2 para h2."@pt ;
+    .
+
+    :page
+        a owl:ObjectProperty ;
+        rdfs:subPropertyOf owl:topObjectProperty ;
+        rdfs:domain :PageSeries ;
+        rdfs:range rdf:List ;
+        rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
+        rdfs:label "page"@en, "pages"@fr, "páginas"@es, "páginas"@pt ;
+        rdfs:comment "The ordered list of the pages in a series, from first to last."@en, "La liste ordonnée des pages d'une série, de la première à la dernière."@fr, "La lista ordenada de las páginas de una serie, de la primera a la última."@es, "A lista ordenada das páginas de uma série, da primeira à última."@pt ;
+    .
+
+    :pageSize
+        a owl:DatatypeProperty ;
+        rdfs:subPropertyOf owl:topDataProperty ;
+        rdfs:domain :CollectionPage ;
+        rdfs:range xsd:positiveInteger ;
+        rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
+        rdfs:label "page size"@en, "taille de page"@fr, "tamaño de página"@es, "tamanho da página"@pt ;
+        rdfs:comment "The number of members of a collection that its page shows at a time, such as 20."@en, "Le nombre de membres d'une collection que sa page affiche à la fois, comme 20."@fr, "El número de miembros de una colección que su página muestra a la vez, como 20."@es, "O número de membros de uma coleção que sua página mostra de cada vez, como 20."@pt ;
+    .
+
+
+    :parameter
+        a owl:DatatypeProperty ;
+        rdfs:subPropertyOf owl:topDataProperty ;
+        rdfs:domain :DynamicCollection ;
+        rdfs:range rdf:JSON ;
+        rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
+        rdfs:label "parameter"@en, "paramètre"@fr, "parámetro"@es, "parâmetro"@pt ;
+        rdfs:comment "The values of the parameters of the query of a dynamic collection, by name, as a JSON object. A parameter is a variable that the query writes with a $, and one whose value is null is for the reader to give."@en, "Les valeurs des paramètres de la requête d'une collection dynamique, par nom, sous forme d'objet JSON. Un paramètre est une variable que la requête écrit avec un $, et celui dont la valeur est null est à fournir par le lecteur."@fr, "Los valores de los parámetros de la consulta de una colección dinámica, por nombre, como un objeto JSON. Un parámetro es una variable que la consulta escribe con un $, y aquel cuyo valor es null lo da el lector."@es, "Os valores dos parâmetros da consulta de uma coleção dinâmica, por nome, como um objeto JSON. Um parâmetro é uma variável que a consulta escreve com um $, e aquele cujo valor é null é dado pelo leitor."@pt ;
+    .
+
+    :query
+        a owl:DatatypeProperty ;
+        rdfs:subPropertyOf owl:topDataProperty ;
+        rdfs:domain :DynamicCollection ;
+        rdfs:range xsd:string ;
+        rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
+        rdfs:label "query"@en, "requête"@fr, "consulta"@es, "consulta"@pt ;
+        rdfs:comment "The text of the SPARQL query whose results are the members of a dynamic collection."@en, "Le texte de la requête SPARQL dont les résultats sont les membres d'une collection dynamique."@fr, "El texto de la consulta SPARQL cuyos resultados son los miembros de una colección dinámica."@es, "O texto da consulta SPARQL cujos resultados são os membros de uma coleção dinâmica."@pt ;
+    .
+
+    :related
+        a owl:ObjectProperty ;
+        rdfs:subPropertyOf dc:relation, schema:relatedLink ;
+        rdfs:domain :Page ;
+        rdfs:range resource:Referenceable ;
+        rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
+        rdfs:label "related"@en, "page associée"@fr, "página relacionada"@es, "página relacionada"@pt ;
+        rdfs:comment "What is related to a page: another page, or a reference, such as to a page of another site."@en, "Ce qui est lié à une page : une autre page, ou une référence, par exemple à une page d'un autre site."@fr, "Lo que está relacionado con una página: otra página, o una referencia, por ejemplo a una página de otro sitio."@es, "O que está relacionado a uma página: outra página, ou uma referência, por exemplo a uma página de outro site."@pt ;
+    .
+
+    :script
+        a owl:ObjectProperty ;
+        rdfs:subPropertyOf dc:requires ;
+        rdfs:domain :Page ;
+        rdfs:range file:File ;
+        rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
+        rdfs:label "script"@en, "script"@fr, "script"@es, "script"@pt ;
+        rdfs:comment "A script that a page loads."@en, "Un script que charge une page."@fr, "Un script que carga una página."@es, "Um script que uma página carrega."@pt ;
+    .
+
+    :series
+        a owl:ObjectProperty ;
+        rdfs:subPropertyOf dc:isPartOf, schema:isPartOf ;
+        rdfs:domain :Page ;
+        rdfs:range :PageSeries ;
+        rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
+        rdfs:label "series"@en, "série"@fr, "serie"@es, "série"@pt ;
+        rdfs:comment "The series that a page is part of, which has the page in its ordered list of pages."@en, "La série dont une page fait partie, qui a cette page dans sa liste ordonnée de pages."@fr, "La serie de la que forma parte una página, que tiene esa página en su lista ordenada de páginas."@es, "A série de que uma página faz parte, que tem essa página na sua lista ordenada de páginas."@pt ;
+    .
+
+    :status
+        a owl:ObjectProperty ;
+        rdfs:subPropertyOf schema:creativeWorkStatus ;
+        rdfs:domain :Page ;
+        rdfs:range :PageStatus ;
+        rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
+        rdfs:label "status"@en, "statut"@fr, "estado"@es, "status"@pt ;
+        rdfs:comment "The stage a page has reached."@en, "L'étape atteinte par une page."@fr, "La etapa en que se encuentra una página."@es, "A etapa em que uma página se encontra."@pt ;
+    .
+
+    :template
+        a owl:DatatypeProperty ;
+        rdfs:subPropertyOf owl:topDataProperty ;
+        rdfs:domain :Page ;
+        rdfs:range xsd:string ;
+        rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
+        rdfs:label "template"@en, "modèle"@fr, "plantilla"@es, "modelo"@pt ;
+        rdfs:comment "The name of the template that a site shows the content of a page with, instead of the one for its type."@en, "Le nom du modèle avec lequel un site affiche le contenu d'une page, à la place de celui de son type."@fr, "El nombre de la plantilla con la que un sitio muestra el contenido de una página, en lugar de la de su tipo."@es, "O nome do modelo com que um site mostra o conteúdo de uma página, em vez do modelo do seu tipo."@pt ;
+    .
+
+
+    ## Individuals
+
+    ### HeadingStyle
+    :Numbered
+        a owl:NamedIndividual, :HeadingStyle ;
+        rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
+        rdfs:label "numbered"@en, "numérotés"@fr, "numerados"@es, "numerados"@pt ;
+        rdfs:comment "The heading style that numbers each heading by its place in the page, such as 1, 1.1 and 1.2."@en, "Le style de titres qui numérote chaque titre selon sa place dans la page, comme 1, 1.1 et 1.2."@fr, "El estilo de encabezados que numera cada encabezado según su lugar en la página, como 1, 1.1 y 1.2."@es, "O estilo de títulos que numera cada título de acordo com o seu lugar na página, como 1, 1.1 e 1.2."@pt ;
+    .
+
+
+    ### PageStatus
+    :Archived
+        a owl:NamedIndividual, :PageStatus ;
+        rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
+        rdfs:label "archived"@en, "archivée"@fr, "archivada"@es, "arquivada"@pt ;
+        rdfs:comment "The status of a page that is kept for reference and no longer updated."@en, "Le statut d'une page conservée pour référence et qui n'est plus mise à jour."@fr, "El estado de una página que se conserva como referencia y ya no se actualiza."@es, "O status de uma página mantida como referência e que não é mais atualizada."@pt ;
+    .
+
+    :Draft
+        a owl:NamedIndividual, :PageStatus ;
+        rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
+        rdfs:label "draft"@en, "brouillon"@fr, "borrador"@es, "rascunho"@pt ;
+        rdfs:comment "The status of a page that is unfinished and may still change in any way."@en, "Le statut d'une page inachevée, qui peut encore changer de toutes les façons."@fr, "El estado de una página inacabada que todavía puede cambiar en cualquier aspecto."@es, "O status de uma página inacabada que ainda pode mudar em qualquer aspecto."@pt ;
+    .
+
+    :Stable
+        a owl:NamedIndividual, :PageStatus ;
+        rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
+        rdfs:label "stable"@en, "stable"@fr, "estable"@es, "estável"@pt ;
+        rdfs:comment "The status of a page that is finished and only expected to change in small ways."@en, "Le statut d'une page achevée, qui ne devrait changer que légèrement."@fr, "El estado de una página terminada de la que solo se esperan cambios menores."@es, "O status de uma página concluída da qual só se esperam pequenas mudanças."@pt ;
+    .
+}

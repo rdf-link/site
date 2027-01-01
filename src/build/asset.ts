@@ -5,6 +5,7 @@ import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { build, transform, type Plugin } from 'esbuild'
 import { Asset, type IPublication } from '../site/mod.ts'
+import { results } from './query.ts'
 import { templateIn } from '../utils/source.ts'
 import { as } from '../utils/thing.ts'
 
@@ -19,7 +20,8 @@ export function findSource(folders: string[], source: string): string | undefine
 
 const ancestors = (folder: string): string[] => (path.dirname(folder) === folder ? [folder] : [folder, ...ancestors(path.dirname(folder))])
 
-export async function publishAssets({ folders, site }: IPublication, output: string): Promise<void> {
+export async function publishAssets(publication: IPublication, output: string): Promise<void> {
+  const { folders, site } = publication
   const assets = [...site.assets].map((file) => as(Asset, file))
   /* Those that are npm packages, by name, which scripts share */
   const packages = new Map(assets.flatMap(({ sources: [source = ''], url }): [string, string][] => (isPackage(source) ? [[source, url!]] : [])))
@@ -27,11 +29,11 @@ export async function publishAssets({ folders, site }: IPublication, output: str
     /* A file has the name that its address encodes */
     const file = path.join(output, decodeURIComponent(url!))
     await mkdir(path.dirname(file), { recursive: true })
-    await publish(sources, file, (source) => findSource(folders, source)!, packages)
+    await publish(sources, file, (source) => findSource(folders, source)!, [shared(packages), results(publication, (name) => findSource(folders, `template/${name}.ts`)!)])
   }))
 }
 
-async function publish(sources: string[], file: string, find: (source: string) => string, packages: Map<string, string>): Promise<void> {
+async function publish(sources: string[], file: string, find: (source: string) => string, plugins: Plugin[]): Promise<void> {
   const [source = ''] = sources
   if (sources.length > 1) {
     const texts = await Promise.all(sources.map((name) => readFile(find(name), 'utf8')))
@@ -40,7 +42,7 @@ async function publish(sources: string[], file: string, find: (source: string) =
   } else if (path.extname(source) === path.extname(file)) await copyFile(find(source), file)
   else {
     await build({
-      ...(isPackage(source) ? { stdin: { contents: `export * from '${source}'`, resolveDir: find(source) } } : { entryPoints: [find(source)], plugins: [shared(packages)] }),
+      ...(isPackage(source) ? { stdin: { contents: `export * from '${source}'`, resolveDir: find(source) } } : { entryPoints: [find(source)], plugins }),
       outfile: file,
       bundle: true,
       format: 'esm',

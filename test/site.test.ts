@@ -134,11 +134,11 @@ test('has a page for articles, authors and series, which the site can replace or
   assert.deepEqual(await pages({}), [['/articles', 'Articles', 'article'], ['/authors', 'Authors', 'author'], ['/series', 'Series', 'page-series']])
   const own = (more = '') => ({ 'page/writing.md': `---\ntype: CollectionPage\ntitle: Writing\ncollection: article\n${more}---\n` })
   assert.deepEqual(await pages({ ...own(), 'data/collection.yml': 'author:\n' }), [['/series', 'Series', 'page-series'], ['/writing', 'Writing', 'article']])
-  assert.deepEqual(await pages(own('published: false\n')), [['/authors', 'Authors', 'author'], ['/series', 'Series', 'page-series']])
+  assert.deepEqual(await pages(own('isPublished: false\n')), [['/authors', 'Authors', 'author'], ['/series', 'Series', 'page-series']])
 })
 
 test('has the collections of every site, its own, and its series', async (t) => {
-  const { site, types } = await siteWith(t, { 'data/collection.yml': 'article: { title: Writing }\nevent: { title: Events, memberType: Event }\n', 'model/event.yml': 'class: https://schema.org/Event\nsubClassOf: Describable\n', 'data/event.yml': 'launch: { title: Launch }\n', 'data/page-series.yml': series('/two') })
+  const { site, types } = await siteWith(t, { 'data/collection.yml': 'article: { title: Writing }\nevent: { title: Events, memberType: Event }\n', 'model/event.yml': 'class: https://schema.org/Event\ninclude: Describable\n', 'data/event.yml': 'launch: { title: Launch }\n', 'data/page-series.yml': series('/two') })
   const article = site.collection('article')!
   assert.deepEqual([article.identifier, placeOf(article, site), titleOf(article), [...article.memberTypes]], ['article', '/articles', 'Writing', ['https://ns.rdf.link/page/Article']])
   const event = site.collection('event')!
@@ -152,7 +152,7 @@ test('finds what each author is the author of: pages, and contributions to them'
     'site.yml': config('pageDefaults: { override: { targetNode: [/, /404, /bookmarks, /feed.xml], author: ada } }'),
     'data/author.yml': 'ada: { authorName: Ada }\nbob: { authorName: Bob }\neve: { authorName: Eve }\n',
     'page/one.md': '---\ntitle: One\nauthor: [ada, eve]\ndateIssued: 2026-01-01\ncontribution: [{ author: bob, description: Review }, { author: bob, description: Translation }]\n---\n',
-    'page/two.md': '---\ntitle: Two\nauthor: bob\npublished: false\n---\n',
+    'page/two.md': '---\ntitle: Two\nauthor: bob\nisPublished: false\n---\n',
     'page/help.md': '---\ntype: Documentation\ntitle: Help\nauthor: bob\n---\n',
   })
   const by = (name: string) => {
@@ -169,7 +169,7 @@ test('finds what each author is the author of: pages, and contributions to them'
 const TYPES = {
   'data/collection.yml': 'gig: { title: Gigs, memberType: Gig }\n',
   'data/gig.yml': 'launch: { title: Launch, startDate: 2027-03-04T18:00Z, endDate: 2027-03-05, performer: [Ada, Bo], seats: 20, image: /img/gig.jpg, page: /two }\n',
-  'model/gig.yml': 'class: https://schema.org/Event\nsubClassOf: [Describable, Identifiable]\nproperty:\n  startDate: { path: https://schema.org/startDate, datatype: Date, maxCount: 1 }\n  endDate: { path: https://schema.org/endDate, datatype: Date, maxCount: 1 }\n  performer: { path: https://schema.org/performer, datatype: Text }\n  seats: { path: https://example.com/seats, datatype: Integer, maxCount: 1 }\n  image: { path: https://schema.org/image, class: File, maxCount: 1 }\n  page: { path: https://example.com/page, class: Page, maxCount: 1 }\n  note: { path: https://example.com/note, datatype: Markdown, maxCount: 1 }\n',
+  'model/gig.yml': 'class: https://schema.org/Event\ninclude: [Describable, Identifiable]\nproperty:\n  startDate: { path: https://schema.org/startDate, datatype: Date, maxCount: 1 }\n  endDate: { path: https://schema.org/endDate, datatype: Date, maxCount: 1 }\n  performer: { path: https://schema.org/performer, datatype: Text }\n  seats: { path: https://example.com/seats, datatype: Integer, maxCount: 1 }\n  image: { path: https://schema.org/image, class: File, maxCount: 1 }\n  page: { path: https://example.com/page, class: Page, maxCount: 1 }\n  note: { path: https://example.com/note, datatype: Markdown, maxCount: 1 }\n',
 }
 
 test("has objects of the site's own types, with their properties, and what the site adds", async (t) => {

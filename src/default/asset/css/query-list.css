@@ -1,0 +1,32 @@
+/* The form of a list that comes from a query: a field for each parameter that is for the reader to give */
+.query-form {
+  align-items: end;
+  display: flex;
+  flex-wrap: wrap;
+  font-family: var(--font-ui);
+  gap: 1rem;
+  margin: 1.5rem 0;
+}
+
+.query-form label {
+  display: grid;
+  font-weight: 500;
+  gap: .3rem;
+}
+
+.query-form :is(input, button) {
+  border: 1px solid var(--main-text-color);
+  border-radius: .3rem;
+  font: inherit;
+  padding: .4rem .7rem;
+}
+
+.query-form button {
+  background: var(--main-link-background);
+  color: var(--main-link-color);
+  cursor: pointer;
+}
+
+.query-form button:hover {
+  background: var(--main-link-background-hover);
+}

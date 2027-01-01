@@ -58,7 +58,7 @@ export class View {
   readonly link = (thing: Linked, options?: ILinkOptions): IHtmlValue => link(thing, this, options)
 
   /* Its links can name references, or pages, of the site */
-  readonly renderMarkdown = (text: string): string => renderMarkdown(text, { refer: (name, written) => this.#refer(name, written, true) })
+  readonly renderMarkdown = (text: string): string => (this.publication.isFromElsewhere ? renderMarkdown(text, { isTrusted: false }) : renderMarkdown(text, { refer: (name, written) => this.#refer(name, written, true) }))
 
   /* What a template gives, by its name */
   readonly render = (name: string, item: Page = this.page, options: IOptions = {}): IHtmlValue => {

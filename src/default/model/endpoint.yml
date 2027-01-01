@@ -1,0 +1,5 @@
+# A SPARQL endpoint, by its address
+class: https://ns.rdf.link/resource/Endpoint
+subClassOf: [Dereferenceable, Describable, Identifiable, Queryable]
+uriSpace: "#endpoint-"
+plural: endpoints

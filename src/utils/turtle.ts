@@ -2,9 +2,11 @@
 import type { Site } from '@rdf-link/object/site'
 import { NS } from '@rdf-link/vocabulary'
 import { type BlankNode, type NamedNode, type Quad, type Quad_Object, Store, type Term, Writer as TurtleSyntax } from 'n3'
+import { NAMESPACES } from '../vocabulary/mod.ts'
 
 const PREFIXES: Record<string, string> = {
-  ...Object.fromEntries([NS.ADMS, NS.DC, NS.FILE, NS.OWL, NS.PAGE, NS.RDFS, NS.RESOURCE, NS.SITE, NS.XSD].map(({ prefix, iri }) => [prefix, iri])),
+  ...Object.fromEntries([NS.ADMS, NS.DC, NS.OWL, NS.RDFS, NS.XSD].map(({ prefix, iri }) => [prefix, iri])),
+  ...NAMESPACES,
   /* As the shapes themselves have it */
   sh: NS.SHACL.iri,
 }

@@ -1,0 +1,265 @@
+# SPDX-License-Identifier: CC-BY-4.0
+# SPDX-FileCopyrightText: 2026 Matthieu Bosquet
+
+## Namespaces
+prefix :                <https://ns.rdf.link/file/>
+prefix dc:              <http://purl.org/dc/terms/>
+prefix o:               <https://ns.rdf.link/ontology/>
+prefix owl:             <http://www.w3.org/2002/07/owl#>
+prefix rdfs:            <http://www.w3.org/2000/01/rdf-schema#>
+prefix resource:        <https://ns.rdf.link/resource/>
+prefix schema:          <https://schema.org/>
+prefix skos:            <http://www.w3.org/2004/02/skos/core#>
+prefix xsd:             <http://www.w3.org/2001/XMLSchema#>
+
+
+## Graph
+<https://ns.rdf.link/file/0.1.0> {
+    ## Ontology
+    <https://ns.rdf.link/file/>
+        a owl:Ontology ;
+        rdfs:isDefinedBy <https://ns.rdf.link/file/> ;
+        rdfs:seeAlso <https://ontology.rdf.link/file/> ;
+        owl:imports
+            <https://ns.rdf.link/ontology/0.1.0>,
+            <https://ns.rdf.link/resource/0.1.0> ;
+        owl:versionInfo "0.1.0" ;
+        owl:versionIRI <https://ns.rdf.link/file/0.1.0> ;
+        owl:deprecated false ;
+        o:hasCurrentVersion <https://ns.rdf.link/file/0.1.0> ;
+        o:title "Describing files in RDF Link"@en, "Décrire des fichiers avec RDF Link"@fr, "Describir archivos con RDF Link"@es, "Descrever arquivos com RDF Link"@pt ;
+        o:creator [
+            o:creatorName "Matthieu Bosquet" ;
+        ] ;
+        o:description "Defines the terms used to describe files and their formats: their addresses, media types and extensions."@en, "Définit les termes utilisés pour décrire des fichiers et leurs formats : leurs adresses, types de média et extensions."@fr, "Define los términos utilizados para describir archivos y sus formatos: sus direcciones, tipos de medio y extensiones."@es, "Define os termos usados para descrever arquivos e seus formatos: seus endereços, tipos de mídia e extensões."@pt ;
+        o:created "2026-12-26"^^xsd:date ;
+        o:issued "2026-12-26"^^xsd:date ;
+        o:modified "2027-01-01"^^xsd:date ;
+        o:license <https://creativecommons.org/licenses/by/4.0/> ;
+        o:copyrightNotice "© 2026 Matthieu Bosquet" ;
+        o:language
+            <http://publications.europa.eu/resource/authority/language/ENG>,
+            <http://publications.europa.eu/resource/authority/language/FRA>,
+            <http://publications.europa.eu/resource/authority/language/SPA>,
+            <http://publications.europa.eu/resource/authority/language/POR> ;
+        o:preferredNamespacePrefix "file" ;
+        o:preferredNamespaceUri "https://ns.rdf.link/file/"^^xsd:anyURI ;
+        o:example <https://example.rdf.link/file-examples/photo/0.1.0> ;
+        o:testManifest <https://test.rdf.link/file/0.1.0> ;
+    .
+
+
+    ## Classes
+    :File
+        a owl:Class ;
+        rdfs:subClassOf resource:Datable, resource:Dereferenceable, resource:Identifiable, resource:Publishable, schema:MediaObject ;
+        rdfs:isDefinedBy <https://ns.rdf.link/file/> ;
+        rdfs:label "File"@en, "Fichier"@fr, "Archivo"@es, "Arquivo"@pt ;
+        rdfs:comment "A file at a fixed address, in a single format, such as an image."@en, "Un fichier à une adresse fixe, dans un seul format, comme une image."@fr, "Un archivo en una dirección fija, en un solo formato, como una imagen."@es, "Um arquivo em um endereço fixo, em um único formato, como uma imagem."@pt ;
+    .
+
+    :Format
+        a owl:Class ;
+        rdfs:subClassOf skos:Concept, dc:FileFormat ;
+        rdfs:isDefinedBy <https://ns.rdf.link/file/> ;
+        rdfs:label "Format"@en, "Format"@fr, "Formato"@es, "Formato"@pt ;
+        rdfs:comment "A format in which pages and files are available, with its media type and extension."@en, "Un format dans lequel des pages et des fichiers sont disponibles, avec son type de média et son extension."@fr, "Un formato en que están disponibles páginas y archivos, con su tipo de medio y su extensión."@es, "Um formato em que páginas e arquivos estão disponíveis, com seu tipo de mídia e sua extensão."@pt ;
+    .
+
+
+    ## Properties
+    :extension
+        a owl:DatatypeProperty ;
+        rdfs:subPropertyOf owl:topDataProperty ;
+        rdfs:domain :Format ;
+        rdfs:range xsd:string ;
+        rdfs:isDefinedBy <https://ns.rdf.link/file/> ;
+        rdfs:label "extension"@en, "extension"@fr, "extensión"@es, "extensão"@pt ;
+        rdfs:comment "What the names of files in a format end with, without the dot, such as ttl."@en, "Ce par quoi se terminent les noms des fichiers dans un format, sans le point, comme ttl."@fr, "Aquello en lo que terminan los nombres de los archivos en un formato, sin el punto, como ttl."@es, "Aquilo com que terminam os nomes dos arquivos em um formato, sem o ponto, como ttl."@pt ;
+    .
+
+    :format
+        a owl:ObjectProperty ;
+        rdfs:subPropertyOf dc:format ;
+        rdfs:range :Format ;
+        rdfs:isDefinedBy <https://ns.rdf.link/file/> ;
+        rdfs:label "format"@en, "format"@fr, "formato"@es, "formato"@pt ;
+        rdfs:comment "The format of a file, or one of those of a page."@en, "Le format d'un fichier, ou l'un de ceux d'une page."@fr, "El formato de un archivo, o uno de los de una página."@es, "O formato de um arquivo, ou um dos de uma página."@pt ;
+    .
+
+    :mediaType
+        a owl:DatatypeProperty ;
+        rdfs:subPropertyOf owl:topDataProperty ;
+        rdfs:domain :Format ;
+        rdfs:range xsd:string ;
+        rdfs:isDefinedBy <https://ns.rdf.link/file/> ;
+        rdfs:label "media type"@en, "type de média"@fr, "tipo de medio"@es, "tipo de mídia"@pt ;
+        rdfs:comment "The media type of a format, as registered with IANA, such as text/turtle."@en, "Le type de média d'un format, tel qu'enregistré auprès de l'IANA, comme text/turtle."@fr, "El tipo de medio de un formato, tal como está registrado en la IANA, como text/turtle."@es, "O tipo de mídia de um formato, conforme registrado na IANA, como text/turtle."@pt ;
+    .
+
+
+    ## Individuals
+
+    ### Format
+    :Css
+        a owl:NamedIndividual, :Format ;
+        :mediaType "text/css" ;
+        :extension "css" ;
+        rdfs:isDefinedBy <https://ns.rdf.link/file/> ;
+        rdfs:label "CSS"@en, "CSS"@fr, "CSS"@es, "CSS"@pt ;
+        rdfs:comment "The format of CSS stylesheets."@en, "Le format des feuilles de style CSS."@fr, "El formato de las hojas de estilo CSS."@es, "O formato das folhas de estilo CSS."@pt ;
+    .
+
+    :Gif
+        a owl:NamedIndividual, :Format ;
+        :mediaType "image/gif" ;
+        :extension "gif" ;
+        rdfs:isDefinedBy <https://ns.rdf.link/file/> ;
+        rdfs:label "GIF"@en, "GIF"@fr, "GIF"@es, "GIF"@pt ;
+        rdfs:comment "The format of GIF images, which can be animated."@en, "Le format des images GIF, qui peuvent être animées."@fr, "El formato de las imágenes GIF, que pueden ser animadas."@es, "O formato das imagens GIF, que podem ser animadas."@pt ;
+    .
+
+    :Html
+        a owl:NamedIndividual, :Format ;
+        :mediaType "text/html" ;
+        :extension "html" ;
+        rdfs:isDefinedBy <https://ns.rdf.link/file/> ;
+        rdfs:label "HTML"@en, "HTML"@fr, "HTML"@es, "HTML"@pt ;
+        rdfs:comment "The format of HTML documents, such as web pages."@en, "Le format des documents HTML, comme les pages web."@fr, "El formato de los documentos HTML, como las páginas web."@es, "O formato dos documentos HTML, como as páginas web."@pt ;
+    .
+
+    :Ico
+        a owl:NamedIndividual, :Format ;
+        :mediaType "image/vnd.microsoft.icon" ;
+        :extension "ico" ;
+        rdfs:isDefinedBy <https://ns.rdf.link/file/> ;
+        rdfs:label "ICO"@en, "ICO"@fr, "ICO"@es, "ICO"@pt ;
+        rdfs:comment "The format of ICO icons, such as favicon.ico."@en, "Le format des icônes ICO, comme favicon.ico."@fr, "El formato de los iconos ICO, como favicon.ico."@es, "O formato dos ícones ICO, como favicon.ico."@pt ;
+    .
+
+    :JavaScript
+        a owl:NamedIndividual, :Format ;
+        :mediaType "text/javascript" ;
+        :extension "js", "mjs" ;
+        rdfs:isDefinedBy <https://ns.rdf.link/file/> ;
+        rdfs:label "JavaScript"@en, "JavaScript"@fr, "JavaScript"@es, "JavaScript"@pt ;
+        rdfs:comment "The format of JavaScript scripts."@en, "Le format des scripts JavaScript."@fr, "El formato de los scripts de JavaScript."@es, "O formato dos scripts JavaScript."@pt ;
+    .
+
+    :Jpeg
+        a owl:NamedIndividual, :Format ;
+        :mediaType "image/jpeg" ;
+        :extension "jpg", "jpeg" ;
+        rdfs:isDefinedBy <https://ns.rdf.link/file/> ;
+        rdfs:label "JPEG"@en, "JPEG"@fr, "JPEG"@es, "JPEG"@pt ;
+        rdfs:comment "The format of JPEG images, such as photographs."@en, "Le format des images JPEG, comme les photographies."@fr, "El formato de las imágenes JPEG, como las fotografías."@es, "O formato das imagens JPEG, como as fotografias."@pt ;
+    .
+
+    :Json
+        a owl:NamedIndividual, :Format ;
+        :mediaType "application/json" ;
+        :extension "json" ;
+        rdfs:isDefinedBy <https://ns.rdf.link/file/> ;
+        rdfs:label "JSON"@en, "JSON"@fr, "JSON"@es, "JSON"@pt ;
+        rdfs:comment "The format of JSON data."@en, "Le format des données JSON."@fr, "El formato de los datos JSON."@es, "O formato dos dados JSON."@pt ;
+    .
+
+    :JsonLd
+        a owl:NamedIndividual, :Format ;
+        :mediaType "application/ld+json" ;
+        :extension "jsonld" ;
+        rdfs:isDefinedBy <https://ns.rdf.link/file/> ;
+        rdfs:label "JSON-LD"@en, "JSON-LD"@fr, "JSON-LD"@es, "JSON-LD"@pt ;
+        rdfs:comment "The format of RDF data written as JSON-LD."@en, "Le format des données RDF écrites en JSON-LD."@fr, "El formato de los datos RDF escritos en JSON-LD."@es, "O formato dos dados RDF escritos em JSON-LD."@pt ;
+    .
+
+    :Markdown
+        a owl:NamedIndividual, :Format ;
+        :mediaType "text/markdown" ;
+        :extension "md", "markdown" ;
+        rdfs:isDefinedBy <https://ns.rdf.link/file/> ;
+        rdfs:label "Markdown"@en, "Markdown"@fr, "Markdown"@es, "Markdown"@pt ;
+        rdfs:comment "The format of text written in Markdown."@en, "Le format des textes écrits en Markdown."@fr, "El formato de los textos escritos en Markdown."@es, "O formato dos textos escritos em Markdown."@pt ;
+    .
+
+    :Pdf
+        a owl:NamedIndividual, :Format ;
+        :mediaType "application/pdf" ;
+        :extension "pdf" ;
+        rdfs:isDefinedBy <https://ns.rdf.link/file/> ;
+        rdfs:label "PDF"@en, "PDF"@fr, "PDF"@es, "PDF"@pt ;
+        rdfs:comment "The format of PDF documents."@en, "Le format des documents PDF."@fr, "El formato de los documentos PDF."@es, "O formato dos documentos PDF."@pt ;
+    .
+
+    :Png
+        a owl:NamedIndividual, :Format ;
+        :mediaType "image/png" ;
+        :extension "png" ;
+        rdfs:isDefinedBy <https://ns.rdf.link/file/> ;
+        rdfs:label "PNG"@en, "PNG"@fr, "PNG"@es, "PNG"@pt ;
+        rdfs:comment "The format of PNG images, such as screenshots."@en, "Le format des images PNG, comme les captures d'écran."@fr, "El formato de las imágenes PNG, como las capturas de pantalla."@es, "O formato das imagens PNG, como as capturas de tela."@pt ;
+    .
+
+    :Svg
+        a owl:NamedIndividual, :Format ;
+        :mediaType "image/svg+xml" ;
+        :extension "svg" ;
+        rdfs:isDefinedBy <https://ns.rdf.link/file/> ;
+        rdfs:label "SVG"@en, "SVG"@fr, "SVG"@es, "SVG"@pt ;
+        rdfs:comment "The format of SVG images, which are drawn at any size."@en, "Le format des images SVG, qui se dessinent à toutes les tailles."@fr, "El formato de las imágenes SVG, que se dibujan a cualquier tamaño."@es, "O formato das imagens SVG, que são desenhadas em qualquer tamanho."@pt ;
+    .
+
+    :Text
+        a owl:NamedIndividual, :Format ;
+        :mediaType "text/plain" ;
+        :extension "txt" ;
+        rdfs:isDefinedBy <https://ns.rdf.link/file/> ;
+        rdfs:label "plain text"@en, "texte brut"@fr, "texto sin formato"@es, "texto simples"@pt ;
+        rdfs:comment "The format of plain text."@en, "Le format du texte brut."@fr, "El formato del texto sin formato."@es, "O formato do texto simples."@pt ;
+    .
+
+    :Turtle
+        a owl:NamedIndividual, :Format ;
+        :mediaType "text/turtle" ;
+        :extension "ttl" ;
+        rdfs:isDefinedBy <https://ns.rdf.link/file/> ;
+        rdfs:label "Turtle"@en, "Turtle"@fr, "Turtle"@es, "Turtle"@pt ;
+        rdfs:comment "The format of RDF data written as Turtle."@en, "Le format des données RDF écrites en Turtle."@fr, "El formato de los datos RDF escritos en Turtle."@es, "O formato dos dados RDF escritos em Turtle."@pt ;
+    .
+
+    :Wasm
+        a owl:NamedIndividual, :Format ;
+        :mediaType "application/wasm" ;
+        :extension "wasm" ;
+        rdfs:isDefinedBy <https://ns.rdf.link/file/> ;
+        rdfs:label "WebAssembly"@en, "WebAssembly"@fr, "WebAssembly"@es, "WebAssembly"@pt ;
+        rdfs:comment "The format of WebAssembly modules."@en, "Le format des modules WebAssembly."@fr, "El formato de los módulos de WebAssembly."@es, "O formato dos módulos WebAssembly."@pt ;
+    .
+
+    :Webp
+        a owl:NamedIndividual, :Format ;
+        :mediaType "image/webp" ;
+        :extension "webp" ;
+        rdfs:isDefinedBy <https://ns.rdf.link/file/> ;
+        rdfs:label "WebP"@en, "WebP"@fr, "WebP"@es, "WebP"@pt ;
+        rdfs:comment "The format of WebP images."@en, "Le format des images WebP."@fr, "El formato de las imágenes WebP."@es, "O formato das imagens WebP."@pt ;
+    .
+
+    :Woff2
+        a owl:NamedIndividual, :Format ;
+        :mediaType "font/woff2" ;
+        :extension "woff2" ;
+        rdfs:isDefinedBy <https://ns.rdf.link/file/> ;
+        rdfs:label "WOFF2"@en, "WOFF2"@fr, "WOFF2"@es, "WOFF2"@pt ;
+        rdfs:comment "The format of WOFF2 fonts."@en, "Le format des polices WOFF2."@fr, "El formato de las fuentes WOFF2."@es, "O formato das fontes WOFF2."@pt ;
+    .
+
+    :Xml
+        a owl:NamedIndividual, :Format ;
+        :mediaType "application/xml" ;
+        :extension "xml" ;
+        rdfs:isDefinedBy <https://ns.rdf.link/file/> ;
+        rdfs:label "XML"@en, "XML"@fr, "XML"@es, "XML"@pt ;
+        rdfs:comment "The format of XML documents, such as feeds and sitemaps."@en, "Le format des documents XML, comme les flux et les plans de site."@fr, "El formato de los documentos XML, como los canales y los mapas de sitio."@es, "O formato dos documentos XML, como os feeds e os mapas de site."@pt ;
+    .
+}

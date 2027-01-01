@@ -1,11 +1,12 @@
 /* Checks the graph of a site: that it conforms to the shapes, and that everything of the site that it
    names is there. Each problem starts with the file that says it, and the key it has there. */
 import type { Term } from '@rdfjs/types'
-import { PAGE, RDF, RESOURCE } from '@rdf-link/vocabulary'
+import { RDF } from '@rdf-link/vocabulary'
 import { DataFactory, Store, type Quad, type Quad_Subject } from 'n3'
 import { Validator, type Result } from 'shacl-engine'
 import { placeOf as placeOfEntry, type IEntry, type Names } from '../read/mod.ts'
 import { localName } from '../utils/words.ts'
+import { PAGE, RESOURCE } from '../vocabulary/mod.ts'
 
 const factory = { ...DataFactory, dataset: () => new Store() }
 

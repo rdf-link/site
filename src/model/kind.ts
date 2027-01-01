@@ -29,6 +29,8 @@ export const KINDS = {
   Boolean: { is: 'true or false', test: (value) => typeof value === 'boolean', datatypes: [XSD.boolean], as: LiteralAs.boolean },
   Date: { is: 'a date, such as 2026-12-21 or 2026-12-21T16:30:00Z', test: isDate, datatypes: [XSD.date, XSD.dateTime], as: ResourceDate.as, json: ({ text }: ResourceDate) => text },
   Integer: { is: 'a whole number', test: Number.isInteger, datatypes: [XSD.integer], as: LiteralAs.number },
+  /* Values by name, as they are, which nothing else describes */
+  Json: { is: 'values, by name', test: isObject, datatypes: [RDF.JSON], as: ({ value }) => JSON.parse(value) },
   /* In the language of what has it, or in several, by their tags */
   LangString: {
     ...TEXT,

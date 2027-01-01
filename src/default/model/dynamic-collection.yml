@@ -1,0 +1,9 @@
+# A collection whose members are the results of a query, which browsers run
+class: https://ns.rdf.link/page/DynamicCollection
+subClassOf: Collection
+property:
+  endpoint: { class: Queryable }
+  # A file of the query folder, whose text it is in RDF
+  query: { datatype: Text }
+  # The values of the parameters of the query, by name
+  parameter: { datatype: Json }

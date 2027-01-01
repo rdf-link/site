@@ -28,12 +28,14 @@ const OBJECTS: Record<string, new (...values: any[]) => TermWrapper> = { Author,
 export const propertiesOf = (names: string[], types: Types): Map<string, Property> => new Map(names.flatMap((name) => [...types.get(name)?.properties ?? []]))
 
 export class Types {
+  readonly sources: ITypeSource[]
   /* By name */
   readonly #types = new Map<string, Type>()
   readonly #classes = new Map<string, new (...values: any[]) => TermWrapper>()
 
   /* Checked before: see check.ts */
   constructor(sources: ITypeSource[]) {
+    this.sources = sources
     const byName = new Map(sources.map((source) => [source.name, source]))
     const add = (name: string): Type => {
       const source = byName.get(name)!
@@ -84,8 +86,10 @@ export class Types {
      series has an order of its own */
   members<Kind extends TermWrapper = Page>(collection: Collection): Kind[] {
     if (collection instanceof PageSeries) return [...collection.pages ?? []].map((page) => this.object<Kind>(page))
-    const members = [...collection.members].map((member) => this.object<Kind>(member))
-    const type = this.memberTypeOf(collection)
+    return this.inOrder([...collection.members].map((member) => this.object<Kind>(member)), this.memberTypeOf(collection))
+  }
+
+  inOrder<Kind extends TermWrapper>(members: Kind[], type: Type | undefined): Kind[] {
     const orderBy = type?.orderBy === undefined ? undefined : type.properties.get(type.orderBy)
     if (!orderBy) return members
     const valueOf = (member: Kind) => orderBy.of(member, this.toObject)[0]

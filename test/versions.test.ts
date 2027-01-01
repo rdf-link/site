@@ -107,10 +107,10 @@ test('describes the versions in RDF, and in Markdown', async (t) => {
 })
 
 test('leaves out the versions of a page that is left out, and one that is itself', async (t) => {
-  const { site, unpublished } = await siteWith(t, { ...FILES, 'page/one.md': page('versionNumber: "1.10"\npublished: false') })
-  assert.deepEqual(unpublished.map(({ url, reason }) => [url, reason]), [['/one', 'published is false'], ...['/one/1.2', '/one/1.9'].map((url) => [url, 'one, which it is a version of, is left out'])])
+  const { site, unpublished } = await siteWith(t, { ...FILES, 'page/one.md': page('versionNumber: "1.10"\nisPublished: false') })
+  assert.deepEqual(unpublished.map(({ url, reason }) => [url, reason]), [['/one', 'isPublished is false'], ...['/one/1.2', '/one/1.9'].map((url) => [url, 'one, which it is a version of, is left out'])])
   assert.equal(site.page('/one/1.9'), undefined)
-  assert.deepEqual(await urlsOf(t, { ...FILES, 'page/one-b.md': version('1.9', 'published: false') }), ['/one', '/one/1.2'])
+  assert.deepEqual(await urlsOf(t, { ...FILES, 'page/one-b.md': version('1.9', 'isPublished: false') }), ['/one', '/one/1.2'])
 })
 
 test('finds mistakes in versions', async (t) => {

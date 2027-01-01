@@ -4,10 +4,11 @@
    collection that it shows, with the site's own data in it. It links to the shapes of the
    site's own types: see shapes.ts. */
 import type { Page } from '@rdf-link/object/page'
-import { FILE, RDF, RESOURCE } from '@rdf-link/vocabulary'
+import { RDF } from '@rdf-link/vocabulary'
 import { Store, type Quad_Object } from 'n3'
 import { turtle } from '../../utils/turtle.ts'
 import type { View } from '../../view/mod.ts'
+import { FILE, RESOURCE } from '../../vocabulary/mod.ts'
 
 export default function ttl(page: Page, view: View): string {
   // Defaults

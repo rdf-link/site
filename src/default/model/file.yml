@@ -1,6 +1,6 @@
 # A file, by its address. Its source is one file, or several, or a template: see data/asset.yml
 class: https://ns.rdf.link/file/File
-subClassOf: [Datable, Identifiable, Publishable]
+subClassOf: [Datable, Dereferenceable, Identifiable, Publishable]
 uriSpace: ""
 property:
   format: { class: Format, derived: true }

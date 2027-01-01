@@ -7,7 +7,8 @@
     "rootDir": "./src"
   },
   "include": [
-    "src/default/asset/js/*.ts"
+    "src/default/asset/js/*.ts",
+    "src/utils/markdown_it_plugins.d.ts"
   ],
   "exclude": []
 }

@@ -2,9 +2,9 @@
 import { Page, type Author, type Collection } from '@rdf-link/object/page'
 import { Reference, type Referenceable } from '@rdf-link/object/resource'
 import type { Site } from '@rdf-link/object/site'
-import { FILE, PAGE } from '@rdf-link/vocabulary'
 import { isSame } from '../utils/thing.ts'
 import { fileUrl, pageUrl } from '../utils/url.ts'
+import { FILE, PAGE } from '../vocabulary/mod.ts'
 
 /* Of a page, or of what a reference is to. Only one to a place in the page, such as #body, has one in
    the homepage: see utils/url.ts */

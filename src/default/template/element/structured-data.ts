@@ -5,7 +5,6 @@
    page, a series on its own page, and on the page of a collection with a type of
    the site's own, every member, with the addresses that the type declares. */
 import { PageSeries, type Author, type Collection, type CollectionPage, type Page } from '@rdf-link/object/page'
-import { PAGE } from '@rdf-link/vocabulary'
 import type { Site } from '@rdf-link/object/site'
 import type { Type } from '../../../model/mod.ts'
 import { placeOf } from '../../../site/mod.ts'
@@ -15,6 +14,7 @@ import { html, raw } from '../../../utils/markup.ts'
 import { authorsOf, byTitle, lastChanged, tagsOf, titleOf } from '../../../utils/order.ts'
 import { localName } from '../../../utils/words.ts'
 import type { View } from '../../../view/mod.ts'
+import { PAGE } from '../../../vocabulary/mod.ts'
 
 export default function structuredData(view: View) {
   const { page, site, types } = view

@@ -38,7 +38,7 @@ pageDefaults:
   format: html
   override:
     # Nothing lists the page for what isn't there, or those that aren't for readers
-    - targetNode: [/404, /feed.xml, /robots.txt, /sitemap.xml]
+    - targetNode: [/404, /offline, /feed.xml, /robots.txt, /sitemap.xml]
       inFeed: false
       inSearch: false
       inSitemap: false
@@ -70,6 +70,8 @@ type:
   # What goes with them
   Author: { model: model/author.yml, source: data/author.yml, list: authors }
   Collection: { model: model/collection.yml, source: data/collection.yml }
+  DynamicCollection: { model: model/dynamic-collection.yml }
+  Endpoint: { model: model/endpoint.yml }
   ExternalReference: { model: model/external-reference.yml }
   File: { model: model/file.yml, source: data/asset.yml }
   Format: { model: model/format.yml, source: data/format.yml }
@@ -81,13 +83,16 @@ type:
   Reference: { model: model/reference.yml, source: data/reference.yml }
   SearchFilter: { model: model/search-filter.yml, source: data/search-filter.yml }
   Site: { model: model/site.yml }
+  Version: { model: model/version.yml }
 
   # What things can be, each with the properties for it, which the others are subclasses of
   Class: { model: model/class.yml }
   Datable: { model: model/datable.yml }
+  Dereferenceable: { model: model/dereferenceable.yml }
   Describable: { model: model/describable.yml }
   Identifiable: { model: model/identifiable.yml }
   Publishable: { model: model/publishable.yml }
+  Queryable: { model: model/queryable.yml }
   Referenceable: { model: model/referenceable.yml }
   Resource: { model: model/resource.yml }
   Translatable: { model: model/translatable.yml }

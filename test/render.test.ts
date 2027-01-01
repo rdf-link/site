@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
 import { test, type TestContext } from 'node:test'
+import { Script } from 'node:vm'
 import { render } from '../src/mod.ts'
 import { placeOf } from '../src/site/mod.ts'
 import { siteWith } from './fixture.ts'
 
-/* The names of the files, without the default icons, which every site has */
-const pageFiles = (files: Map<string, string>) => [...files.keys()].filter((name) => !/^(icon|css|js)\/|^shapes\.ttl$/.test(name))
+/* The names of the files, without those that aren't pages, which every site has */
+const pageFiles = (files: Map<string, string>) => [...files.keys()].filter((name) => !/^(icon|css|js)\/|^(shapes\.ttl|manifest\.json|service-worker\.js)$/.test(name))
 
 /* A page of the site for a collection */
 const collectionPage = (collection: string, url: string, more = '', body = '') =>
@@ -14,7 +15,7 @@ const collectionPage = (collection: string, url: string, more = '', body = '') =
 test('writes a file for each page, the feed, robots.txt and the sitemap', async (t) => {
   const files = render(await siteWith(t, { 'page/index.md': '---\ntype: Page\ntitle: Home\nurl: /\n---\n' }))
   assert.deepEqual(pageFiles(files).sort(),
-    ['404.html', 'articles.html', 'authors.html', 'bookmarks.html', 'feed.xml', 'help.html', 'index.html', 'one.html', 'robots.txt', 'series.html', 'sitemap.xml', 'two.html'])
+    ['404.html', 'articles.html', 'authors.html', 'bookmarks.html', 'feed.xml', 'help.html', 'index.html', 'offline.html', 'one.html', 'robots.txt', 'series.html', 'sitemap.xml', 'two.html'])
 })
 
 test('escapes titles everywhere', async (t) => {
@@ -52,7 +53,7 @@ test('has a homepage by default, which any page of the site can replace', async 
   assert.match(own, /<h1>Welcome<\/h1>\s*<p>Hello\.<\/p>/)
   assert.doesNotMatch(own, /Latest articles/)
   assert.doesNotMatch((await home(page('---\n')))!, /Latest articles/)
-  assert.equal(await home(page('published: false\n---\n')), undefined)
+  assert.equal(await home(page('isPublished: false\n---\n')), undefined)
 
   const collection = (await home(collectionPage('article', '/')))!
   assert.match(collection, /<h1>Shown<\/h1>[\s\S]*class="article-list"/)
@@ -93,7 +94,7 @@ test('lists collections and series where Markdown names them', async (t) => {
 test("shows the site's own data, on a page and in lists", async (t) => {
   const files = {
     'data/collection.yml': 'event: { title: Events, memberType: Event }\n',
-    'model/event.yml': 'class: https://schema.org/Event\nsubClassOf: [Describable, Identifiable]\nproperty:\n  title: { minCount: 1 }\n  url: { path: https://schema.org/url, datatype: Url, maxCount: 1 }\n',
+    'model/event.yml': 'class: https://schema.org/Event\ninclude: [Describable, Identifiable]\nproperty:\n  title: { minCount: 1 }\n  url: { path: https://schema.org/url, datatype: Url, maxCount: 1 }\n',
     'data/event.yml': 'launch: { title: Launch, description: The first., url: https://example.com/launch }\nparty: { title: Party }\n',
     'page/help.md': '---\ntype: Documentation\ntitle: Help\n---\n\n{{ list event limit=1 }}\n',
   }
@@ -109,8 +110,8 @@ test("shows entries of the site's own types, with its template if it has one", a
   const files = {
     ...collectionPage('gig', '/gigs'),
     'data/collection.yml': 'gig: { title: Gigs, memberType: MusicEvent }\n',
-    'model/music-event.yml': `class: https://schema.org/MusicEvent\nsubClassOf: [Describable, Identifiable]\nproperty:\n${property('startDate', 'Date')}${property('location', 'Text', ', label: where')}${property('isAccessibleForFree', 'Boolean')}${property('sameAs', 'Url')}${property('performer', 'Text')}${property('image', 'File')}${property('subjectOf', 'Page')}  seats: { path: https://example.com/seats, datatype: Number }\n  note: { path: https://example.com/note, datatype: Markdown }\n`,
-    'page/later.md': '---\ntype: Article\ntitle: Later\npublished: false\n---\n',
+    'model/music-event.yml': `class: https://schema.org/MusicEvent\ninclude: [Describable, Identifiable]\nproperty:\n${property('startDate', 'Date')}${property('location', 'Text', ', label: where')}${property('isAccessibleForFree', 'Boolean')}${property('sameAs', 'Url')}${property('performer', 'Text')}${property('image', 'File')}${property('subjectOf', 'Page')}  seats: { path: https://example.com/seats, datatype: Number }\n  note: { path: https://example.com/note, datatype: Markdown }\n`,
+    'page/later.md': '---\ntype: Article\ntitle: Later\nisPublished: false\n---\n',
     'data/music-event.yml': 'launch: { title: Launch, startDate: 2027-03-04T18:00:00Z, location: A & B, isAccessibleForFree: false, sameAs: /one, performer: [Ada, Bo], image: /img/gig.jpg, subjectOf: [/two, /later], seats: 0, note: "*Loud*" }\nparty: { title: Party, location: }\n',
   }
   const page = render(await siteWith(t, files)).get('gigs.html')!
@@ -189,7 +190,7 @@ test("has a site's own page for missing addresses instead, as for any other defa
   assert.doesNotMatch(files.get('404.html')!, /There is no page at this address|data-pagefind-body/)
   for (const name of ['articles.html', 'feed.xml', 'index.html', 'sitemap.xml']) assert.doesNotMatch(files.get(name)!, /\/404|Lost/, name)
 
-  const without = await own('published: false\n')
+  const without = await own('isPublished: false\n')
   assert.equal(without.site.notFoundPage, undefined)
   assert.ok(!render(without).has('404.html'))
 })
@@ -345,7 +346,7 @@ test('has the filters of the site in the search window, with values in articles'
 const LINKS = {
   'site.yml': 'title: Test\nurl: https://example.org\nauthor: ada\npageDefaults: { language: en, format: [html, md, ttl] }\nfooterNavigation: [link:second, link:example]\n',
   'data/reference.yml': 'example: { title: "Example & co", target: https://example.com/, icon: /one.svg }\nsecond: { target: /two, title: { en: The second, fr: La seconde } }\ndraft: { title: Draft, target: /draft }\n',
-  'page/draft.md': '---\ntitle: Draft\npublished: false\n---\n',
+  'page/draft.md': '---\ntitle: Draft\nisPublished: false\n---\n',
 }
 
 test('links to a page by the reference that is named, with its title in the language of each page', async (t) => {
@@ -453,17 +454,33 @@ test('leaves out pages with a date in the future, and what refers to them, but i
   for (const name of ['later.html', 'one.html', 'articles.html', 'feed.xml', 'sitemap.xml']) assert.match(dev.get(name)!, /\/later/, name)
 })
 
-test('leaves out pages with published: false, even in dev', async (t) => {
+test('publishes pages between the dates that they give, unless they say whether they are', async (t) => {
+  const given: Record<string, string> = {
+    started: 'publishStartDate: 2020-01-01', ending: 'publishEndDate: 2999-01-01T10:00Z',
+    later: 'publishStartDate: 2999-01-01', over: 'publishStartDate: 2020-01-01\npublishEndDate: 2020-01-02',
+    /* When it starts comes before when it was issued */
+    sooner: 'dateIssued: 2999-01-01\npublishStartDate: 2020-01-01',
+    anyway: 'isPublished: true\npublishEndDate: 2020-01-01', never: 'isPublished: false\npublishStartDate: 2020-01-01',
+  }
+  const files = Object.fromEntries(Object.entries(given).map(([name, dates]) => [`page/${name}.md`, `---\ntitle: ${name}\n${dates}\n---\n`]))
+  const reasons = async (mode: 'dev' | 'prod') => Object.fromEntries((await siteWith(t, files, mode)).unpublished.map(({ reason, url }) => [url, reason]))
+  assert.deepEqual(await reasons('prod'), {
+    '/later': 'its publishStartDate, 2999-01-01, is in the future', '/never': 'isPublished is false', '/over': 'its publishEndDate, 2020-01-02, has passed',
+  })
+  assert.deepEqual(await reasons('dev'), { '/never': 'isPublished is false' })
+})
+
+test('leaves out pages with isPublished: false, even in dev', async (t) => {
   const site = await siteWith(t, {
-    'site.yml': 'title: Test site\nurl: https://example.org\npageDefaults: { override: { targetClass: Documentation, published: false } }\n',
-    'data/page.yml': '/feed.xml: { published: false }\n/robots.txt: { published: false }\n',
-    'page/404.md': '---\ntype: Page\ntitle: Lost\npublished: false\n---\n',
-    ...collectionPage('page-series', '/series', 'published: false\n'),
-    'page/one.md': '---\ntype: Article\ntitle: One\npublished: false\n---\n',
+    'site.yml': 'title: Test site\nurl: https://example.org\npageDefaults: { override: { targetClass: Documentation, isPublished: false } }\n',
+    'data/page.yml': '/feed.xml: { isPublished: false }\n/robots.txt: { isPublished: false }\n',
+    'page/404.md': '---\ntype: Page\ntitle: Lost\nisPublished: false\n---\n',
+    ...collectionPage('page-series', '/series', 'isPublished: false\n'),
+    'page/one.md': '---\ntype: Article\ntitle: One\nisPublished: false\n---\n',
     'page/two.md': '---\ntype: Article\ntitle: Two\nrelated: [/one, /help]\n---\n',
   }, 'dev')
   const files = render(site)
-  assert.deepEqual(pageFiles(files).sort(), ['articles.html', 'authors.html', 'bookmarks.html', 'index.html', 'sitemap.xml', 'two.html'])
+  assert.deepEqual(pageFiles(files).sort(), ['articles.html', 'authors.html', 'bookmarks.html', 'index.html', 'offline.html', 'sitemap.xml', 'two.html'])
   assert.doesNotMatch([...files.values()].join(''), /\/(one|help|series|feed\.xml)\b/)
 })
 
@@ -541,6 +558,32 @@ test('has the default configuration, each property of which a site can replace o
   assert.deepEqual([own.title, own.description].map((texts) => [...texts.values()]), [['Own'], []])
   assert.deepEqual(stylesheets(render(loaded).get('one.html')!), ['/css/styles.css', '/own.css'])
   assert.deepEqual(stylesheets(render(await site('stylesheet:')).get('one.html')!), [])
+})
+
+test('has nojs on the body, which a script before everything else in it removes', async (t) => {
+  const files = render(await siteWith(t))
+  for (const name of ['one.html', 'index.html', '404.html']) assert.match(files.get(name)!, /<body id="body" class="[a-z]+ nojs">\s*<script>document\.body\.classList\.remove\('nojs'\)<\/script>\s*<header/, name)
+})
+
+test('is a web app, unless the site does without', async (t) => {
+  const files = render(await siteWith(t))
+  const page = files.get('one.html')!
+  assert.match(page, /<link rel="manifest" href="\/manifest\.json">/)
+  assert.match(page, /<script>navigator\.serviceWorker\?\.register\('\/service-worker\.js'\)<\/script>/)
+  const { icons, name, start_url, theme_color } = JSON.parse(files.get('manifest.json')!)
+  assert.deepEqual({ icons, name, start_url, theme_color }, { icons: [{ src: '/icon/favicon.svg', type: 'image/svg+xml', sizes: 'any' }], name: 'Test site', start_url: '/', theme_color: '#000' })
+
+  const worker = files.get('service-worker.js')!
+  assert.doesNotThrow(() => new Script(worker))
+  const saved: string[] = JSON.parse(/const URLS = (\[[^\]]*\])/.exec(worker)![1]!)
+  for (const url of ['/', '/offline', '/css/styles.css', '/js/site-nav.js', '/js/lit-core.min.js', '/icon/favicon.svg']) assert.ok(saved.includes(url), url)
+  assert.ok(!saved.includes('/service-worker.js'))
+  assert.ok(files.has('offline.html') && !files.get('sitemap.xml')!.includes('/offline') && !files.get('bookmarks.html')!.includes('/offline'))
+  assert.ok(!files.get('offline.html')!.includes('<page-bookmark'))
+
+  const without = render(await siteWith(t, { 'data/asset.yml': '/manifest.json:\n/service-worker.js:\n' }))
+  assert.ok(!without.has('manifest.json') && !without.has('service-worker.js'))
+  assert.doesNotMatch(without.get('one.html')!, /rel="manifest"|serviceWorker/)
 })
 
 test('has a default favicon in the color of the site', async (t) => {

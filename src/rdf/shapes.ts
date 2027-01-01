@@ -34,7 +34,7 @@ const CONTEXT = {
 
 /* At the address that they are published at */
 export async function shapesOf(types: Types, address: string): Promise<Store> {
-  const nodes = types.all.filter(({ isOwn }) => isOwn).flatMap(({ added, class: target, name, parents, refined }) => [
+  const nodes = types.all.filter(({ isOwn }) => isOwn).flatMap(({ added, class: target, name, refined, superclasses }) => [
     {
       '@id': `${address}#${name}`,
       '@type': 'sh:NodeShape',
@@ -48,7 +48,7 @@ export async function shapesOf(types: Types, address: string): Promise<Store> {
         ...(max < Infinity && { maxCount: max }),
       })),
     },
-    ...(parents.length > 0 ? [{ '@id': target, subClassOf: parents.map((parent) => parent.class) }] : []),
+    ...(superclasses.length > 0 ? [{ '@id': target, subClassOf: superclasses.map((parent) => parent.class) }] : []),
   ])
   const ontology = { '@id': address, '@type': OWL.Ontology, imports: PUBLISHED.getObjects(null, OWL.versionIRI, null).map(({ value }) => value) }
   return inOneGraph(await readJsonLd({ '@context': CONTEXT, '@graph': [ontology, ...nodes] }))

@@ -1,5 +1,6 @@
-# What is published at an address
+# What can be published or not: at will, or from a date, until a date, or both
 class: https://ns.rdf.link/resource/Publishable
 property:
-  url: { datatype: Url }
-  published: { datatype: Boolean }
+  isPublished: { datatype: Boolean }
+  publishStartDate: { datatype: Date }
+  publishEndDate: { datatype: Date }

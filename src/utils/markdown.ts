@@ -120,12 +120,13 @@ markdown.inline.ruler.before('link', 'site_reference', (state, silent) => {
   return true
 })
 
-export const renderMarkdown = (text: string, { include, refer }: { include?: Include, refer?: Refer } = {}) => markdown.render(text, { include, refer })
+/* What isn't trusted has its HTML shown as text */
+export const renderMarkdown = (text: string, { include, isTrusted = true, refer }: { include?: Include, isTrusted?: boolean, refer?: Refer } = {}) => markdown.set({ html: isTrusted }).render(text, { include, refer })
 
 /* The names of what its links lead to */
 export function referencesIn(text: string): string[] {
   const found = new Set<string>()
-  markdown.render(text, { include: () => '', refer: (name: string) => void found.add(name) })
+  markdown.set({ html: true }).render(text, { include: () => '', refer: (name: string) => void found.add(name) })
   return [...found]
 }
 

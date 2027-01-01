@@ -2,7 +2,7 @@
    its versions and its series, the members of each collection, and all that the site has. */
 import { list } from '../utils/list.ts'
 import { entriesOf } from '../utils/object.ts'
-import { extensionOf, fileUrl } from '../utils/url.ts'
+import { extensionOf, fileUrl, OFFLINE } from '../utils/url.ts'
 import type { IEntries, IEntry } from './entries.ts'
 import type { Values } from './folder.ts'
 import { versionsAmong } from './versions.ts'
@@ -52,12 +52,12 @@ export function derive({ entries, names, site, types }: IEntries): IEntry[] {
   const referenceType = (target: unknown) => (at(target).startsWith(names.namespace.uri) ? 'InternalReference' : 'ExternalReference')
 
   /* The members of a collection are the things of its type exactly: pages that are HTML, but for earlier versions, and that
-     of what isn't there, and references of the site's own, but not those to a place in the page */
-  const membersOf = ({ values: { memberType } }: IEntry): string[] => idsOf(entries.filter(({ id, level, type, values: { format, target, versionOf } }) => {
-    if (type.is('Page')) return type.name === memberType && list(format).includes('html') && id !== notFoundPage && !versionOf
+     of what isn't there, or can't be without a connection, and references of the site's own, but not those to a place in the page. None here for a dynamic one, whose members come from a query */
+  const membersOf = ({ type: of, values: { memberType } }: IEntry): string[] => (of.is('DynamicCollection') ? [] : idsOf(entries.filter(({ id, level, name, type, values: { format, target, versionOf } }) => {
+    if (type.is('Page')) return type.name === memberType && list(format).includes('html') && id !== notFoundPage && name !== OFFLINE && !versionOf
     if (type.is('Reference')) return level > 0 && referenceType(target) === memberType && !String(target).startsWith('#')
     return type.name === memberType
-  }))
+  })))
 
   const apart = [idOf('feed'), idOf('robots'), notFoundPage]
 
@@ -67,6 +67,8 @@ export function derive({ entries, names, site, types }: IEntries): IEntry[] {
     File: ({ name }) => file(name),
     Reference: describeReference,
     PageSeries: ({ name }) => ({ identifier: name }),
+    /* A collection too, for what only looks for those */
+    DynamicCollection: ({ name }) => ({ type: 'Collection', identifier: name }),
     Collection: (entry) => ({ identifier: entry.name, member: membersOf(entry) }),
     Identifiable: ({ name }) => ({ identifier: name }),
   }

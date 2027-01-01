@@ -3,7 +3,6 @@
    and contributions to pages. */
 import type { Author, CollectionPage, Page, PageContribution } from '@rdf-link/object/page'
 import type { Site } from '@rdf-link/object/site'
-import { PAGE } from '@rdf-link/vocabulary'
 import { pagesOf } from '../../site/mod.ts'
 import { html, optional } from '../../utils/markup.ts'
 import { byDateIssued } from '../../utils/order.ts'
@@ -11,6 +10,7 @@ import { isSame } from '../../utils/thing.ts'
 import linkList from './element/link-list.ts'
 import paged from './element/paged.ts'
 import { link, type View } from '../../view/mod.ts'
+import { PAGE } from '../../vocabulary/mod.ts'
 
 export default function authors(page: Page, view: View) {
   // Defaults

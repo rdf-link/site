@@ -2,4 +2,4 @@
 class: https://ns.rdf.link/resource/Translatable
 property:
   language: { datatype: Language }
-  translation: { class: [Translatable, Publishable] }
+  translation: { class: [Translatable, Dereferenceable] }

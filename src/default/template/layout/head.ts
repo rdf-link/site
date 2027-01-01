@@ -1,14 +1,15 @@
 /* The head: the page's title, description and address, for
    browsers, search engines and link previews, its stylesheets and its
    structured data. */
-import { PAGE } from '@rdf-link/vocabulary'
 import { plainText } from '../../../utils/markdown.ts'
 import { attributes, html, optional } from '../../../utils/markup.ts'
 import { nameOf } from '../../../utils/order.ts'
 import articleMetadata from '../element/article-metadata.ts'
 import pageFiles from '../element/page-files.ts'
 import structuredData from '../element/structured-data.ts'
+import { hasAsset, MANIFEST } from '../../../site/mod.ts'
 import type { View } from '../../../view/mod.ts'
+import { PAGE } from '../../../vocabulary/mod.ts'
 
 export default function head(view: View) {
   // Defaults
@@ -39,6 +40,7 @@ export default function head(view: View) {
     <link rel="canonical" href="${canonical}">
     ${site.favicon && html`<link rel="icon"${attributes({ type: site.favicon.format?.mediaType, href: site.local(site.favicon.value) })}>`}
     ${optional`<link rel="apple-touch-icon" sizes="180x180" href="${site.touchIcon && site.local(site.touchIcon.value)}">`}
+    ${hasAsset(site, MANIFEST) && html`<link rel="manifest" href="${MANIFEST}">`}
 
     <meta property="og:title" content="${title}" />
     <meta property="og:description" content="${description}" />

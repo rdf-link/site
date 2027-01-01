@@ -3,13 +3,12 @@ import { readFileSync } from 'node:fs'
 import { readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { test, type TestContext } from 'node:test'
-import { fileURLToPath } from 'node:url'
 import { DataFactory, Parser, Store } from 'n3'
 import { parse, stringify } from 'yaml'
-import { FILE, PAGE as TERMS, RESOURCE, SITE as SITE_TERMS } from '@rdf-link/vocabulary'
 import { problemsInTypes, Types } from '../src/model/mod.ts'
 import { BASE, readLayers, typesIn } from '../src/read/mod.ts'
 import { loadSite, render, SiteError } from '../src/mod.ts'
+import { FILE, PAGE as TERMS, RESOURCE, SITE as SITE_TERMS } from '../src/vocabulary/mod.ts'
 import { folderWith, siteWith } from './fixture.ts'
 
 /* The problems found with an article that has the front matter given */
@@ -43,17 +42,32 @@ test('has a model for every class of the vocabularies, with every property', () 
 })
 
 test('says of each type what the ontologies do', () => {
-  const ontologies = new Store(['file', 'page', 'resource', 'site'].flatMap((name) => new Parser().parse(readFileSync(fileURLToPath(import.meta.resolve(`@rdf-link/ontology/${name}`)), 'utf8')))
+  const ontologies = new Store(['file', 'page', 'resource', 'site'].flatMap((name) => new Parser().parse(readFileSync(new URL(`../ontology/${name}.trig`, import.meta.url), 'utf8')))
     .map(({ subject, predicate, object }) => DataFactory.quad(subject, predicate, object)))
   const NAMESPACE = 'https://ns.rdf.link/'
   const said = (address: string, term: string) => ontologies.getObjects(address, `http://www.w3.org/2000/01/rdf-schema#${term}`, null).map(({ value }) => value).filter((value) => value.startsWith(NAMESPACE))
   for (const type of new Types(typesIn(base).sources).all) {
     if (!type.class.startsWith(NAMESPACE)) continue
-    /* The feed and robots.txt are files too, by their addresses alone */
-    assert.deepEqual(type.parents.map((parent) => parent.class).sort(), said(type.class, 'subClassOf').filter((parent) => !(type.is('Page') && parent === FILE.File)).sort(), type.name)
-    /* Those that have more than one class, or any, say so in their ranges alone */
-    for (const { name, path: address } of type.added) for (const domain of said(address, 'domain')) assert.equal(domain, type.class, `${type.name}: ${name}`)
+    assert.deepEqual(type.parents.map((parent) => parent.class).sort(), said(type.class, 'subClassOf').sort(), type.name)
+    /* Those that have more than one class, or any, say so in their ranges alone. A page with versionOf is a
+       version too */
+    for (const { name, path: address } of type.added) for (const domain of said(address, 'domain')) assert.equal(domain, type.is('Page') && name === 'versionOf' ? RESOURCE.Version : type.class, `${type.name}: ${name}`)
   }
+})
+
+test('has every term of the ontologies in the vocabulary, and no other', () => {
+  for (const [name, terms] of Object.entries({ file: FILE, page: TERMS, resource: RESOURCE, site: SITE_TERMS })) {
+    const namespace = `https://ns.rdf.link/${name}/`
+    const defined = new Parser().parse(readFileSync(new URL(`../ontology/${name}.trig`, import.meta.url), 'utf8'))
+      .filter(({ predicate, subject }) => predicate.value.endsWith('#isDefinedBy') && subject.value !== namespace).map(({ subject }) => subject.value)
+    assert.deepEqual(Object.values(terms).sort(), defined.sort(), name)
+    for (const [key, address] of Object.entries(terms)) assert.equal(address, namespace + key)
+  }
+})
+
+test('finds dates of publication that are not in order, or several', async (t) => {
+  assert.deepEqual(await problems(t, 'publishStartDate: 2026-01-02\npublishEndDate: 2026-01-02'), ['publishEndDate, 2026-01-02, is not after publishStartDate, 2026-01-02'])
+  assert.deepEqual(await problems(t, 'isPublished: [true, true]'), ['isPublished must have a single value'])
 })
 
 test('has the formats of the vocabulary, but for its other terms', () => {
@@ -244,7 +258,7 @@ test('checks the other files, and lists the problems of all', async (t) => {
 test("finds mistakes in collections, and in the site's own data", async (t) => {
   assert.deepEqual(await problems(t, '', {
     'data/collection.yml': 'event: { title: Events, memberType: Event }\nplace: { title: Places, memberType: Place }\n',
-    'model/event.yml': 'class: https://schema.org/Event\nsubClassOf: Describable\n',
+    'model/event.yml': 'class: https://schema.org/Event\ninclude: Describable\n',
     'data/event.yml': 'launch: { titel: Launch }\n',
     'data/page-series.yml': 'event: { title: Events, page: /two }\n',
   }).then((found) => found.map((problem) => problem.replace(/(memberType must be one of).*/, '$1'))), [
@@ -270,7 +284,7 @@ test("finds mistakes in the site's own types, their entries and templates", asyn
     "model/event.yml: property: title: it has this from Describable already, so it can't have another datatype",
     'model/event.yml: property: start-date: must be a name of letters and digits, starting with a lowercase letter',
     'model/event.yml: property: seats: path must be a full address, such as https://schema.org/startDate',
-    'model/event.yml: property: seats: datatype must be one of Boolean, Date, Integer, LangString, Language, Markdown, Number, PositiveInteger, Text, Url, not "Whole"',
+    'model/event.yml: property: seats: datatype must be one of Boolean, Date, Integer, Json, LangString, Language, Markdown, Number, PositiveInteger, Text, Url, not "Whole"',
     'model/event.yml: property: venue: needs a datatype or a class, and only one of them',
     'model/event.yml: property: talk: needs a datatype or a class, and only one of them',
     'model/my_place.yml: its name, My_place, must have only letters and digits, and start with a capital letter, such as MusicEvent',
@@ -278,7 +292,7 @@ test("finds mistakes in the site's own types, their entries and templates", asyn
   await assert.rejects(siteWith(t, { 'template/party.js': 'export const party = 1\n' }), /template\/party\.js must export a function by default/)
   assert.deepEqual(await problems(t, '', {
     ...collection,
-    'model/event.yml': 'class: https://schema.org/Event\nsubClassOf: [Describable, Identifiable]\nproperty:\n  startDate: { path: https://schema.org/startDate, datatype: Date, minCount: 1, maxCount: 1 }\n  page: { path: https://example.com/page, class: Page }\n  seats: { path: https://example.com/seats, datatype: Number, maxCount: 1 }\n',
+    'model/event.yml': 'class: https://schema.org/Event\ninclude: [Describable, Identifiable]\nproperty:\n  startDate: { path: https://schema.org/startDate, datatype: Date, minCount: 1, maxCount: 1 }\n  page: { path: https://example.com/page, class: Page }\n  seats: { path: https://example.com/seats, datatype: Number, maxCount: 1 }\n',
     'data/event.yml': 'launch: { title: Launch, seats: many }\nparty: { title: Party, startDate: March, place: London }\n',
   }), [
     'data/event.yml: launch: seats must be a number, not "many"',
@@ -290,7 +304,7 @@ test("finds mistakes in the site's own types, their entries and templates", asyn
 test('takes as many values as minCount and maxCount say, and any number without them', async (t) => {
   const event = (counts: string, entry: string) => problems(t, '', {
     'data/collection.yml': 'event: { title: Events, memberType: Event }\n',
-    'model/event.yml': `class: https://schema.org/Event\nsubClassOf: [Describable, Identifiable]\nproperty:\n  speaker: { path: https://example.com/speaker, datatype: Text${counts} }\n`,
+    'model/event.yml': `class: https://schema.org/Event\ninclude: [Describable, Identifiable]\nproperty:\n  speaker: { path: https://example.com/speaker, datatype: Text${counts} }\n`,
     'data/event.yml': `launch: { title: Launch${entry} }\n`,
   })
   for (const entry of ['', ', speaker: Ada', ', speaker: [Ada, Bob, Eve]']) assert.deepEqual(await event('', entry), [])
@@ -342,7 +356,7 @@ test('finds collections and templates that are not there', async (t) => {
     'page/b.md: collection names /#collection-events, which is not on this site',
   ])
   assert.deepEqual(await problems(t, 'template: hero'), [
-    'template names hero, which is not one of article, articles, authors, bookmarks, changelog, collection, favicon, feed, html, list, md, page, robots, series, shapes, sitemap, ttl',
+    'template names hero, which is not one of article, articles, authors, bookmarks, changelog, collection, favicon, feed, html, list, manifest, md, page, robots, series, service-worker, shapes, sitemap, ttl',
   ])
   assert.deepEqual(await problems(t, '', {
     'page/two.md': '---\ntype: Article\ntitle: Two\n---\n\n{{ list authors }}\n\n{{ list article limt=5 }}\n\n{{ list article limit=0 }}\n\n{{ lst article }}\n\n`{{ list code }}`\n',
@@ -350,7 +364,7 @@ test('finds collections and templates that are not there', async (t) => {
     'page/two.md: lists authors, which is not a collection, or a series, of this site',
     'page/two.md: lists article with limt, but only limit can follow its name',
     'page/two.md: lists article with limit=0, which must be a whole number, from 1',
-    'page/two.md: names the template lst, which is not one of article, articles, authors, bookmarks, changelog, collection, favicon, feed, html, list, md, page, robots, series, shapes, sitemap, ttl. Did you mean list?',
+    'page/two.md: names the template lst, which is not one of article, articles, authors, bookmarks, changelog, collection, favicon, feed, html, list, manifest, md, page, robots, series, service-worker, shapes, sitemap, ttl. Did you mean list?',
   ])
 })
 
@@ -377,7 +391,7 @@ test('says which file has a language, or a prefix, that RDF has no place for', a
 
 test('gives a property the address of its name, after that of the class, without a path', async (t) => {
   const { types } = await siteWith(t, {
-    'model/event.yml': 'class: https://example.com/terms#Event\nsubClassOf: Describable\nproperty: { startDate: { datatype: Date }, place: { path: "https://schema.org/location", datatype: Text } }\n',
+    'model/event.yml': 'class: https://example.com/terms#Event\ninclude: Describable\nproperty: { startDate: { datatype: Date }, place: { path: "https://schema.org/location", datatype: Text } }\n',
     'data/event.yml': 'launch: { title: Launch }\n',
   })
   assert.deepEqual(types.get('Event')!.own.map(({ path: address }) => address), ['https://example.com/terms#startDate', 'https://schema.org/location'])
@@ -417,7 +431,7 @@ test('finds links in Markdown that name nothing', async (t) => {
 })
 
 test('reads a site from its site.yml, which links to its other files', async (t) => {
-  const EVENT = { 'model/event.yml': 'class: https://schema.org/Event\nsubClassOf: Describable\n', 'data/event.yml': 'launch: { title: Launch }\n' }
+  const EVENT = { 'model/event.yml': 'class: https://schema.org/Event\ninclude: Describable\n', 'data/event.yml': 'launch: { title: Launch }\n' }
   const files = (type: string) => ({ 'site.yml': `title: Test\nurl: https://example.org\ntype:\n  Article: { source: page }\n  File: { source: data/asset.yml }\n  Author: { source: data/author.yml }\n  PageSeries: { source: data/page-series.yml }\n  Reference: { source: data/reference.yml }\n${type}`, ...EVENT })
   const site = (type: string) => problems(t, '', files(type))
   assert.deepEqual(await site('  Event: { model: model/event.yml, source: data/event.yml }\n'), [])
@@ -436,7 +450,7 @@ test('reads a site from its site.yml, which links to its other files', async (t)
 test('is based on every site, or on another', async (t) => {
   const under = await folderWith(t, {
     'site.yml': 'title: Under\nurl: https://example.org\nnamespacePrefix: under\nnamespaceUri: https://example.org/\n',
-    'model/event.yml': 'class: https://schema.org/Event\nsubClassOf: Describable\n',
+    'model/event.yml': 'class: https://schema.org/Event\ninclude: Describable\n',
     'data/event.yml': 'launch: { title: Launch }\nparty: { title: Party }\n',
     'data/collection.yml': 'event: { title: Events, memberType: Event }\n',
     'template/page.js': 'export default (page, { html }) => html`<p>Under</p>`\n',

@@ -57,7 +57,7 @@ export class Property {
   get term(): object {
     return {
       '@id': this.path,
-      ...(this.datatype === 'LangString' ? { '@container': '@language' } : { '@type': this.kind?.datatypes[0] ?? '@id' }),
+      ...(this.datatype === 'LangString' ? { '@container': '@language' } : this.datatype === 'Json' ? { '@type': '@json' } : { '@type': this.kind?.datatypes[0] ?? '@id' }),
       ...(this.isOrdered && { '@container': '@list' }),
     }
   }

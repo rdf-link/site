@@ -4,7 +4,7 @@
 [![CI](https://github.com/rdf-link/site/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/rdf-link/site/actions/workflows/ci.yml?query=branch%3Amain)
 [![MIT license](https://img.shields.io/npm/l/@rdf-link/site)](https://github.com/rdf-link/site/blob/main/LICENSE)
 
-Builds a website from a folder of Markdown pages and data, described with the RDF Link [ontologies](https://github.com/rdf-link/ontology).
+Builds a website from a folder of Markdown pages and data, described with the RDF Link [ontologies](ontology).
 
 ## Use
 
@@ -19,7 +19,7 @@ site serve
 site build path/to/config path/to/public
 ```
 
-Pages with `published: false` are left out, as are those with a `dateIssued` in the future. To include the latter, add `--mode dev`.
+Pages that [aren't published](#publication) are left out. To include those that only their dates leave out, add `--mode dev`.
 
 
 ## Configuration
@@ -47,6 +47,7 @@ By convention, its files are in these folders, all optional:
 | `model` | What the site's own types are |
 | `object` | What the site adds to the objects of a type |
 | `template` | Templates |
+| `query` | SPARQL queries of [collections](#collections-from-a-query) |
 | `asset` | Sources of files, such as images |
 
 
@@ -147,6 +148,22 @@ A property left empty counts as set, so it turns off what comes after. The order
 Defaults are only configuration, so the RDF of the site doesn't have them: each page has the properties that it ends up with.
 
 
+## Publication
+
+A page is published, unless it says otherwise:
+
+```yaml
+publishStartDate: 2027-03-01
+publishEndDate: 2027-04-01T09:00Z
+```
+
+- `publishStartDate`: when it starts to be published, optional. By default, its `dateIssued`, if it has one.
+- `publishEndDate`: when it stops, optional. A date without a time is the start of that day, in UTC, so this is the first day that the page isn't there.
+- `isPublished`: `true` or `false`, whatever the dates, for a page that doesn't need any.
+
+The dates are compared with the time of the build, so a page only appears, or goes, with the next build after them.
+
+
 ## Several languages
 
 The `title`, `description` and `imageDescription` of the site, and those of pages, can have one text for each language, by its tag:
@@ -194,6 +211,32 @@ This package declares files of its own in the same way, in `src/default/data/ass
 Templates get all of them as `site.assets`, each with its `url` and `format`.
 
 
+## Without JavaScript
+
+Every page is whole as HTML, and its scripts only add to it. Its `body` has the class `nojs`, which a script removes before anything shows, so a stylesheet can have rules for readers without JavaScript:
+
+```css
+.nojs .needs-script {
+  display: none;
+}
+```
+
+
+## Web app
+
+The same pages are a progressive web app, in browsers that support it, over HTTPS or on `localhost`:
+
+- `/manifest.json` lets readers install the site as an app, with its `title`, `description`, `themeColor`, `favicon` and `touchIcon`. Some browsers only offer to with a large icon, so the `favicon` is best an SVG.
+- `/service-worker.js` keeps a copy of each page and file that a reader opens, and shows it when there is no connection. With a connection, everything is from the network, so nothing is out of date. Pages never opened before show `/offline`, and search only finds what it has loaded before.
+
+Both are [files](#files) that a site can replace, or do without, in `data/asset.yml`:
+
+```yaml
+/manifest.json:
+/service-worker.js:
+```
+
+
 ## Formats of pages
 
 A page is available as HTML, and as Markdown and Turtle too when its `format` says so, by extension. [`pageDefaults`](#page-defaults) can say it for every page, or for some:
@@ -228,6 +271,7 @@ Every site has these pages, which are in this package's `src/default`:
 | `/series` | Every series, with its pages |
 | `/bookmarks` | The pages that a reader has bookmarked |
 | `/404` | The page for missing addresses, with links to the homepage and articles |
+| `/offline` | What the [web app](#web-app) shows for a page that it can't, without a connection |
 | `/feed.xml` | Atom feed of the latest articles |
 | `/robots.txt` | Rules for crawlers |
 | `/sitemap.xml` | Every page, except those with `inSitemap: false`, as earlier versions have |
@@ -258,7 +302,7 @@ Every crawler may, `"*"`, unless `allowedUserAgent` says which. Those with no ru
   disallowedUserAgent: "*"
 ```
 
-The 404 page is never in lists, the feed, search or the sitemap, even one of your own, such as `page/404.md`. Give it `type: Page`, as it would be an `Article` otherwise.
+The 404 and offline pages are never in lists, the feed, search or the sitemap, even those of your own, such as `page/404.md`. Give them `type: Page`, as each would be an `Article` otherwise.
 
 
 ## References
@@ -414,13 +458,86 @@ Each has the properties of its type, and needs those that have a `minCount`.
 An entry for one of the default collections changes its title or description, and one left empty removes it.
 
 
+### Collections from a query
+
+The members of a dynamic collection are the results of a SPARQL query, which the browser of each reader runs, so that they are always up to date. In `site.yml`, link to the endpoints and to the collections:
+
+```yaml
+type:
+  DynamicCollection: { source: data/dynamic-collection.yml }
+  Endpoint: { source: data/endpoint.yml }
+```
+
+Each endpoint is an entry of `data/endpoint.yml`, by name, which any number of collections can use:
+
+```yaml
+volunteering:
+  title: Volunteering data
+  url: https://sparql.volunteeringdata.io/sparql
+```
+
+- `url`: the full address of the SPARQL endpoint, which has to allow requests from other sites (CORS).
+- `title` and `description`: optional.
+
+Each collection is one of `data/dynamic-collection.yml`:
+
+```yaml
+opportunity:
+  title: Volunteer in Midlothian
+  memberType: Opportunity
+  endpoint: volunteering
+  query: query/opportunity.rq
+  parameter:
+    localAuthority: Midlothian
+```
+
+- `memberType`: the type of the results. It needs a [model](#your-own-types), but no `source`. They show with its `template`, or else like any other entry, in the order of its `orderBy`.
+- `endpoint`: the name of the endpoint.
+- `query`: a file of the `query` folder.
+- `parameter`: the values of the parameters of the query, by name, optional.
+
+The query is a `CONSTRUCT`, whose results have the class and the properties of the model. A parameter is a variable that starts with a `$`:
+
+```sparql
+PREFIX : <https://ns.volunteeringdata.io/>
+PREFIX resource: <https://ns.rdf.link/resource/>
+
+CONSTRUCT { ?activity a :Activity ; resource:title ?title }
+WHERE {
+  ?activity a :Activity ; :title ?title .
+  FILTER(CONTAINS(LCASE(?title), LCASE($keyword)))
+}
+```
+
+`title` and `description` are `resource:title` and `resource:description`, and a property of your own has the `path` that its model gives it.
+
+The collection shows as any other does, on a [collection page](#collection-pages), with its `pageSize`, or with `{{ list opportunity limit=3 }}`. That can give parameters other values, without spaces: `{{ list opportunity limit=3 localAuthority=Falkirk }}`.
+
+A parameter left empty is for the reader to give. A form asks for it, by its name in words, such as Local authority, and the address of the page then has it, such as `/search?localAuthority=Falkirk`:
+
+```yaml
+  parameter:
+    localAuthority:
+```
+
+What a reader gives is text, so a query that needs a number converts it: `xsd:double($latitude)`. Parameters are put in the query as RDF values, so they can't change the rest of it.
+
+- The template, and the [`object`](#objects) of the type, run in the browser. They can't import anything that needs Node.js, and their `site` and `page` only have the results, not the rest of the site.
+- Results aren't checked against the model, so a template has to do without what may be missing. HTML in their Markdown shows as text.
+- The `list` template of the type isn't used.
+- The results aren't in the search, the RDF or the structured data of the site, and need JavaScript.
+- The RDF of the site has the query itself, with the collection, a [`page:DynamicCollection`](ontology/page.trig): its `page:endpoint`, a `resource:Endpoint` with a `resource:url`, the text of its `page:query`, and its `page:parameter` as `rdf:JSON`. So don't put secrets in any of them.
+
+The `<query-list>` component does this, in `/js/query-list.js`. Only a site with such a collection has it, and only pages that show one load it.
+
+
 ### Your own types
 
 Each has a model, which `site.yml` links to:
 
 ```yaml
 class: https://schema.org/Event
-subClassOf: [Describable, Identifiable]
+include: [Describable, Identifiable]
 property:
   title:
     minCount: 1
@@ -437,10 +554,11 @@ property:
 ```
 
 - `class`: the full address of the class.
-- `subClassOf`: one or more types that it has the properties of too, by name, optional. `Describable` has `title`, `description` and `tag`, and `Page` has [all that a page can have](#your-own-types-of-page).
+- `include`: one or more types that it has the properties of too, by name, optional. `Describable` has `title`, `description` and `tag`.
+- `subClassOf`: one or more types that it is a kind of, by name, optional, as a recipe here is [a page](#your-own-types-of-page). It has their properties too, and the shapes of the site say that its class is a subclass of theirs, so use `include` for a class of another vocabulary that only takes some properties.
 - `property`: its properties, by name, in the order they show, optional. Each has:
   - `path`: its full address, optional. By default, it is its name after what the address of the class starts with, such as `https://schema.org/startDate`.
-  - `datatype`: `Boolean`, `Date`, `Integer`, `LangString`, `Language`, `Markdown`, `Number`, `PositiveInteger`, `Text` or `Url`. A `LangString` can be in several languages, and a `Language` is the tag of one.
+  - `datatype`: `Boolean`, `Date`, `Integer`, `Json`, `LangString`, `Language`, `Markdown`, `Number`, `PositiveInteger`, `Text` or `Url`. A `LangString` can be in several languages, a `Language` is the tag of one, and `Json` is values by name, as they are.
   - `class`: instead of a `datatype`, the type of the things that its values name, such as `Page`, `File` or `Author`.
   - `minCount`: the fewest values it can have, optional. By default, none: with `1`, every entry needs it.
   - `maxCount`: the most values it can have, optional. By default, any number, as a list, or alone if there is one. With `1`, it is never a list.
@@ -608,10 +726,10 @@ The published Markdown ends with the address of each name, so that other tools c
 
 The package is the last of a stack, in which each has a single concern:
 
-1. [`ontology`](https://github.com/rdf-link/ontology) defines the terms.
-1. [`shapes`](https://github.com/rdf-link/shapes) says what the RDF of each class can be, and [`vocabulary`](https://github.com/rdf-link/vocabulary) has the terms as constants.
+1. [`vocabulary`](https://github.com/rdf-link/vocabulary) has the terms of other vocabularies, such as RDF and SHACL, as constants.
+1. [`shapes`](https://github.com/rdf-link/shapes) says what the RDF of each class can be.
 1. [`object`](https://github.com/rdf-link/object) has classes for things described with them, which read and write RDF.
-1. `site`, this package, turns a folder into a knowledge graph, and writes the objects that read it as a website.
+1. `site`, this package, defines the terms that describe sites, turns a folder into a knowledge graph, and writes the objects that read it as a website.
 
 A site is built in steps:
 
@@ -624,6 +742,7 @@ Templates only have the site, an object that reads the graph, and the text of th
 
 Its folders are:
 
+- `ontology`: the ontologies of files, pages, resources and sites, which define the terms.
 - `src`: source of the package.
 - `test`: tests of the package.
 - `dist`: compiled package (not committed).
@@ -639,9 +758,10 @@ In `src`, `cli.ts` is the command, `mod.ts` has what a site's own files, or anot
 - `site`: what there is to publish: the site, and the addresses of its things.
 - `view`: what templates are given to write with.
 - `build`: runs the steps, writes the files to a folder, and serves them locally.
+- `vocabulary`: the terms of the ontologies, as constants.
 - `utils`: shared functions for dates, lists, Markdown, markup and addresses.
 
-To add a property, add it to a model, in `src/default/model`, then show it in a template. Its values are checked by its `datatype`, and by the shapes, in `@rdf-link/shapes`. To add a format of pages, add a template, then name it as the `source` of the format in `src/default/data/format.yml`.
+To add a property, define it in `ontology`, add it to `src/vocabulary` and to a model, in `src/default/model`, then show it in a template. Its values are checked by its `datatype`, and by the shapes, in `@rdf-link/shapes`. To add a format of pages, add a template, then name it as the `source` of the format in `src/default/data/format.yml`.
 
 
 ## Container
@@ -662,6 +782,6 @@ docker run --rm --interactive --tty --publish 8080:8080 --volume "$PWD":/dist --
 
 ## License
 
-This package is released under the [MIT License](LICENSE).
+This package is released under the [MIT License](LICENSE), but for the ontologies, in `ontology`, which are under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 Copyright © 2026 Matthieu Bosquet.

@@ -21,6 +21,8 @@ export interface IPublication {
   /* The Markdown file of each page that has one, by the address of the page, with the front matter
      that it ends up with */
   files: ReadonlyMap<string, { file: string, text: string, values: Record<string, unknown> }>
+  /* Whether what it has is from elsewhere, rather than of the site, so that its markup can't be trusted */
+  isFromElsewhere?: boolean
   /* The graph of each page, by its address: see rdf/graph.ts */
   graphs: ReadonlyMap<string, Store>
   /* The shapes of its own types */

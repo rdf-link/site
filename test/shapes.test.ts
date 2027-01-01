@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { fileURLToPath } from 'node:url'
 import { DataFactory, Parser, Store } from 'n3'
 import { Validator } from 'shacl-engine'
 import { PUBLISHED } from '../src/rdf/mod.ts'
@@ -13,10 +12,13 @@ const FILES = {
   'data/author.yml': 'ada: { authorName: Ada, authorBio: Wrote *programs*., authorLink: link:example }\n',
   'data/collection.yml': 'gig: { title: Gigs, memberType: Gig }\n',
   'data/page.yml': '/feed.xml: { collection: [article, examples] }\n',
+  'data/dynamic-collection.yml': 'found: { title: Found, memberType: Gig, endpoint: example, query: query/gig.rq, parameter: { city: Leith } }\n',
+  'data/endpoint.yml': 'example: { title: Example, url: https://example.com/sparql }\n',
+  'query/gig.rq': 'CONSTRUCT { ?s a <https://schema.org/Event> } WHERE { ?s ?p $city }\n',
   'data/gig.yml': 'launch: { title: Launch, startDate: 2027-03-04T18:00Z, seats: 20, price: 9.5, page: /two, url: https://example.com/gig }\n',
   'data/reference.yml': 'example: { title: Example, target: https://example.com/, tag: Pen, dateCreated: 2026-01-01 }\ntwo: { target: /two, title: Deux, icon: /one.svg }\n',
   'data/page-series.yml': 'examples: { title: Examples, page: [/two, /one] }\n',
-  'model/gig.yml': 'class: https://schema.org/Event\nsubClassOf: [Describable, Identifiable]\nproperty:\n  url: { path: https://schema.org/url, datatype: Url, maxCount: 1 }\n  startDate: { path: https://schema.org/startDate, datatype: Date, minCount: 1, maxCount: 1 }\n  seats: { path: https://example.com/seats, datatype: Integer }\n  price: { path: https://example.com/price, datatype: Number }\n  page: { path: https://example.com/page, class: Page }\n',
+  'model/gig.yml': 'class: https://schema.org/Event\ninclude: [Describable, Identifiable]\nproperty:\n  url: { path: https://schema.org/url, datatype: Url, maxCount: 1 }\n  startDate: { path: https://schema.org/startDate, datatype: Date, minCount: 1, maxCount: 1 }\n  seats: { path: https://example.com/seats, datatype: Integer }\n  price: { path: https://example.com/price, datatype: Number }\n  page: { path: https://example.com/page, class: Page }\n',
   'model/recipe.yml': 'class: https://schema.org/Recipe\nsubClassOf: Page\nproperty:\n  recipeYield: { path: https://schema.org/recipeYield, datatype: Text, minCount: 1 }\n',
   'page/cake.md': '---\ntype: Recipe\ntitle: Cake\nrecipeYield: For 8\n---\n',
   'page/gigs.md': '---\ntype: CollectionPage\ntitle: Gigs\ncollection: gig\npageSize: 5\n---\n',
@@ -27,6 +29,9 @@ contribution: { author: ada, description: Review }
 about: https://example.com/thing
 dateIssued: 2026-01-01
 dateModified: 2026-01-02T10:00+01:00
+publishStartDate: 2026-01-01
+publishEndDate: 2999-01-01
+versionNumber: "1.0"
 headingStyle: Numbered
 breadcrumb: [/articles, /two]
 image: /img/one.jpg
@@ -79,7 +84,7 @@ const TYPE = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type'
    subclasses, make of each thing */
 function withInferences(data: Store): Store {
   const { namedNode } = DataFactory
-  const ontologies = new Store(['file', 'page', 'resource', 'site'].flatMap((name) => new Parser().parse(readFileSync(fileURLToPath(import.meta.resolve(`@rdf-link/ontology/${name}`)), 'utf8')))
+  const ontologies = new Store(['file', 'page', 'resource', 'site'].flatMap((name) => new Parser().parse(readFileSync(new URL(`../ontology/${name}.trig`, import.meta.url), 'utf8')))
     .map(({ subject, predicate, object }) => DataFactory.quad(subject, predicate, object)))
   /* With what the file ontology says of each format */
   const all = new Store([...data, ...ontologies])
@@ -140,4 +145,11 @@ test("publishes only the shapes of the site's own types, which import the others
   assert.deepEqual(shapes.getObjects(address, 'http://www.w3.org/2002/07/owl#imports', null).map(({ value }) => value),
     ['file', 'page', 'resource', 'site'].map((name) => `https://shape.rdf.link/${name}/0.1.0`))
   assert.deepEqual(shapes.getSubjects('http://www.w3.org/1999/02/22-rdf-syntax-ns#type', 'http://www.w3.org/ns/shacl#NodeShape', null).map(({ value }) => value), [`${address}#Gig`, `${address}#Recipe`])
+})
+
+test('says that a class is a kind of another, but not that it only includes its properties', async (t) => {
+  const shapes = new Store(new Parser().parse(render(await siteWith(t, FILES)).get('shapes.ttl')!))
+  const superclasses = (address: string) => shapes.getObjects(address, SUBCLASS, null).map(({ value }) => value)
+  assert.deepEqual([superclasses('https://schema.org/Event'), superclasses('https://schema.org/Recipe')], [[], [`${PAGE}Page`]])
+  await assert.rejects(siteWith(t, { ...FILES, 'model/gig.yml': 'class: https://schema.org/Event\ninclude: Describabel\n' }), /include must be one of .*Did you mean Describable/)
 })

@@ -1,5 +1,5 @@
 /* Reads the folder of a site as it is written, from its site.yml, which links to every other file but
-   those of the asset and template folders. */
+   those of the asset, query and template folders. */
 import { readFile, readdir } from 'node:fs/promises'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -29,6 +29,7 @@ export interface IWritten {
 export interface ITypeLinks {
   model?: { file: string, values: Values }
   object?: unknown
+  objectFile?: string
   template?: string
   list?: string
   hasSource: boolean
@@ -47,6 +48,8 @@ export interface IFolder {
   templates: Values
   /* The files of the asset folder, such as asset/img/logo.png */
   assets: string[]
+  /* The text of each file of the query folder, such as query/event.rq */
+  queries: Record<string, string>
   problems: string[]
 }
 
@@ -81,7 +84,7 @@ export async function readFolder(folder: string): Promise<IFolder> {
     return [name, {
       /* One that can't be read is a problem already, rather than missing */
       ...(model ? { model: { file: String(model), values: declared ?? {} } } : {}),
-      ...(extension ? { object: extension } : {}),
+      ...(extension ? { object: extension, objectFile: path.resolve(folder, String(object)) } : {}),
       ...(template ? { template: String(template) } : {}),
       ...(listed ? { list: String(listed) } : {}),
       hasSource: list(source).length > 0,
@@ -89,7 +92,7 @@ export async function readFolder(folder: string): Promise<IFolder> {
   }
 
   const types = await Promise.all(Object.entries(asObject('site.yml: type', type ?? {})).map(([name, item]) => readType(name, item)))
-  const [templates, assets, others] = await Promise.all([readTemplates(folder, attempt), listFiles(folder, 'asset', true), Promise.all(LINKED.map((name) => listFiles(folder, name)))])
+  const [templates, assets, queries, others] = await Promise.all([readTemplates(folder, attempt), listFiles(folder, 'asset', true), listFiles(folder, 'query'), Promise.all(LINKED.map((name) => listFiles(folder, name)))])
   problems.push(...others.flat().filter((file) => !linked.includes(file) && !file.endsWith('.d.ts') && !file.endsWith('.map')).map((file) => `${file}: site.yml doesn't link to it, as the model, source or object of a type`))
   return {
     path: folder,
@@ -99,6 +102,7 @@ export async function readFolder(folder: string): Promise<IFolder> {
     written: types.flatMap(([, , written]) => written),
     templates,
     assets,
+    queries: Object.fromEntries(await Promise.all(queries.map(async (file) => [file, await readFile(path.join(folder, file), 'utf8')]))),
     problems,
   }
 }

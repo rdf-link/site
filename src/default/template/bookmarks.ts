@@ -7,11 +7,12 @@ import type { IBookmarkPage } from '../../utils/component.ts'
 import { attributes, html } from '../../utils/markup.ts'
 import { nameOf } from '../../utils/order.ts'
 import { isSame } from '../../utils/thing.ts'
+import { OFFLINE } from '../../utils/url.ts'
 import type { View } from '../../view/mod.ts'
 
 export default function bookmarks(_page: Page, { page, site, types }: View) {
   // Defaults
-  const pages = pagesOf(site).filter((other) => !isSame(other, page)).map((other): IBookmarkPage =>
+  const pages = pagesOf(site).filter((other) => !isSame(other, page) && other.url !== OFFLINE).map((other): IBookmarkPage =>
     ({ url: other.url!, name: nameOf(other) ?? other.url!, type: types.nameOf(other), date: other.dateIssued?.text }))
 
   // Template

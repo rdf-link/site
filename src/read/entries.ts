@@ -3,7 +3,7 @@
    those of the base included, and its defaults. What only follows from them is added after: see
    derive.ts. */
 import type { Type, Types } from '../model/mod.ts'
-import { timestamp } from '../utils/date.ts'
+import { isDate, timestamp } from '../utils/date.ts'
 import { list } from '../utils/list.ts'
 import { isObject } from '../utils/object.ts'
 import { extensionOf, fileUrl, pageUrl, versionUrl } from '../utils/url.ts'
@@ -13,9 +13,10 @@ import { Names, namespaceOf } from './names.ts'
 import { withChangelogs } from './changelog.ts'
 import { withDefaults } from './page-defaults.ts'
 import { placeOf } from './place.ts'
+import { withQueryScript } from './query.ts'
 import { withVersionOf } from './versions.ts'
 
-/* dev has the pages with a dateIssued in the future too */
+/* dev has the pages that are only published at other times too */
 export type Mode = 'dev' | 'prod'
 
 export interface IEntry {
@@ -87,7 +88,7 @@ export function entriesFrom(layers: IFolder[], types: Types, mode: Mode): IEntri
   /* So are the versions of a page that is */
   const isLeftOut = ({ values: { versionOf } }: IEntry) => Boolean(versionOf) && leftOut.some(({ id }) => id === names.resolve(String(versionOf)))
   const versions = entries.filter(isLeftOut).map(({ id, name, values: { versionOf } }): ILeftOut => ({ id, url: name, reason: `${versionOf}, which it is a version of, is left out`, names: [name] }))
-  return withChangelogs(withoutLeftOut({ types, names, site, entries: entries.filter((entry) => !isLeftOut(entry)), leftOut: [...leftOut, ...versions] }), defaultsFor)
+  return withChangelogs(withQueryScript(withoutLeftOut({ types, names, site, entries: entries.filter((entry) => !isLeftOut(entry)), leftOut: [...leftOut, ...versions] })), defaultsFor)
 }
 
 /* What the layers say of each thing, together, with what the site itself has first. A Markdown page is a thing
@@ -123,10 +124,17 @@ function entryFrom(shown: (IWritten & { level: number })[], source: Type, types:
   return { id: '', type, file, name: url, values: { ...values, url }, written: written!, level, text }
 }
 
-function reasonToLeaveOut({ dateIssued, published }: Values, mode: Mode): string | undefined {
-  if (published === false) return 'published is false'
-  const isLater = typeof dateIssued === 'string' && timestamp(dateIssued) > Date.now()
-  return mode === 'prod' && isLater ? `its dateIssued, ${dateIssued}, is in the future` : undefined
+/* Whether it is published is what it says, or else follows from its dates, and the time. Without a date that it
+   starts on, that is when it is issued */
+function reasonToLeaveOut({ dateIssued, isPublished, publishEndDate, publishStartDate }: Values, mode: Mode): string | undefined {
+  if (isPublished === false) return 'isPublished is false'
+  if (isPublished === true || mode === 'dev') return undefined
+  /* A mistake, which a page that is left out couldn't be found to have */
+  if (isDate(publishStartDate) && isDate(publishEndDate) && timestamp(publishEndDate) <= timestamp(publishStartDate)) return undefined
+  const isLater = (date: unknown) => typeof date === 'string' && timestamp(date) > Date.now()
+  const [key, start] = publishStartDate ? ['publishStartDate', publishStartDate] : ['dateIssued', dateIssued]
+  if (isLater(start)) return `its ${key}, ${start}, is in the future`
+  return typeof publishEndDate === 'string' && timestamp(publishEndDate) <= Date.now() ? `its publishEndDate, ${publishEndDate}, has passed` : undefined
 }
 
 /* Nothing refers to what is left out, or has a reference to it */

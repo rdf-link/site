@@ -20,6 +20,7 @@
     - asset/css/numbered-headings.css
     - asset/css/page-breadcrumb.css
     - asset/css/page-links.css
+    - asset/css/query-list.css
     - asset/css/search.css
     - asset/css/series.css
     - asset/css/swatch.css
@@ -37,6 +38,10 @@
 /icon/github.svg: { source: asset/icon/github.svg }
 /icon/rss.svg: { source: asset/icon/rss.svg }
 /icon/up.svg: { source: asset/icon/up.svg }
+
+# What makes the site a web app, which can be installed, and read without a connection
+/manifest.json: { source: template/manifest.ts }
+/service-worker.js: { source: template/service-worker.ts }
 
 # The shapes of the site's own types, for its Turtle
 /shapes.ttl: { source: template/shapes.ts }

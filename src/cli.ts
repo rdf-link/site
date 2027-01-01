@@ -7,7 +7,7 @@
 
    The source is config by default, and the output public. The mode is prod by
    default, which leaves out the pages with a dateIssued in the future: dev has
-   them. Both leave out those with published: false. */
+   them. Both leave out those with isPublished: false. */
 import path from 'node:path'
 import { parseArgs } from 'node:util'
 import { build, serve, SiteError, type IBuildOptions, type Mode } from './mod.ts'
