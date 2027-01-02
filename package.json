@@ -68,6 +68,7 @@
   "devDependencies": {
     "@types/n3": "^1.26.6",
     "@types/node": "^26",
+    "mermaid": "^13.0.0",
     "typescript": "^7"
   },
   "overrides": {

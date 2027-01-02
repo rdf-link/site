@@ -1,0 +1,14 @@
+# The documentation, in the order to read it in
+guide:
+  title: Documentation
+  description: How to make a site with this package, and how it works.
+  page:
+    - configuration
+    - pages
+    - versions
+    - collections
+    - types
+    - templates
+    - files
+    - model
+    - architecture

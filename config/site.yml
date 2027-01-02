@@ -1,0 +1,20 @@
+# The documentation of this package, as a site, which npm start serves here
+base: "@rdf-link/site"
+
+title: Site
+description: Builds a website from a folder of Markdown pages and data, described with the RDF Link ontologies.
+url: http://localhost:8080
+
+footerNavigation:
+  - documentation
+
+pageDefaults:
+  language: en-GB
+  override:
+    targetClass: Article
+    outlineMinLevel: 2
+
+type:
+  Article: { source: page }
+  File: { source: data/asset.yml }
+  PageSeries: { source: data/page-series.yml }

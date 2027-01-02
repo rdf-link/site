@@ -1,15 +1,18 @@
-# The model
+---
+title: The model
+description: "What a site is made of, in pictures: its classes, what each can have, and how they link to each other."
+dateIssued: 2027-01-02
+script: /js/diagram.js
+---
 
-What a site is made of, in pictures: its classes, what each can have, and how they link to each other.
-
-The terms are defined in four [ontologies](ontology), and this page is a map of them:
+The terms are defined in four [ontologies](https://github.com/rdf-link/site/tree/main/ontology), and this page is a map of them:
 
 | Prefix | Ontology | What it describes |
 | --- | --- | --- |
-| `resource:` | [`ontology/resource.trig`](ontology/resource.trig) | What things have in common, such as titles, dates and versions |
-| `file:` | [`ontology/file.trig`](ontology/file.trig) | Files and their formats |
-| `page:` | [`ontology/page.trig`](ontology/page.trig) | Pages, and what goes with them: authors, collections and series |
-| `site:` | [`ontology/site.trig`](ontology/site.trig) | The site itself |
+| `resource:` | [`ontology/resource.trig`](https://github.com/rdf-link/site/blob/main/ontology/resource.trig) | What things have in common, such as titles, dates and versions |
+| `file:` | [`ontology/file.trig`](https://github.com/rdf-link/site/blob/main/ontology/file.trig) | Files and their formats |
+| `page:` | [`ontology/page.trig`](https://github.com/rdf-link/site/blob/main/ontology/page.trig) | Pages, and what goes with them: authors, collections and series |
+| `site:` | [`ontology/site.trig`](https://github.com/rdf-link/site/blob/main/ontology/site.trig) | The site itself |
 
 In the diagrams, each ontology has its colour:
 
@@ -23,7 +26,6 @@ flowchart LR
     classDef resource fill:#1f6b45,stroke:#144a2f,color:#ffffff
     classDef other fill:#5a5f66,stroke:#3d4146,color:#ffffff
 ```
-
 
 ## At a glance
 
@@ -62,7 +64,7 @@ flowchart TD
 
 **What something is**: a `Page`, an `Author`, a `File`. Things on a site have one of these as their type.
 
-**What something can have**: a class whose name ends in `-able`, such as `Datable` or `Versionable`. Each comes with a few properties, and its subclasses can have them too. They are optional: a page is `Translatable` even without a translation. What a thing *must* have, such as a page its title, is for the [shapes](shapes).
+**What something can have**: a class whose name ends in `-able`, such as `Datable` or `Versionable`. Each comes with a few properties, and its subclasses can have them too. They are optional: a page is `Translatable` even without a translation. What a thing *must* have, such as a page its title, is for the [shapes](https://github.com/rdf-link/site/tree/main/shapes).
 
 
 ## What things can have
@@ -243,6 +245,7 @@ For example, this collection has its members from a query:
     resource:title "Volunteering Data"@en-gb ;
     resource:url "https://sparql.volunteeringdata.io/sparql"^^xsd:anyURI .
 ```
+
 
 ### Order
 

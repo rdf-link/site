@@ -1,0 +1,2 @@
+# Draws the diagrams of the pages that name it as their script
+/js/diagram.js: { source: asset/js/diagram.ts }
