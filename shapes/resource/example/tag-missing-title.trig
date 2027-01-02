@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: CC-BY-4.0
+# SPDX-FileCopyrightText: 2026 Matthieu Bosquet
+
+## Namespaces
+prefix resource:        <https://ns.rdf.link/resource/>
+prefix sh:              <http://www.w3.org/ns/shacl#>
+
+
+## Graph: fails TagShape, as it has no title
+<https://example.rdf.link/resource-examples/tag-missing-title/0.1.0> {
+    <https://example.rdf.link/resource-examples/tag-missing-title/0.1.0>
+        sh:shapesGraph <https://shape.rdf.link/resource/0.1.0> .
+
+    ## Resources
+    <urn:link:example:tag:help>
+        a resource:Tag ;
+        resource:identifier "help" ;
+    .
+}

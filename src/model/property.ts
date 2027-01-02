@@ -23,14 +23,12 @@ export class Property {
   readonly label: string
   readonly min: number
   readonly max: number
-  /* Whether its values are in order */
-  readonly isOrdered: boolean
   /* Whether it is worked out from the rest of the site, rather than written */
   readonly isDerived: boolean
   /* Whether only this package needs it, so that no Turtle has it */
   readonly isInternal: boolean
 
-  constructor(name: string, { class: classes, datatype, derived, internal, label, maxCount, minCount, ordered, path }: Declaration) {
+  constructor(name: string, { class: classes, datatype, derived, internal, label, maxCount, minCount, path }: Declaration) {
     this.name = name
     this.path = String(path)
     this.datatype = datatype as Datatype | undefined
@@ -38,7 +36,6 @@ export class Property {
     this.label = String(label ?? inWords(name))
     this.min = Number(minCount ?? 0)
     this.max = Number(maxCount ?? Infinity)
-    this.isOrdered = ordered === true
     this.isDerived = derived === true
     this.isInternal = internal === true
   }
@@ -58,7 +55,6 @@ export class Property {
     return {
       '@id': this.path,
       ...(this.datatype === 'LangString' ? { '@container': '@language' } : this.datatype === 'Json' ? { '@type': '@json' } : { '@type': this.kind?.datatypes[0] ?? '@id' }),
-      ...(this.isOrdered && { '@container': '@list' }),
     }
   }
 

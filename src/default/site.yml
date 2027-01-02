@@ -57,6 +57,9 @@ pageDefaults:
 #             type that it is a subclass of
 #   list      What shows several, on the page of a collection of them, by the name of a template too.
 #             By default, a list of links
+#   stylesheet, script
+#             Those that only the pages that show things of the type load, by their addresses, each
+#             one or several. By default, those of the type that it is a subclass of
 #   object    A file that adds to the objects that templates have of it
 type:
   # Pages. One without Markdown is in data/page.yml
@@ -70,7 +73,6 @@ type:
   # What goes with them
   Author: { model: model/author.yml, source: data/author.yml, list: authors }
   Collection: { model: model/collection.yml, source: data/collection.yml }
-  DynamicCollection: { model: model/dynamic-collection.yml }
   Endpoint: { model: model/endpoint.yml }
   ExternalReference: { model: model/external-reference.yml }
   File: { model: model/file.yml, source: data/asset.yml }
@@ -83,17 +85,22 @@ type:
   Reference: { model: model/reference.yml, source: data/reference.yml }
   SearchFilter: { model: model/search-filter.yml, source: data/search-filter.yml }
   Site: { model: model/site.yml }
-  Version: { model: model/version.yml }
+  Tag: { model: model/tag.yml }
 
   # What things can be, each with the properties for it, which the others are subclasses of
   Class: { model: model/class.yml }
+  Concept: { model: model/concept.yml }
   Datable: { model: model/datable.yml }
   Dereferenceable: { model: model/dereferenceable.yml }
   Describable: { model: model/describable.yml }
   Identifiable: { model: model/identifiable.yml }
+  Orderable: { model: model/orderable.yml }
+  OrderDirection: { model: model/order-direction.yml }
+  Ordering: { model: model/ordering.yml }
   Publishable: { model: model/publishable.yml }
   Queryable: { model: model/queryable.yml }
   Referenceable: { model: model/referenceable.yml }
   Resource: { model: model/resource.yml }
+  Taggable: { model: model/taggable.yml }
   Translatable: { model: model/translatable.yml }
   Versionable: { model: model/versionable.yml }

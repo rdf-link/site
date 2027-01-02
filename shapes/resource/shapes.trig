@@ -1,0 +1,379 @@
+# SPDX-License-Identifier: CC-BY-4.0
+# SPDX-FileCopyrightText: 2026 Matthieu Bosquet
+
+## Namespaces
+prefix :                <https://shape.rdf.link/resource/>
+prefix o:               <https://ns.rdf.link/ontology/>
+prefix owl:             <http://www.w3.org/2002/07/owl#>
+prefix rdf:             <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+prefix rdfs:            <http://www.w3.org/2000/01/rdf-schema#>
+prefix resource:        <https://ns.rdf.link/resource/>
+prefix sh:              <http://www.w3.org/ns/shacl#>
+prefix xsd:             <http://www.w3.org/2001/XMLSchema#>
+
+
+## Graph
+<https://shape.rdf.link/resource/0.1.0> {
+    ## Ontology
+    <https://shape.rdf.link/resource/>
+        a owl:Ontology ;
+        rdfs:isDefinedBy <https://shape.rdf.link/resource/> ;
+        rdfs:seeAlso <https://shapes.rdf.link/resource/> ;
+        owl:imports <https://ns.rdf.link/resource/0.1.0> ;
+        owl:versionInfo "0.1.0" ;
+        owl:versionIRI <https://shape.rdf.link/resource/0.1.0> ;
+        owl:deprecated false ;
+        o:hasCurrentVersion <https://shape.rdf.link/resource/0.1.0> ;
+        o:title "Shapes for describing what resources have in common in RDF Link"@en, "Formes pour décrire ce que des ressources ont en commun avec RDF Link"@fr, "Formas para describir lo que los recursos tienen en común con RDF Link"@es, "Formas para descrever o que os recursos têm em comum com RDF Link"@pt ;
+        o:creator [
+            o:creatorName "Matthieu Bosquet" ;
+        ] ;
+        o:description "SHACL shapes that check the identifiers, addresses, dates, titles, languages, publication, endpoints, references and versions of resources of any kind."@en, "Des formes SHACL qui vérifient les identifiants, adresses, dates, titres, langues, publication, points d'accès, références et versions de ressources de toute sorte."@fr, "Formas SHACL que comprueban los identificadores, direcciones, fechas, títulos, idiomas, publicación, puntos de acceso, referencias y versiones de recursos de cualquier tipo."@es, "Formas SHACL que verificam os identificadores, endereços, datas, títulos, idiomas, publicação, pontos de acesso, referências e versões de recursos de qualquer tipo."@pt ;
+        o:created "2026-12-27"^^xsd:date ;
+        o:issued "2026-12-27"^^xsd:date ;
+        o:modified "2027-01-01"^^xsd:date ;
+        o:license <https://creativecommons.org/licenses/by/4.0/> ;
+        o:copyrightNotice "© 2026 Matthieu Bosquet" ;
+        o:language
+            <http://publications.europa.eu/resource/authority/language/ENG>,
+            <http://publications.europa.eu/resource/authority/language/FRA>,
+            <http://publications.europa.eu/resource/authority/language/SPA>,
+            <http://publications.europa.eu/resource/authority/language/POR> ;
+        o:preferredNamespacePrefix "resource-shapes" ;
+        o:preferredNamespaceUri "https://shape.rdf.link/resource/"^^xsd:anyURI ;
+    .
+
+
+    ## Shapes
+    :DatableShape
+        a sh:NodeShape ;
+        sh:targetClass resource:Datable ;
+        sh:targetSubjectsOf
+            resource:dateCreated,
+            resource:dateIssued,
+            resource:dateModified ;
+        rdfs:isDefinedBy <https://shape.rdf.link/resource/> ;
+        rdfs:label "Datable shape"@en, "Forme de ressource datable"@fr, "Forma de recurso fechable"@es, "Forma de recurso datável"@pt ;
+        rdfs:comment "The constraints on the dates of a resource."@en, "Les contraintes sur les dates d'une ressource."@fr, "Las restricciones sobre las fechas de un recurso."@es, "As restrições sobre as datas de um recurso."@pt ;
+        sh:property [
+            sh:path resource:dateCreated ;
+            sh:name "date created"@en, "date de création"@fr, "fecha de creación"@es, "data de criação"@pt ;
+            sh:message "There must be one creation date at most, with or without a time."@en, "Il doit y avoir au plus une date de création, avec ou sans heure."@fr, "Debe haber como máximo una fecha de creación, con o sin hora."@es, "Deve haber no máximo uma data de criação, com ou sem hora."@pt ;
+            sh:maxCount 1 ;
+            sh:or ( [ sh:datatype xsd:date ] [ sh:datatype xsd:dateTime ] ) ;
+        ], [
+            sh:path resource:dateIssued ;
+            sh:name "date issued"@en, "date de publication"@fr, "fecha de publicación"@es, "data de publicação"@pt ;
+            sh:message "There must be one publication date at most, with or without a time."@en, "Il doit y avoir au plus une date de publication, avec ou sans heure."@fr, "Debe haber como máximo una fecha de publicación, con o sin hora."@es, "Deve haber no máximo uma data de publicação, com ou sem hora."@pt ;
+            sh:maxCount 1 ;
+            sh:or ( [ sh:datatype xsd:date ] [ sh:datatype xsd:dateTime ] ) ;
+        ], [
+            sh:path resource:dateModified ;
+            sh:name "date modified"@en, "date de modification"@fr, "fecha de modificación"@es, "data de modificação"@pt ;
+            sh:message "There must be one modification date at most, with or without a time."@en, "Il doit y avoir au plus une date de modification, avec ou sans heure."@fr, "Debe haber como máximo una fecha de modificación, con o sin hora."@es, "Deve haber no máximo uma data de modificação, com ou sem hora."@pt ;
+            sh:maxCount 1 ;
+            sh:or ( [ sh:datatype xsd:date ] [ sh:datatype xsd:dateTime ] ) ;
+        ] ;
+    .
+
+    :DereferenceableShape
+        a sh:NodeShape ;
+        sh:targetClass resource:Dereferenceable ;
+        sh:targetSubjectsOf resource:url ;
+        rdfs:isDefinedBy <https://shape.rdf.link/resource/> ;
+        rdfs:label "Dereferenceable shape"@en, "Forme de ressource déréférençable"@fr, "Forma de recurso desreferenciable"@es, "Forma de recurso desreferenciável"@pt ;
+        rdfs:comment "The constraints on the address of a resource."@en, "Les contraintes sur l'adresse d'une ressource."@fr, "Las restricciones sobre la dirección de un recurso."@es, "As restrições sobre o endereço de um recurso."@pt ;
+        sh:property [
+            sh:path resource:url ;
+            sh:name "URL"@en, "URL"@fr, "URL"@es, "URL"@pt ;
+            sh:maxCount 1 ;
+            sh:datatype xsd:anyURI ;
+        ] ;
+    .
+
+    :DescribableShape
+        a sh:NodeShape ;
+        sh:targetClass resource:Describable ;
+        sh:targetSubjectsOf
+            resource:description,
+            resource:title ;
+        rdfs:isDefinedBy <https://shape.rdf.link/resource/> ;
+        rdfs:label "Describable shape"@en, "Forme de ressource descriptible"@fr, "Forma de recurso describible"@es, "Forma de recurso descritível"@pt ;
+        rdfs:comment "The constraints on the title and description of a resource."@en, "Les contraintes sur le titre et la description d'une ressource."@fr, "Las restricciones sobre el título y la descripción de un recurso."@es, "As restrições sobre o título e a descrição de um recurso."@pt ;
+        sh:property [
+            sh:path resource:title ;
+            sh:name "title"@en, "titre"@fr, "título"@es, "título"@pt ;
+            sh:uniqueLang true ;
+            sh:datatype rdf:langString ;
+        ], [
+            sh:path resource:description ;
+            sh:name "description"@en, "description"@fr, "descripción"@es, "descrição"@pt ;
+            sh:uniqueLang true ;
+            sh:datatype rdf:langString ;
+        ] ;
+    .
+
+    :EndpointShape
+        a sh:NodeShape ;
+        sh:targetClass resource:Endpoint ;
+        rdfs:isDefinedBy <https://shape.rdf.link/resource/> ;
+        rdfs:label "Endpoint shape"@en, "Forme de point d'accès"@fr, "Forma de punto de acceso"@es, "Forma de ponto de acesso"@pt ;
+        rdfs:comment "The constraints on an endpoint, which has a full address for queries to be sent to."@en, "Les contraintes sur un point d'accès, qui a une adresse complète où envoyer des requêtes."@fr, "Las restricciones sobre un punto de acceso, que tiene una dirección completa a la que enviar consultas."@es, "As restrições sobre um ponto de acesso, que tem um endereço completo para onde enviar consultas."@pt ;
+        sh:property [
+            sh:path resource:url ;
+            sh:name "URL"@en, "URL"@fr, "URL"@es, "URL"@pt ;
+            sh:minCount 1 ;
+            sh:pattern "^https?://\\S+$" ;
+        ] ;
+    .
+
+    :IdentifiableShape
+        a sh:NodeShape ;
+        sh:targetClass resource:Identifiable ;
+        sh:targetSubjectsOf
+            resource:identifier,
+            resource:urn ;
+        rdfs:isDefinedBy <https://shape.rdf.link/resource/> ;
+        rdfs:label "Identifiable shape"@en, "Forme de ressource identifiable"@fr, "Forma de recurso identificable"@es, "Forma de recurso identificável"@pt ;
+        rdfs:comment "The constraints on the identifier of a resource on its site, and on its URN."@en, "Les contraintes sur l'identifiant d'une ressource sur son site, et sur son URN."@fr, "Las restricciones sobre el identificador de un recurso en su sitio, y sobre su URN."@es, "As restrições sobre o identificador de um recurso no seu site, e sobre o seu URN."@pt ;
+        sh:property [
+            sh:path resource:identifier ;
+            sh:name "identifier"@en, "identifiant"@fr, "identificador"@es, "identificador"@pt ;
+            sh:maxCount 1 ;
+            sh:datatype xsd:string ;
+            sh:pattern "^[^\\s?#]+$" ;
+        ], [
+            sh:path resource:urn ;
+            sh:name "URN"@en, "URN"@fr, "URN"@es, "URN"@pt ;
+            sh:message "A URN must start with urn: and a namespace, such as urn:link:example."@en, "Un URN doit commencer par urn: et un espace de noms, comme urn:link:example."@fr, "Un URN debe empezar por urn: y un espacio de nombres, como urn:link:example."@es, "Um URN deve começar por urn: e um espaço de nomes, como urn:link:example."@pt ;
+            sh:maxCount 1 ;
+            sh:datatype xsd:anyURI ;
+            sh:pattern "^[Uu][Rr][Nn]:[A-Za-z0-9][A-Za-z0-9-]{0,30}[A-Za-z0-9]:\\S+$" ;
+        ] ;
+    .
+
+    :OrderableShape
+        a sh:NodeShape ;
+        sh:targetClass resource:Orderable ;
+        sh:targetSubjectsOf resource:orderBy ;
+        rdfs:isDefinedBy <https://shape.rdf.link/resource/> ;
+        rdfs:label "Orderable shape"@en, "Forme de ressource ordonnable"@fr, "Forma de recurso ordenable"@es, "Forma de recurso ordenável"@pt ;
+        rdfs:comment "The constraints on what the members of a resource are in the order of."@en, "Les contraintes sur ce selon quoi les membres d'une ressource sont ordonnés."@fr, "Las restricciones sobre aquello por lo que se ordenan los miembros de un recurso."@es, "As restrições sobre aquilo pelo qual se ordenam os membros de um recurso."@pt ;
+        sh:property [
+            sh:path resource:orderBy ;
+            sh:name "order by"@en, "ordonné par"@fr, "ordenado por"@es, "ordenado por"@pt ;
+            sh:maxCount 1 ;
+        ], [
+            sh:path ( resource:orderBy [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
+            sh:name "order by"@en, "ordonné par"@fr, "ordenado por"@es, "ordenado por"@pt ;
+            sh:message "An ordering must be described as one."@en, "Un critère de tri doit être décrit comme tel."@fr, "Un criterio de orden debe describirse como tal."@es, "Um critério de ordenação deve ser descrito como tal."@pt ;
+            sh:class resource:Ordering ;
+        ] ;
+    .
+
+    :OrderingShape
+        a sh:NodeShape ;
+        sh:targetClass resource:Ordering ;
+        sh:targetSubjectsOf
+            resource:orderDirection,
+            resource:orderProperty ;
+        rdfs:isDefinedBy <https://shape.rdf.link/resource/> ;
+        rdfs:label "Ordering shape"@en, "Forme de critère de tri"@fr, "Forma de criterio de orden"@es, "Forma de critério de ordenação"@pt ;
+        rdfs:comment "The constraints on a property that things are in the order of, and its direction."@en, "Les contraintes sur une propriété selon laquelle des choses sont ordonnées, et sur son sens."@fr, "Las restricciones sobre una propiedad por la que se ordenan cosas, y sobre su sentido."@es, "As restrições sobre uma propriedade pela qual se ordenam coisas, e sobre o seu sentido."@pt ;
+        sh:property [
+            sh:path resource:orderProperty ;
+            sh:name "order property"@en, "propriété de tri"@fr, "propiedad de orden"@es, "propriedade de ordenação"@pt ;
+            sh:minCount 1 ;
+            sh:maxCount 1 ;
+            sh:nodeKind sh:IRI ;
+        ], [
+            sh:path resource:orderDirection ;
+            sh:name "order direction"@en, "sens de l'ordre"@fr, "sentido del orden"@es, "sentido da ordem"@pt ;
+            sh:maxCount 1 ;
+            sh:in ( resource:Ascending resource:Descending ) ;
+        ] ;
+    .
+
+    :PublishableShape
+        a sh:NodeShape ;
+        sh:targetClass resource:Publishable ;
+        sh:targetSubjectsOf
+            resource:isPublished,
+            resource:publishEndDate,
+            resource:publishStartDate ;
+        rdfs:isDefinedBy <https://shape.rdf.link/resource/> ;
+        rdfs:label "Publishable shape"@en, "Forme de ressource publiable"@fr, "Forma de recurso publicable"@es, "Forma de recurso publicável"@pt ;
+        rdfs:comment "The constraints on whether a resource is published, and when."@en, "Les contraintes sur le fait qu'une ressource soit publiée, et quand."@fr, "Las restricciones sobre si un recurso está publicado, y cuándo."@es, "As restrições sobre se um recurso está publicado, e quando."@pt ;
+        sh:property [
+            sh:path resource:isPublished ;
+            sh:name "is published"@en, "est publiée"@fr, "está publicada"@es, "está publicada"@pt ;
+            sh:maxCount 1 ;
+            sh:datatype xsd:boolean ;
+        ], [
+            sh:path resource:publishEndDate ;
+            sh:name "publish end date"@en, "date de fin de publication"@fr, "fecha de fin de publicación"@es, "data de fim de publicação"@pt ;
+            sh:message "There must be one publish end date at most, with or without a time."@en, "Il doit y avoir au plus une date de fin de publication, avec ou sans heure."@fr, "Debe haber como máximo una fecha de fin de publicación, con o sin hora."@es, "Deve haver no máximo uma data de fim de publicação, com ou sem hora."@pt ;
+            sh:maxCount 1 ;
+            sh:or ( [ sh:datatype xsd:date ] [ sh:datatype xsd:dateTime ] ) ;
+        ], [
+            sh:path resource:publishStartDate ;
+            sh:name "publish start date"@en, "date de début de publication"@fr, "fecha de inicio de publicación"@es, "data de início de publicação"@pt ;
+            sh:message "There must be one publish start date at most, with or without a time."@en, "Il doit y avoir au plus une date de début de publication, avec ou sans heure."@fr, "Debe haber como máximo una fecha de inicio de publicación, con o sin hora."@es, "Deve haver no máximo uma data de início de publicação, com ou sem hora."@pt ;
+            sh:maxCount 1 ;
+            sh:or ( [ sh:datatype xsd:date ] [ sh:datatype xsd:dateTime ] ) ;
+        ] ;
+    .
+
+    :ReferenceableShape
+        a sh:NodeShape ;
+        sh:targetClass resource:Referenceable ;
+        sh:targetSubjectsOf resource:icon ;
+        rdfs:isDefinedBy <https://shape.rdf.link/resource/> ;
+        rdfs:label "Referenceable shape"@en, "Forme de ressource référençable"@fr, "Forma de recurso referenciable"@es, "Forma de recurso referenciável"@pt ;
+        rdfs:comment "The constraints on what can be referred to: a page, or a reference."@en, "Les contraintes sur ce à quoi on peut renvoyer : une page, ou une référence."@fr, "Las restricciones sobre aquello a lo que se puede remitir: una página, o una referencia."@es, "As restrições sobre aquilo a que se pode remeter: uma página, ou uma referência."@pt ;
+        sh:property [
+            sh:path resource:icon ;
+            sh:name "icon"@en, "icône"@fr, "icono"@es, "ícone"@pt ;
+            sh:maxCount 1 ;
+            sh:nodeKind sh:IRI ;
+        ] ;
+    .
+
+    :ReferenceShape
+        a sh:NodeShape ;
+        sh:targetClass
+            resource:ExternalReference,
+            resource:InternalReference,
+            resource:Reference ;
+        sh:targetSubjectsOf resource:target ;
+        rdfs:isDefinedBy <https://shape.rdf.link/resource/> ;
+        rdfs:label "Reference shape"@en, "Forme de référence"@fr, "Forma de referencia"@es, "Forma de referência"@pt ;
+        rdfs:comment "The constraints on a reference, internal or external, which is identified by a URN, rather than by the address of what it is to."@en, "Les contraintes sur une référence, interne ou externe, qui est identifiée par un URN, et non par l'adresse de ce à quoi elle renvoie."@fr, "Las restricciones sobre una referencia, interna o externa, que se identifica con un URN, y no con la dirección de aquello a lo que remite."@es, "As restrições sobre uma referência, interna ou externa, que é identificada por um URN, e não pelo endereço daquilo a que remete."@pt ;
+        sh:message "The id of a reference must be a URN, such as urn:uuid:7c2f4a0e-3f0b-4f0c-9a51-0d3b6a6f2f11."@en, "L'identifiant d'une référence doit être un URN, tel que urn:uuid:7c2f4a0e-3f0b-4f0c-9a51-0d3b6a6f2f11."@fr, "El identificador de una referencia debe ser un URN, como urn:uuid:7c2f4a0e-3f0b-4f0c-9a51-0d3b6a6f2f11."@es, "O identificador de uma referência deve ser um URN, como urn:uuid:7c2f4a0e-3f0b-4f0c-9a51-0d3b6a6f2f11."@pt ;
+        sh:nodeKind sh:IRI ;
+        sh:pattern "^[Uu][Rr][Nn]:[A-Za-z0-9][A-Za-z0-9-]{0,30}[A-Za-z0-9]:\\S+$" ;
+        sh:property [
+            sh:path resource:target ;
+            sh:name "target"@en, "cible"@fr, "destino"@es, "destino"@pt ;
+            sh:minCount 1 ;
+            sh:maxCount 1 ;
+            sh:nodeKind sh:IRI ;
+        ] ;
+    .
+
+    :TagShape
+        a sh:NodeShape ;
+        sh:targetClass resource:Tag ;
+        rdfs:isDefinedBy <https://shape.rdf.link/resource/> ;
+        rdfs:label "Tag shape"@en, "Forme de mot-clé"@fr, "Forma de etiqueta"@es, "Forma de etiqueta"@pt ;
+        rdfs:comment "The constraints on a tag, which has a title to show."@en, "Les contraintes sur un mot-clé, qui a un titre à afficher."@fr, "Las restricciones sobre una etiqueta, que tiene un título que mostrar."@es, "As restrições sobre uma etiqueta, que tem um título para mostrar."@pt ;
+        sh:property [
+            sh:path resource:title ;
+            sh:name "title"@en, "titre"@fr, "título"@es, "título"@pt ;
+            sh:minCount 1 ;
+        ] ;
+    .
+
+    :TaggableShape
+        a sh:NodeShape ;
+        sh:targetClass resource:Taggable ;
+        sh:targetSubjectsOf resource:tag ;
+        rdfs:isDefinedBy <https://shape.rdf.link/resource/> ;
+        rdfs:label "Taggable shape"@en, "Forme de ressource étiquetable"@fr, "Forma de recurso etiquetable"@es, "Forma de recurso etiquetável"@pt ;
+        rdfs:comment "The constraints on the tags of a resource."@en, "Les contraintes sur les mots-clés d'une ressource."@fr, "Las restricciones sobre las etiquetas de un recurso."@es, "As restrições sobre as etiquetas de um recurso."@pt ;
+        sh:property [
+            sh:path resource:tag ;
+            sh:name "tag"@en, "mot-clé"@fr, "etiqueta"@es, "etiqueta"@pt ;
+            sh:message "A tag must be described as one, with an address."@en, "Un mot-clé doit être décrit comme tel, avec une adresse."@fr, "Una etiqueta debe describirse como tal, con una dirección."@es, "Uma etiqueta deve ser descrita como tal, com um endereço."@pt ;
+            sh:nodeKind sh:IRI ;
+            sh:class resource:Tag ;
+        ] ;
+    .
+
+    :TranslatableShape
+        a sh:NodeShape ;
+        sh:targetClass resource:Translatable ;
+        sh:targetSubjectsOf
+            resource:language,
+            resource:translation ;
+        rdfs:isDefinedBy <https://shape.rdf.link/resource/> ;
+        rdfs:label "Translatable shape"@en, "Forme de ressource traduisible"@fr, "Forma de recurso traducible"@es, "Forma de recurso traduzível"@pt ;
+        rdfs:comment "The constraints on the language and translations of a resource."@en, "Les contraintes sur la langue et les traductions d'une ressource."@fr, "Las restricciones sobre el idioma y las traducciones de un recurso."@es, "As restrições sobre o idioma e as traduções de um recurso."@pt ;
+        sh:property [
+            sh:path resource:language ;
+            sh:name "language"@en, "langue"@fr, "idioma"@es, "idioma"@pt ;
+            sh:maxCount 1 ;
+            sh:datatype xsd:string ;
+            sh:pattern "^[a-z]{2,3}(-[A-Za-z0-9]+)*$" ;
+        ], [
+            sh:path resource:translation ;
+            sh:name "translation"@en, "traduction"@fr, "traducción"@es, "tradução"@pt ;
+            sh:nodeKind sh:IRI ;
+            sh:property [
+                sh:path resource:language ;
+                sh:name "language"@en, "langue"@fr, "idioma"@es, "idioma"@pt ;
+                sh:minCount 1 ;
+            ] ;
+        ] ;
+    .
+
+    :VersionableShape
+        a sh:NodeShape ;
+        sh:targetClass resource:Versionable ;
+        sh:targetSubjectsOf
+            resource:changelog,
+            resource:gitSourceControlUri,
+            resource:isReplacedBy,
+            resource:priorVersion,
+            resource:version,
+            resource:versionHistory,
+            resource:versionNumber,
+            resource:versionOf ;
+        rdfs:isDefinedBy <https://shape.rdf.link/resource/> ;
+        rdfs:label "Versionable shape"@en, "Forme de ressource versionnable"@fr, "Forma de recurso versionable"@es, "Forma de recurso versionável"@pt ;
+        rdfs:comment "The constraints on the versions of a resource."@en, "Les contraintes sur les versions d'une ressource."@fr, "Las restricciones sobre las versiones de un recurso."@es, "As restrições sobre as versões de um recurso."@pt ;
+        sh:property [
+            sh:path resource:changelog ;
+            sh:name "changelog"@en, "journal des modifications"@fr, "registro de cambios"@es, "registro de alterações"@pt ;
+            sh:maxCount 1 ;
+            sh:nodeKind sh:IRI ;
+        ], [
+            sh:path resource:gitSourceControlUri ;
+            sh:name "Git source control URI"@en, "URI du dépôt Git"@fr, "URI del repositorio Git"@es, "URI do repositório Git"@pt ;
+            sh:maxCount 1 ;
+            sh:datatype xsd:anyURI ;
+            sh:pattern "^https?://\\S+$" ;
+        ], [
+            sh:path resource:isReplacedBy ;
+            sh:name "is replaced by"@en, "est remplacée par"@fr, "es reemplazada por"@es, "é substituída por"@pt ;
+            sh:maxCount 1 ;
+            sh:nodeKind sh:IRI ;
+        ], [
+            sh:path resource:version ;
+            sh:name "version"@en, "version"@fr, "versión"@es, "versão"@pt ;
+            sh:nodeKind sh:IRI ;
+        ], [
+            sh:path resource:versionHistory ;
+            sh:name "version history"@en, "historique des versions"@fr, "historial de versiones"@es, "histórico de versões"@pt ;
+            sh:maxCount 1 ;
+        ], [
+            sh:path ( resource:versionHistory [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
+            sh:name "version history"@en, "historique des versions"@fr, "historial de versiones"@es, "histórico de versões"@pt ;
+            sh:nodeKind sh:IRI ;
+        ], [
+            sh:path resource:priorVersion ;
+            sh:name "prior version"@en, "version antérieure"@fr, "versión anterior"@es, "versão anterior"@pt ;
+            sh:nodeKind sh:IRI ;
+        ], [
+            sh:path resource:versionNumber ;
+            sh:name "version number"@en, "numéro de version"@fr, "número de versión"@es, "número de versão"@pt ;
+            sh:maxCount 1 ;
+            sh:datatype xsd:string ;
+        ], [
+            sh:path resource:versionOf ;
+            sh:name "version of"@en, "version de"@fr, "versión de"@es, "versão de"@pt ;
+            sh:maxCount 1 ;
+            sh:nodeKind sh:IRI ;
+        ] ;
+    .
+}

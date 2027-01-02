@@ -1,14 +1,14 @@
 /* The content of the changelog of a page: its Markdown, if it has any, then each version of the page, from the current
    one, with its versionNotes, and how its Markdown differs from that of the version before, when the site
    has both. Styled in changelog.css. */
-import type { Page } from '@rdf-link/object/page'
-import { Version, versionsOf } from '../../site/mod.ts'
+import type { Page } from '../../object/page/mod.ts'
+import { versionsOf } from '../../site/mod.ts'
 import { formatDay } from '../../utils/date.ts'
 import { diffText, type IPart, type Row } from '../../utils/diff.ts'
 import { splitFrontMatter } from '../../utils/front-matter.ts'
 import { attributes, html, join, optional, raw } from '../../utils/markup.ts'
 import { lastChanged } from '../../utils/order.ts'
-import { as, isSame } from '../../utils/thing.ts'
+import { isSame } from '../../utils/thing.ts'
 import { link, linkTo, time, type View } from '../../view/mod.ts'
 
 export default function changelog(page: Page, view: View) {
@@ -27,7 +27,7 @@ function versionSection(version: Page, before: Page | undefined, isLatest: boole
   const { renderMarkdown, text } = view
   const number = version.versionNumber
   const changed = lastChanged(version)
-  const notes = text(as(Version, version).notes)
+  const notes = text(version.versionNotes)
   const details = join([isLatest && 'Current version', changed && time(changed, formatDay)], ' · ')
 
   // Template

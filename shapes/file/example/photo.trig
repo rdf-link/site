@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: CC-BY-4.0
+# SPDX-FileCopyrightText: 2026 Matthieu Bosquet
+
+## Namespaces
+prefix file:            <https://ns.rdf.link/file/>
+prefix resource:        <https://ns.rdf.link/resource/>
+prefix sh:              <http://www.w3.org/ns/shacl#>
+prefix xsd:             <http://www.w3.org/2001/XMLSchema#>
+
+
+## Graph
+<https://example.rdf.link/file-examples/photo/0.1.0> {
+    <https://example.rdf.link/file-examples/photo/0.1.0>
+        sh:shapesGraph <https://shape.rdf.link/file/0.1.0> .
+
+    ## Files
+    <https://example.org/img/bread.jpg>
+        a file:File ;
+        resource:url "/img/bread.jpg"^^xsd:anyURI ;
+        file:format file:Jpeg ;
+    .
+
+
+    ## Formats
+    file:Jpeg
+        a file:Format ;
+        file:mediaType "image/jpeg" ;
+        file:extension "jpg", "jpeg" ;
+    .
+}

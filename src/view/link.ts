@@ -1,14 +1,14 @@
 /* A link to something of the site, or elsewhere: every one in a page is written here, from the
    object of what it is to, for it to have the same title, address and icon wherever it is. */
-import { Author, Collection } from '@rdf-link/object/page'
-import type { Referenceable } from '@rdf-link/object/resource'
+import { Author, Collection } from '../object/page/mod.ts'
+import type { Referenceable } from '../object/resource/mod.ts'
 import { addressOf, placeOf } from '../site/mod.ts'
 import { Entry } from '../model/mod.ts'
 import { attributes, html, type IHtmlValue } from '../utils/markup.ts'
 import type { View } from './view.ts'
 
 /* A page, or a reference to one, an author, a collection, a series, or something of the site's own data */
-export type Linked = Author | Collection | Referenceable
+export type Linked = Author | Referenceable
 
 interface ILinkParts {
   title: string
@@ -30,10 +30,10 @@ export interface ILinkOptions {
    closest, or else its address, and the part of its icon that shows, which has the id root */
 export function linkTo(thing: Linked, { site, text }: Pick<View, 'site' | 'text'>): ILinkParts {
   if (thing instanceof Author) return { title: thing.name, url: placeOf(thing, site) }
-  if (thing instanceof Collection) return { title: text(thing.title) ?? '', url: placeOf(thing, site) }
   if (thing instanceof Entry) return { title: text(thing.title) ?? thing.url ?? '', url: thing.url }
-  const url = addressOf(thing, site)
-  return { title: text(thing.title) ?? url, url, icon: thing.icon && `${site.local(thing.icon.value)}#root` }
+  /* That of the page that shows it, if any */
+  const url = thing instanceof Collection ? placeOf(thing, site) : addressOf(thing, site)
+  return { title: text(thing.title) ?? url ?? '', url, icon: thing.icon && `${site.local(thing.icon.value)}#root` }
 }
 
 export default function link(thing: Linked, view: Pick<View, 'site' | 'text'>, { text, asIcon = false, attributes: others }: ILinkOptions = {}): IHtmlValue {

@@ -1,5 +1,5 @@
 /* The content of an article: what is about it, such as its author and tags, then its Markdown. */
-import type { Page } from '@rdf-link/object/page'
+import type { Page } from '../../object/page/mod.ts'
 import { html } from '../../utils/markup.ts'
 import colophon from './element/colophon.ts'
 import type { View } from '../../view/mod.ts'

@@ -1,8 +1,5 @@
 # A series of pages, in order, which has a place on the page of the series
 class: https://ns.rdf.link/page/PageSeries
 subClassOf: Collection
-uriSpace: "series#"
-plural: series
-orderBy: title
 property:
-  page: { class: Page, ordered: true }
+  page: { class: Page }

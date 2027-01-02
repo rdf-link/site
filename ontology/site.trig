@@ -56,7 +56,7 @@ prefix xsd:             <http://www.w3.org/2001/XMLSchema#>
     ## Classes
     :Site
         a owl:Class ;
-        rdfs:subClassOf resource:Describable, resource:Versionable, schema:WebSite ;
+        rdfs:subClassOf resource:Describable, resource:Identifiable, resource:Versionable, schema:WebSite ;
         rdfs:isDefinedBy <https://ns.rdf.link/site/> ;
         rdfs:label "Site"@en, "Site"@fr, "Sitio"@es, "Site"@pt ;
         rdfs:comment "A website described with RDF Link terms."@en, "Un site web décrit avec les termes de RDF Link."@fr, "Un sitio web descrito con los términos de RDF Link."@es, "Um site descrito com os termos do RDF Link."@pt ;

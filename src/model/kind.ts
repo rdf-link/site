@@ -1,6 +1,6 @@
 /* The kinds of value that a property can have, by the datatype that its model gives it: how each is
    written in YAML, in RDF, and in the objects of templates. */
-import { ResourceDate } from '@rdf-link/object/resource'
+import { ResourceDate } from '../object/resource/mod.ts'
 import { RDF, XSD } from '@rdf-link/vocabulary'
 import { LiteralAs, type TermWrapper } from '@rdfjs/wrapper'
 import { isDate } from '../utils/date.ts'

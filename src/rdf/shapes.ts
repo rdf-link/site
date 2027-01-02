@@ -1,8 +1,7 @@
-/* The shapes that the RDF of a site has to conform to, in SHACL: those of @rdf-link/shapes, for
-   what every site has, and one for each of the site's own types, which are published with
-   its Turtle, and import the others. */
+/* The shapes that the RDF of a site has to conform to, in SHACL: those of the shapes folder of this
+   package, for what every site has, and one for each of the site's own types, which are published
+   with its Turtle, and import the others. */
 import { readFileSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
 import { NS, OWL } from '@rdf-link/vocabulary'
 import { DataFactory, Parser, Store, type Quad } from 'n3'
 import type { Types } from '../model/mod.ts'
@@ -12,9 +11,9 @@ const { quad } = DataFactory
 
 const inOneGraph = (quads: Quad[]) => new Store(quads.map(({ subject, predicate, object }) => quad(subject, predicate, object)))
 
-/* In a dataset of their own, whatever the graph they are published in */
+/* In a dataset of their own, whatever the graph they are published in. The folder is as far from src as from dist */
 export const PUBLISHED: Store = new Store(['file', 'page', 'resource', 'site']
-  .flatMap((name) => [...inOneGraph(new Parser().parse(readFileSync(fileURLToPath(import.meta.resolve(`@rdf-link/shapes/${name}`)), 'utf8')))]))
+  .flatMap((name) => [...inOneGraph(new Parser().parse(readFileSync(new URL(`../../shapes/${name}/shapes.trig`, import.meta.url), 'utf8')))]))
 
 const CONTEXT = {
   sh: NS.SHACL.iri,
@@ -34,7 +33,7 @@ const CONTEXT = {
 
 /* At the address that they are published at */
 export async function shapesOf(types: Types, address: string): Promise<Store> {
-  const nodes = types.all.filter(({ isOwn }) => isOwn).flatMap(({ added, class: target, name, refined, superclasses }) => [
+  const nodes = types.all.filter(({ isOwn }) => isOwn).flatMap(({ added, class: target, name, parents, refined }) => [
     {
       '@id': `${address}#${name}`,
       '@type': 'sh:NodeShape',
@@ -48,7 +47,7 @@ export async function shapesOf(types: Types, address: string): Promise<Store> {
         ...(max < Infinity && { maxCount: max }),
       })),
     },
-    ...(superclasses.length > 0 ? [{ '@id': target, subClassOf: superclasses.map((parent) => parent.class) }] : []),
+    ...(parents.length > 0 ? [{ '@id': target, subClassOf: parents.map((parent) => parent.class) }] : []),
   ])
   const ontology = { '@id': address, '@type': OWL.Ontology, imports: PUBLISHED.getObjects(null, OWL.versionIRI, null).map(({ value }) => value) }
   return inOneGraph(await readJsonLd({ '@context': CONTEXT, '@graph': [ontology, ...nodes] }))

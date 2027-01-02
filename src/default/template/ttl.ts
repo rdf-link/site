@@ -1,11 +1,9 @@
-/* The Turtle of a page: its own graph, which has all that has its address there. That of the homepage
-   has the rest of the site too, such as its references, and the pages without Turtle.
-   Each also describes the references that it names, for it to say where they lead, and the
-   collection that it shows, with the site's own data in it. It links to the shapes of the
-   site's own types: see shapes.ts. */
-import type { Page } from '@rdf-link/object/page'
-import { RDF } from '@rdf-link/vocabulary'
-import { Store, type Quad_Object } from 'n3'
+/* The Turtle of a page: its own graph, which has all that has its address there, and the collection that it
+   shows. That of the homepage has the rest of the site too, such as its references, and the pages
+   without Turtle. Each also describes what it names that has no page of its own, such as its authors and
+   its tags, as their URNs lead nowhere. It links to the shapes of the site's own types: see shapes.ts. */
+import type { Page } from '../../object/page/mod.ts'
+import { DataFactory, Store, type Quad, type Quad_Subject, type Term } from 'n3'
 import { turtle } from '../../utils/turtle.ts'
 import type { View } from '../../view/mod.ts'
 import { FILE, RESOURCE } from '../../vocabulary/mod.ts'
@@ -13,16 +11,16 @@ import { FILE, RESOURCE } from '../../vocabulary/mod.ts'
 export default function ttl(page: Page, view: View): string {
   // Defaults
   const { publication: { graphs }, site } = view
-  const home = graphs.get(site.absolute('/'))
   const others = page.url === '/' ? withoutTurtle(view) : []
   const document = new Store([graphs.get(page.value)!, ...others].flatMap((graph) => [...graph]))
-  /* In the graph of the homepage, unlike pages, and with an identifier, unlike the homepage. The files
-     there are only named */
-  const isNamed = (thing: Quad_Object) => home?.countQuads(thing, RESOURCE.identifier, null, null) && !home.countQuads(thing, RDF.type, FILE.File, null)
+  const described = (subject: Term, predicate?: string) => [...site.dataset.match(subject as Quad_Subject, predicate === undefined ? undefined : DataFactory.namedNode(predicate))] as Quad[]
+  /* With an identifier, and elsewhere than at an address of the site, where pages and files are */
+  const isNamed = (thing: Term) => thing.termType === 'NamedNode' && !thing.value.startsWith(site.absolute('/')) && described(thing, RESOURCE.identifier).length > 0
   const named = document.getObjects(null, null, null).filter(isNamed)
-  /* Those that it finds along the way are added to the end */
+  /* Those that it finds along the way are added to the end. Their lists are only where they are themselves, as the
+     same list in two files would be two lists */
   for (const thing of named) {
-    const quads = home!.getQuads(thing, null, null, null)
+    const quads = described(thing).filter(({ object }) => object.termType !== 'BlankNode')
     document.addQuads(quads)
     named.push(...quads.map(({ object }) => object).filter((object) => isNamed(object) && !named.some((other) => other.equals(object))))
   }

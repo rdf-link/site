@@ -1,6 +1,6 @@
 /* The properties that the search window filters pages by. */
 import { LiteralAs, RequiredFrom, TermWrapper } from '@rdfjs/wrapper'
-import type { Site } from '@rdf-link/object/site'
+import type { Site } from '../object/site/mod.ts'
 import { RDFS } from '@rdf-link/vocabulary'
 import { localName } from '../utils/words.ts'
 

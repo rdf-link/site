@@ -4,10 +4,10 @@ import { entriesOf, isObject } from '../utils/object.ts'
 import { suggestion } from '../utils/suggestion.ts'
 import { KINDS } from './kind.ts'
 import type { Declaration } from './property.ts'
-import { parentsOf, superclassesOf, type ITypeSource } from './type.ts'
+import { parentsOf, type ITypeSource } from './type.ts'
 
-const MODEL_KEYS = ['class', 'subClassOf', 'include', 'uriSpace', 'extension', 'namedBy', 'plural', 'orderBy', 'internal', 'property']
-const PROPERTY_KEYS = ['path', 'datatype', 'class', 'minCount', 'maxCount', 'label', 'ordered', 'derived', 'internal']
+const MODEL_KEYS = ['class', 'subClassOf', 'extension', 'namedBy', 'internal', 'property']
+const PROPERTY_KEYS = ['path', 'datatype', 'class', 'minCount', 'maxCount', 'label', 'derived', 'internal']
 
 const isAddress = (value: unknown) => typeof value === 'string' && /^https?:\/\/\S+$/.test(value)
 
@@ -37,10 +37,9 @@ export function problemsInTypes(sources: ITypeSource[]): string[] {
       ...unknownKeys(model, MODEL_KEYS),
       ...(isAddress(address) ? [] : ['class must be a full address, such as https://schema.org/Event']),
       ...sources.slice(0, index).filter((other) => address && other.model.class === address).map((other) => `its class is that of ${other.name} already`),
-      ...superclassesOf(model).flatMap((parent) => oneOf('subClassOf', parent, names.filter((one) => one !== name))),
-      ...list(model.include).flatMap((one) => oneOf('include', one, names.filter((other) => other !== name))),
-      ...(ancestors(name).has(name) ? [`${superclassesOf(model).length > 0 ? 'subClassOf' : 'include'} leads back to itself`] : []),
-      ...['namedBy', 'orderBy'].filter((key) => model[key] !== undefined).flatMap((key) => oneOf(key, model[key], [...Object.keys(entriesOf(property)), ...inherited.keys()])),
+      ...parentsOf(model).flatMap((parent) => oneOf('subClassOf', parent, names.filter((one) => one !== name))),
+      ...(ancestors(name).has(name) ? ['subClassOf leads back to itself'] : []),
+      ...(model.namedBy === undefined ? [] : oneOf('namedBy', model.namedBy, [...Object.keys(entriesOf(property)), ...inherited.keys()])),
       ...(property === undefined || property === null || isObject(property) ? [] : ['property must have properties, by name']),
       ...Object.entries(entriesOf(property)).flatMap(([key, item]) => propertyProblems(key, entriesOf(item), names, inherited.get(key)).map((problem) => `property: ${key}: ${problem}`)),
     ].map((problem) => `${file}: ${problem}`)

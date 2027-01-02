@@ -42,8 +42,8 @@ export function typesIn(layers: IFolder[]): { sources: ITypeSource[], problems: 
       return []
     }
     if (all.some((links, index) => index > at && links?.model)) problems.push(`site.yml: type: ${name} has a model in the base already, so it can't have another`)
-    const last = <Key extends 'list' | 'object' | 'objectFile' | 'template'>(key: Key) => all.map((links) => links?.[key]).filter((value) => value !== undefined).at(-1)
-    return [{ name, file: model.file, model: model.values, list: last('list'), object: last('object'), objectFile: last('objectFile'), template: last('template'), hasSource: all.some((links) => links?.hasSource), isOwn: at > 0 }]
+    const last = <Key extends 'list' | 'object' | 'objectFile' | 'script' | 'stylesheet' | 'template'>(key: Key) => all.map((links) => links?.[key]).filter((value) => value !== undefined).at(-1)
+    return [{ name, file: model.file, model: model.values, list: last('list'), object: last('object'), objectFile: last('objectFile'), template: last('template'), stylesheet: last('stylesheet'), script: last('script'), hasSource: all.some((links) => links?.hasSource), isOwn: at > 0 }]
   })
   return { sources, problems }
 }

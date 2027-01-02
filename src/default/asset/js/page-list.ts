@@ -1,5 +1,5 @@
 /* <page-list>: shows part of the list in it, of pages or other things, as the page's address
-   asks, as a Lit web component. /articles?tag=Ink shows only the pages with
+   asks, as a Lit web component. /articles?tag=ink shows only the pages with
    the tag Ink, in any case, and says above the list how many there are, with a
    link to show all. With a page size, /articles?page=2 shows the second page
    of the list, or of those with the tag, with links below it to the previous
@@ -9,9 +9,10 @@
 
    The items are those of the ol or ul in it, or else the elements in it.
 
-   Each item of the list has its tags in its data-tags attribute, as JSON: a
-   list of text. Items without it are hidden by any tag. Links to the
-   current tag get aria-current, for the page's styles.
+   Each item of the list has its tags in its data-tags attribute, as JSON: the
+   name of each, by its identifier. The address can have either. Items without
+   it are hidden by any tag. Links to the current tag get aria-current, for the
+   page's styles.
 
    Configured by its attributes:
 
@@ -136,17 +137,18 @@ export class PageList extends LitElement {
   /* The items with the tag */
   filter(items: HTMLElement[], tag: string): HTMLElement[] {
     const wanted = normalise(tag)
-    const tagOf = (item: HTMLElement) => (JSON.parse(item.dataset.tags || '[]') as string[])
-      .find((candidate) => normalise(candidate) === wanted)
+    const tagOf = (item: HTMLElement) => Object.entries(JSON.parse(item.dataset.tags || '{}') as Record<string, string>)
+      .find((names) => names.some((name) => normalise(name) === wanted))
     const found = items.filter((item) => tagOf(item) !== undefined)
     /* As the page writes it, rather than the address */
-    this.tag = (found[0] && tagOf(found[0])) ?? tag
+    const [identifier, name] = (found[0] && tagOf(found[0])) ?? [tag, tag]
+    this.tag = name
     this.count = found.length
 
     for (const link of this.querySelectorAll<HTMLAnchorElement>('a[href]')) {
       const { origin, pathname, searchParams } = new URL(link.href)
       if (origin === window.location.origin && pathname === window.location.pathname
-        && normalise(searchParams.get('tag') ?? '') === wanted) link.setAttribute('aria-current', 'true')
+        && normalise(searchParams.get('tag') ?? '') === normalise(identifier)) link.setAttribute('aria-current', 'true')
     }
 
     document.title = `Tagged “${this.tag}” - ${document.title}`

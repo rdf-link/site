@@ -1,6 +1,6 @@
 /* What the script of a query needs of the site, as the module site:results, which is made as the script is
    bundled: the types of the members, and their templates. So browsers run the same ones as the build. */
-import { Collection } from '@rdf-link/object/page'
+import { Collection } from '../object/page/mod.ts'
 import type { Plugin } from 'esbuild'
 import type { IPublication } from '../site/mod.ts'
 import type { Type, Types } from '../model/mod.ts'
@@ -20,7 +20,7 @@ function moduleOf({ site, types }: IPublication, findTemplate: (name: string) =>
   const needed = new Set(members.flatMap((type) => [...closure(type, types)]))
   const sources = types.sources.filter(({ name }) => needed.has(types.get(name)!))
   /* Things that have a page show as a link to it, rather than with a template */
-  const templates = [...new Set(members.filter((type) => !type.is('Referenceable')).flatMap(({ template }) => template ?? []))]
+  const templates = [...new Set(members.filter((type) => !type.is('Page') && !type.is('Reference')).flatMap(({ template }) => template ?? []))]
   const imported = (file: string, name: string) => `import ${name} from ${JSON.stringify(file)}\n`
   return `${templates.map((name, index) => imported(findTemplate(name), `template${index}`)).join('')}${sources.map(({ objectFile }, index) => (objectFile ? imported(objectFile, `object${index}`) : '')).join('')}
 export default {

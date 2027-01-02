@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: CC-BY-4.0
+# SPDX-FileCopyrightText: 2026 Matthieu Bosquet
+
+## Namespaces
+prefix page:            <https://ns.rdf.link/page/>
+prefix resource:        <https://ns.rdf.link/resource/>
+prefix sh:              <http://www.w3.org/ns/shacl#>
+prefix site:            <https://ns.rdf.link/site/>
+prefix xsd:             <http://www.w3.org/2001/XMLSchema#>
+
+
+## Graph: fails SiteShape, as a search cannot be filtered by title
+<https://example.rdf.link/site-examples/bakery-unknown-search-filter/0.1.0> {
+    <https://example.rdf.link/site-examples/bakery-unknown-search-filter/0.1.0>
+        sh:shapesGraph <https://shape.rdf.link/site/0.1.0> .
+
+    ## Sites
+    <https://example.org/#website>
+        a site:Site ;
+        resource:title "Bakery"@en ;
+        site:url "https://example.org"^^xsd:anyURI ;
+        site:searchFilter ( resource:tag resource:title ) ;
+    .
+}

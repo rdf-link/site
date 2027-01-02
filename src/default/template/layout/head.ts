@@ -13,7 +13,7 @@ import { PAGE } from '../../../vocabulary/mod.ts'
 
 export default function head(view: View) {
   // Defaults
-  const { page, site, text } = view
+  const { page, site, text, types } = view
   const isHome = page.url === '/'
   const isArticle = page.types.has(PAGE.Article)
   const siteTitle = text(site.title)
@@ -56,6 +56,7 @@ export default function head(view: View) {
     ${otherFiles.map((file) => html`<link type="${file.mediaType}" rel="alternate" href="${site.absolute(file.url)}" />`)}
 
     ${[...site.stylesheets].map(({ value }) => html`<link rel="stylesheet" href="${site.local(value)}" />`)}
+    ${(types.of(page)?.stylesheets ?? []).map((url) => html`<link rel="stylesheet" href="${url}" />`)}
     <link href="/pagefind/pagefind-component-ui.css" rel="stylesheet" media="print" onload="this.media='all'">
 
     ${structuredData(view)}

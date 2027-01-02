@@ -1,5 +1,5 @@
 /* Writes a graph as Turtle. */
-import type { Site } from '@rdf-link/object/site'
+import type { Site } from '../object/site/mod.ts'
 import { NS } from '@rdf-link/vocabulary'
 import { type BlankNode, type NamedNode, type Quad, type Quad_Object, Store, type Term, Writer as TurtleSyntax } from 'n3'
 import { NAMESPACES } from '../vocabulary/mod.ts'

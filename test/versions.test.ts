@@ -74,7 +74,7 @@ test('links to a collection on the page that shows it, rather than an earlier ve
     'page/one.md': page('tag: Ink'),
   }))
   assert.ok(files.has('articles/1.html'))
-  assert.match(files.get('one.html')!, /href="\/articles\?tag=Ink"/)
+  assert.match(files.get('one.html')!, /href="\/articles\?tag=ink"/)
   /* Nor does a version replace the default page, which still needs a number */
   const byDefault = render(await siteWith(t, { 'page/a.md': shown('versionOf: articles\nversionNumber: "1"'), 'site.yml': 'url: https://example.org\npageDefaults: { override: { targetNode: /articles, versionNumber: "2" } }\n' }))
   assert.ok(byDefault.has('articles.html') && byDefault.has('articles/1.html'))

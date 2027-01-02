@@ -8,3 +8,6 @@ export const localName = (address: string) => address.replace(/^.*[/#]/, '')
 
 /* The name of a type as that of a file: music-event for MusicEvent */
 export const fileName = (type: string) => inWords(type).replaceAll(' ', '-').toLowerCase()
+
+/* A text as an identifier: ink-and-paper for Ink & paper. Some have a name, for C, C++ and C# to differ */
+export const slug = (text: string) => text.toLowerCase().replaceAll('&', ' and ').replaceAll('+', ' plus ').replaceAll('#', ' sharp ').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || encodeURIComponent(text.trim())

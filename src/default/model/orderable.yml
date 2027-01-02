@@ -1,0 +1,4 @@
+# What has members that can be put in order, by one or more of their properties
+class: https://ns.rdf.link/resource/Orderable
+property:
+  orderBy: { class: Ordering }

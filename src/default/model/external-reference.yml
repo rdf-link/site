@@ -1,4 +1,3 @@
 # A reference to a page of another site
 class: https://ns.rdf.link/resource/ExternalReference
 subClassOf: Reference
-plural: references

@@ -2,9 +2,9 @@
    list, with the template of its type, if the site has one, or else its title and
    description, then the properties that its type declares, in order. A page of a
    declared type has those after its Markdown: see page.ts. */
-import { File } from '@rdf-link/object/file'
-import type { Page } from '@rdf-link/object/page'
-import type { ResourceDate } from '@rdf-link/object/resource'
+import { File } from '../../../object/file/mod.ts'
+import type { Page } from '../../../object/page/mod.ts'
+import type { ResourceDate } from '../../../object/resource/mod.ts'
 import type { Datatype, Property } from '../../../model/mod.ts'
 import { formatDate } from '../../../utils/date.ts'
 import { html, optional, raw, type IHtmlValue, type Markup } from '../../../utils/markup.ts'

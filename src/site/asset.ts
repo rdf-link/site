@@ -1,7 +1,7 @@
 /* A file that isn't a page, with what it is made from, which only this package needs to know. */
 import { LiteralAs, LiteralFrom, OptionalFrom, TermAs } from '@rdfjs/wrapper'
-import { File } from '@rdf-link/object/file'
-import type { Site } from '@rdf-link/object/site'
+import { File } from '../object/file/mod.ts'
+import type { Site } from '../object/site/mod.ts'
 import { DC } from '@rdf-link/vocabulary'
 
 /* What makes the site a web app, which it can do without. A service worker is only for what is below its own

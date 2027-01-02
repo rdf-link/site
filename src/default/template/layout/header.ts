@@ -1,7 +1,7 @@
 /* The header: the site's logo and title, linked to the homepage, and its
    navigation and search, in the <site-nav> component, in
    asset/js/site-nav.ts. */
-import type { Referenceable } from '@rdf-link/object/resource'
+import type { Referenceable } from '../../../object/resource/mod.ts'
 import { html, optional } from '../../../utils/markup.ts'
 import search from '../element/search.ts'
 import { anchor, link, linkTo, type View } from '../../../view/mod.ts'

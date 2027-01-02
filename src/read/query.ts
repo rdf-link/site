@@ -1,4 +1,4 @@
-/* The dynamic collections, whose members come from a query, and the script that runs it, which only a site with
+/* The collections whose members come from a query, and the script that runs it, which only a site with
    one has. */
 import type { IEntries, IEntry } from './entries.ts'
 import { isConstruct, parametersIn } from '../utils/sparql.ts'
@@ -8,22 +8,23 @@ import { placeOf } from './place.ts'
 
 const SCRIPT = '/js/query-list.js'
 
-const isDynamic = ({ type }: IEntry): boolean => type.is('DynamicCollection')
+/* One with any of what a query needs. A series has its own pages */
+export const isQueried = ({ type, values: { endpoint, parameter, query } }: IEntry): boolean => type.is('Collection') && !type.is('PageSeries') && Boolean(endpoint || parameter || query)
 
 export function withQueryScript(all: IEntries): IEntries {
   const { entries, names, types } = all
-  if (!entries.some(isDynamic) || entries.some(({ name }) => name === SCRIPT)) return all
+  if (!entries.some(isQueried) || entries.some(({ name }) => name === SCRIPT)) return all
   const values = { source: 'asset/js/query-list.ts' }
   return { ...all, entries: [...entries, { id: names.resolve(SCRIPT), type: types.get('File')!, file: 'data/asset.yml', name: SCRIPT, values, written: {}, level: 0 }] }
 }
 
 /* A query is named by its file, but is its text in RDF, which then has all that it takes to run it */
 export const withQueries = (entries: IEntry[], queries: ReadonlyMap<string, string>): IEntry[] =>
-  entries.map((entry) => (isDynamic(entry) ? { ...entry, values: { ...entry.values, query: queries.get(String(entry.values.query)) } } : entry))
+  entries.map((entry) => (isQueried(entry) ? { ...entry, values: { ...entry.values, query: queries.get(String(entry.values.query)) } } : entry))
 
 /* The queries are those of the query folder, by their files */
 export function checkQueries({ entries }: IEntries, queries: ReadonlyMap<string, string>): string[] {
-  const collections = entries.filter(isDynamic)
+  const collections = entries.filter(isQueried)
   const endpoints = entries.filter(({ type }) => type.is('Endpoint'))
   const used = new Set(collections.map(({ values }) => values.query))
   const say = (entry: IEntry, found: string[]) => found.map((problem) => `${placeOf(entry)}: ${problem}`)

@@ -1,7 +1,7 @@
 /* The robots.txt file: the crawlers that may visit the site, those that it asks to
    stay away, and the sitemap's address. Without any that may, every crawler
    can, unless * is asked to stay away. */
-import type { Page, RobotsPage } from '@rdf-link/object/page'
+import type { Page, RobotsPage } from '../../object/page/mod.ts'
 import type { View } from '../../view/mod.ts'
 
 export default function robots(page: Page, { report, site }: View): string {

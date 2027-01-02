@@ -6,6 +6,7 @@ import { placeOf, withoutTargets, type IEntries, type IEntry, type IFolder, type
 import { isDate, timestamp } from '../utils/date.ts'
 import { list } from '../utils/list.ts'
 import { entriesOf, isObject } from '../utils/object.ts'
+import { orderFrom } from '../utils/order.ts'
 import { suggestion } from '../utils/suggestion.ts'
 import { extensionOf, pageUrl } from '../utils/url.ts'
 
@@ -18,6 +19,7 @@ interface IKnown {
 export function problemsInEntries(layers: IFolder[], all: IEntries, known: IKnown, hasSource: (source: string) => boolean): string[] {
   const { entries, leftOut, site, types } = all
   const pageTypes = types.all.filter((type) => type.is('Page'))
+  const files = entries.filter(({ type }) => type.is('File')).map(({ name }) => name)
 
   const pageProperties = [...new Set(pageTypes.flatMap((type) => [...type.properties.values()]).filter(({ isDerived }) => !isDerived).map(({ name }) => name))]
 
@@ -52,11 +54,13 @@ export function problemsInEntries(layers: IFolder[], all: IEntries, known: IKnow
       ...(namespaceUri && namespaceUri !== `${url}/` ? [`namespaceUri must be ${url}/, which is where its pages are`] : []),
       ...types.all.flatMap(({ list: listed, name, template }) => Object.entries({ list: listed, template }).filter(([, value]) => value && !known.templates.includes(value))
         .map(([key, value]) => `type: ${name}: ${key} names ${value}, which is not one of ${known.templates.sort().join(', ')}`)),
+      ...types.all.flatMap(({ name, scripts, stylesheets }) => Object.entries({ stylesheet: stylesheets, script: scripts }).flatMap(([key, addresses]) => addresses.filter((address) => !/^https?:\/\//.test(address) && !files.includes(address))
+        .map((address) => `type: ${name}: ${key} names ${address}, which is not a file of this site${suggestion(address, files)}`))),
     ].map((problem) => `site.yml: ${problem}`),
     ...entries.flatMap((entry) => [
       ...check(entry.written, entry.type.properties),
       ...checkType(entry, pageTypes),
-      ...(entry.type.is('Page') ? checkPage(entry, known) : checkThing(entry, entries, hasSource)),
+      ...(entry.type.is('Page') ? checkPage(entry, known) : checkThing(entry, entries, types, hasSource)),
     ].map((problem) => `${placeOf(entry)}: ${problem}`)),
     ...undeclared(layers, entries).map((file) => `${file}: nothing says where it is published, as in /${file.replace(/^asset\//, '')}: { source: ${file} }`),
   ]
@@ -64,8 +68,8 @@ export function problemsInEntries(layers: IFolder[], all: IEntries, known: IKnow
 
 /* What is wrong with each key of one thing, or its values */
 function checkKeys(values: Values, properties: Map<string, Property>, types: Types): Record<string, string[]> {
-  /* The members of a dynamic collection are the results of its query, rather than from a source */
-  const isMember = ({ hasSource, isOwn }: Type) => hasSource || (isOwn && properties.has('query'))
+  /* The members of a collection with a query are its results, rather than from a source */
+  const isMember = ({ hasSource, isOwn }: Type) => hasSource || (isOwn && Boolean(values.query))
   const keys = ['id', 'type', ...[...properties.values()].filter(({ isDerived }) => !isDerived).map(({ name }) => name)]
   return Object.fromEntries(Object.entries(values).map(([key, value]) => {
     const property = properties.get(key)
@@ -75,10 +79,15 @@ function checkKeys(values: Values, properties: Map<string, Property>, types: Typ
 }
 
 function checkValue(item: unknown, { classes, kind, written: { is, test } }: Property, types: Types, isMember: (type: Type) => boolean): string[] {
+  /* Text with a space, which checkThing reads */
+  if (classes[0] === 'Ordering') return typeof item === 'string' ? [] : [` must be a property, and asc or desc, such as dateIssued desc, not ${show(item)}`]
   /* Something described in place, such as a contribution */
   if (isObject(item) && !kind) return Object.values(checkKeys(item, propertiesOf(classes, types), types)).flat().map((problem) => `: ${problem}`)
   /* Those that things can be of, rather than those that only have properties for others */
   if (classes[0] === 'Class') return oneOf('', item, types.all.filter(isMember).map(({ name }) => name))
+  /* Named by a title, which can have spaces */
+  const { namedBy, properties } = types.get(classes[0] ?? '') ?? {}
+  if (namedBy && properties?.get(namedBy)?.datatype === 'LangString') return typeof item === 'string' ? [] : [` must be text, in quotes, not ${show(item)}`]
   return test(item) ? [] : [` must be ${is.startsWith('text') && typeof item !== 'object' ? 'text, in quotes' : is}, not ${show(item)}`]
 }
 
@@ -106,17 +115,23 @@ function checkPage({ name: url, text, type, values }: IEntry, { formats, templat
     ...(text === undefined && type.extension && extensionOf(url) !== type.extension ? [`url must end with .${type.extension}, for a ${type.name}`] : []),
     ...(template && !templates.includes(String(template)) ? [`template names ${template}, which is not one of ${templates.sort().join(', ')}`] : []),
     ...(isDate(dateIssued) && isDate(dateModified) && timestamp(dateModified) < timestamp(dateIssued) ? [`dateModified, ${dateModified}, is before dateIssued, ${dateIssued}`] : []),
-    ...['isPublished', 'publishStartDate', 'publishEndDate'].filter((key) => Array.isArray(values[key])).map((key) => `${key} must have a single value`),
     ...(isDate(publishStartDate) && isDate(publishEndDate) && timestamp(publishEndDate) <= timestamp(publishStartDate) ? [`publishEndDate, ${publishEndDate}, is not after publishStartDate, ${publishStartDate}`] : []),
     ...(extensionOf(url) ? [] : list(format).flatMap((extension) => oneOf('format', extension, formats))),
     ...(!extensionOf(url) && !list(format).includes('html') ? ['format must have html, with any others'] : []),
   ]
 }
 
-function checkThing({ name, type, values: { page, source, target } }: IEntry, entries: IEntry[], hasSource: (source: string) => boolean): string[] {
+function checkThing({ name, type, values: { endpoint, memberType, orderBy, page, parameter, query, source, target } }: IEntry, entries: IEntry[], types: Types, hasSource: (source: string) => boolean): string[] {
+  const sortable = [...types.get(String(memberType))?.properties.values() ?? []].filter(({ isDerived, kind }) => kind && !isDerived).map((property) => property.name)
   return [
     ...(/\s/.test(name) ? ['must be a name without spaces'] : []),
+    ...(type.is('Collection') && !type.is('PageSeries') && sortable.length > 0 ? list(orderBy).filter((one) => typeof one === 'string').flatMap((one) => {
+      const order = orderFrom(one)
+      return order ? oneOf('orderBy', order.orderProperty, sortable) : [`orderBy must be a property, and asc or desc, such as dateIssued desc, not ${show(one)}`]
+    }) : []),
     ...(type.is('PageSeries') ? [
+      ...(orderBy === undefined ? [] : ['orderBy is not for a series, which is in the order of its pages']),
+      ...Object.entries({ endpoint, parameter, query }).filter(([, value]) => value !== undefined).map(([key]) => `${key} is not for a series, whose members are its pages`),
       ...(entries.some((other) => other.type.is('Collection') && !other.type.is('PageSeries') && other.name === name) ? ['is already the name of a collection'] : []),
       ...repeated(list(page)).map((one) => `lists ${one} more than once`),
     ] : []),

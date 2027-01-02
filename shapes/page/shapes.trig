@@ -1,0 +1,410 @@
+# SPDX-License-Identifier: CC-BY-4.0
+# SPDX-FileCopyrightText: 2026 Matthieu Bosquet
+
+## Namespaces
+prefix :                <https://shape.rdf.link/page/>
+prefix file:            <https://ns.rdf.link/file/>
+prefix o:               <https://ns.rdf.link/ontology/>
+prefix owl:             <http://www.w3.org/2002/07/owl#>
+prefix page:            <https://ns.rdf.link/page/>
+prefix rdf:             <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+prefix rdfs:            <http://www.w3.org/2000/01/rdf-schema#>
+prefix resource:        <https://ns.rdf.link/resource/>
+prefix sh:              <http://www.w3.org/ns/shacl#>
+prefix xsd:             <http://www.w3.org/2001/XMLSchema#>
+
+
+## Graph
+<https://shape.rdf.link/page/0.1.0> {
+    ## Ontology
+    <https://shape.rdf.link/page/>
+        a owl:Ontology ;
+        rdfs:isDefinedBy <https://shape.rdf.link/page/> ;
+        rdfs:seeAlso <https://shapes.rdf.link/page/> ;
+        owl:imports <https://ns.rdf.link/page/0.1.0> ;
+        owl:versionInfo "0.1.0" ;
+        owl:versionIRI <https://shape.rdf.link/page/0.1.0> ;
+        owl:deprecated false ;
+        o:hasCurrentVersion <https://shape.rdf.link/page/0.1.0> ;
+        o:title "Shapes for describing web pages in RDF Link"@en, "Formes pour décrire des pages web avec RDF Link"@fr, "Formas para describir páginas web con RDF Link"@es, "Formas para descrever páginas web com RDF Link"@pt ;
+        o:creator [
+            o:creatorName "Matthieu Bosquet" ;
+        ] ;
+        o:description "SHACL shapes that check web pages, their authors and the collections they show."@en, "Des formes SHACL qui vérifient les pages web, leurs auteurs et les collections qu'elles affichent."@fr, "Formas SHACL que comprueban las páginas web, sus autores y las colecciones que muestran."@es, "Formas SHACL que verificam as páginas web, seus autores e as coleções que elas mostram."@pt ;
+        o:created "2026-12-27"^^xsd:date ;
+        o:issued "2026-12-27"^^xsd:date ;
+        o:modified "2027-01-01"^^xsd:date ;
+        o:license <https://creativecommons.org/licenses/by/4.0/> ;
+        o:copyrightNotice "© 2026 Matthieu Bosquet" ;
+        o:language
+            <http://publications.europa.eu/resource/authority/language/ENG>,
+            <http://publications.europa.eu/resource/authority/language/FRA>,
+            <http://publications.europa.eu/resource/authority/language/SPA>,
+            <http://publications.europa.eu/resource/authority/language/POR> ;
+        o:preferredNamespacePrefix "page-shapes" ;
+        o:preferredNamespaceUri "https://shape.rdf.link/page/"^^xsd:anyURI ;
+    .
+
+
+    ## Shapes
+    :AuthorShape
+        a sh:NodeShape ;
+        sh:targetClass page:Author ;
+        sh:targetSubjectsOf
+            page:authorBio,
+            page:authorLink,
+            page:authorName,
+            page:authorOf,
+            page:authorPicture ;
+        rdfs:isDefinedBy <https://shape.rdf.link/page/> ;
+        rdfs:label "Author shape"@en, "Forme d'auteur"@fr, "Forma de autor"@es, "Forma de autor"@pt ;
+        rdfs:comment "The constraints on the description of an author."@en, "Les contraintes sur la description d'un auteur."@fr, "Las restricciones sobre la descripción de un autor."@es, "As restrições sobre a descrição de um autor."@pt ;
+        sh:property [
+            sh:path page:authorName ;
+            sh:name "author name"@en, "nom de l'auteur"@fr, "nombre del autor"@es, "nome do autor"@pt ;
+            sh:minCount 1 ;
+            sh:maxCount 1 ;
+            sh:datatype xsd:string ;
+        ], [
+            sh:path page:authorBio ;
+            sh:name "author bio"@en, "biographie de l'auteur"@fr, "biografía del autor"@es, "biografia do autor"@pt ;
+            sh:uniqueLang true ;
+            sh:datatype rdf:langString ;
+        ], [
+            sh:path page:authorLink ;
+            sh:name "author link"@en, "lien de l'auteur"@fr, "enlace del autor"@es, "link do autor"@pt ;
+            sh:nodeKind sh:IRI ;
+        ], [
+            sh:path page:authorOf ;
+            sh:name "author of"@en, "auteur de"@fr, "autor de"@es, "autor de"@pt ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+        ], [
+            sh:path page:authorPicture ;
+            sh:name "author picture"@en, "photo de profil de l'auteur"@fr, "foto de perfil del autor"@es, "foto de perfil do autor"@pt ;
+            sh:maxCount 1 ;
+            sh:nodeKind sh:IRI ;
+        ] ;
+    .
+
+    :CollectionPageShape
+        a sh:NodeShape ;
+        sh:targetClass
+            page:CollectionPage,
+            page:FeedPage ;
+        sh:targetSubjectsOf
+            page:collection,
+            page:pageSize ;
+        rdfs:isDefinedBy <https://shape.rdf.link/page/> ;
+        rdfs:label "Collection page shape"@en, "Forme de page de collection"@fr, "Forma de página de colección"@es, "Forma de página de coleção"@pt ;
+        rdfs:comment "The constraints on a page that shows a collection, besides those on every page."@en, "Les contraintes sur une page qui affiche une collection, en plus de celles sur toute page."@fr, "Las restricciones sobre una página que muestra una colección, además de las de toda página."@es, "As restrições sobre uma página que mostra uma coleção, além das de toda página."@pt ;
+        sh:message "A collection page must show a single collection, or series, unless it is a feed."@en, "Une page de collection doit afficher une seule collection, ou série, sauf s'il s'agit d'un flux."@fr, "Una página de colección debe mostrar una sola colección, o serie, a menos que sea un canal."@es, "Uma página de coleção deve mostrar uma única coleção, ou série, a menos que seja um feed."@pt ;
+        sh:or (
+            [ sh:class page:FeedPage ]
+            [ sh:path page:collection ; sh:minCount 1 ; sh:maxCount 1 ]
+        ) ;
+        sh:property [
+            sh:path page:collection ;
+            sh:name "collection"@en, "collection"@fr, "colección"@es, "coleção"@pt ;
+            sh:message "A collection page must show a collection, or a series, that is described as one, with an address."@en, "Une page de collection doit afficher une collection, ou une série, décrite comme telle, avec une adresse."@fr, "Una página de colección debe mostrar una colección, o una serie, descrita como tal, con una dirección."@es, "Uma página de coleção deve mostrar uma coleção, ou uma série, descrita como tal, com um endereço."@pt ;
+            sh:nodeKind sh:IRI ;
+            sh:or ( [ sh:class page:Collection ] [ sh:class page:PageSeries ] ) ;
+        ], [
+            sh:path page:pageSize ;
+            sh:name "page size"@en, "taille de page"@fr, "tamaño de página"@es, "tamanho da página"@pt ;
+            sh:maxCount 1 ;
+            sh:datatype xsd:positiveInteger ;
+        ] ;
+    .
+
+    :CollectionShape
+        a sh:NodeShape ;
+        sh:targetClass
+            page:Collection,
+            page:PageSeries ;
+        sh:targetSubjectsOf
+            page:member,
+            page:memberType,
+            page:page ;
+        rdfs:isDefinedBy <https://shape.rdf.link/page/> ;
+        rdfs:label "Collection shape"@en, "Forme de collection"@fr, "Forma de colección"@es, "Forma de coleção"@pt ;
+        rdfs:comment "The constraints on the description of a collection, which can be a series."@en, "Les contraintes sur la description d'une collection, qui peut être une série."@fr, "Las restricciones sobre la descripción de una colección, que puede ser una serie."@es, "As restrições sobre a descrição de uma coleção, que pode ser uma série."@pt ;
+        sh:message "A collection that is not a series must state the class of its members."@en, "Une collection qui n'est pas une série doit indiquer la classe de ses membres."@fr, "Una colección que no es una serie debe indicar la clase de sus miembros."@es, "Uma coleção que não é uma série deve indicar a classe de seus membros."@pt ;
+        sh:or (
+            [ sh:class page:PageSeries ]
+            [ sh:path page:page ; sh:minCount 1 ]
+            [ sh:path page:memberType ; sh:minCount 1 ]
+        ) ;
+        sh:property [
+            sh:path resource:title ;
+            sh:name "title"@en, "titre"@fr, "título"@es, "título"@pt ;
+            sh:minCount 1 ;
+        ], [
+            sh:path page:member ;
+            sh:name "member"@en, "membre"@fr, "miembro"@es, "membro"@pt ;
+            sh:nodeKind sh:BlankNodeOrIRI ;
+        ], [
+            sh:path page:memberType ;
+            sh:name "member type"@en, "type des membres"@fr, "tipo de los miembros"@es, "tipo dos membros"@pt ;
+            sh:maxCount 1 ;
+            sh:nodeKind sh:IRI ;
+        ] ;
+    .
+
+    :CollectionQueryShape
+        a sh:NodeShape ;
+        sh:targetSubjectsOf
+            page:endpoint,
+            page:parameter,
+            page:query ;
+        rdfs:isDefinedBy <https://shape.rdf.link/page/> ;
+        rdfs:label "Collection query shape"@en, "Forme de requête de collection"@fr, "Forma de consulta de colección"@es, "Forma de consulta de coleção"@pt ;
+        rdfs:comment "The constraints on the query that the members of a collection come from, besides those on every collection."@en, "Les contraintes sur la requête dont proviennent les membres d'une collection, en plus de celles sur toute collection."@fr, "Las restricciones sobre la consulta de la que vienen los miembros de una colección, además de las de toda colección."@es, "As restrições sobre a consulta de que vêm os membros de uma coleção, além das de toda coleção."@pt ;
+        sh:property [
+            sh:path page:endpoint ;
+            sh:name "endpoint"@en, "point d'accès"@fr, "punto de acceso"@es, "ponto de acesso"@pt ;
+            sh:minCount 1 ;
+            sh:maxCount 1 ;
+            sh:nodeKind sh:IRI ;
+        ], [
+            sh:path page:parameter ;
+            sh:name "parameter"@en, "paramètre"@fr, "parámetro"@es, "parâmetro"@pt ;
+            sh:maxCount 1 ;
+            sh:datatype rdf:JSON ;
+            sh:pattern "^\\s*\\{" ;
+        ], [
+            sh:path page:query ;
+            sh:name "query"@en, "requête"@fr, "consulta"@es, "consulta"@pt ;
+            sh:minCount 1 ;
+            sh:maxCount 1 ;
+            sh:datatype xsd:string ;
+        ] ;
+    .
+
+    :PageContributionShape
+        a sh:NodeShape ;
+        sh:targetClass page:PageContribution ;
+        rdfs:isDefinedBy <https://shape.rdf.link/page/> ;
+        rdfs:label "Page contribution shape"@en, "Forme de contribution à une page"@fr, "Forma de contribución a una página"@es, "Forma de contribuição para uma página"@pt ;
+        rdfs:comment "The constraints on the description of a contribution to a page."@en, "Les contraintes sur la description d'une contribution à une page."@fr, "Las restricciones sobre la descripción de una contribución a una página."@es, "As restrições sobre a descrição de uma contribuição para uma página."@pt ;
+        sh:property [
+            sh:path page:author ;
+            sh:name "author"@en, "auteur"@fr, "autor"@es, "autor"@pt ;
+            sh:minCount 1 ;
+            sh:maxCount 1 ;
+            sh:message "An author must be described as one, with an address."@en, "Un auteur doit être décrit comme tel, avec une adresse."@fr, "Un autor debe describirse como tal, con una dirección."@es, "Um autor deve ser descrito como tal, com um endereço."@pt ;
+            sh:nodeKind sh:IRI ;
+            sh:class page:Author ;
+        ], [
+            sh:path resource:description ;
+            sh:name "description"@en, "description"@fr, "descripción"@es, "descrição"@pt ;
+            sh:minCount 1 ;
+        ] ;
+    .
+
+    :PageSeriesShape
+        a sh:NodeShape ;
+        sh:targetClass page:PageSeries ;
+        sh:targetSubjectsOf page:page ;
+        rdfs:isDefinedBy <https://shape.rdf.link/page/> ;
+        rdfs:label "Page series shape"@en, "Forme de série de pages"@fr, "Forma de serie de páginas"@es, "Forma de série de páginas"@pt ;
+        rdfs:comment "The constraints on a series, besides those on every collection."@en, "Les contraintes sur une série, en plus de celles sur toute collection."@fr, "Las restricciones sobre una serie, además de las de toda colección."@es, "As restrições sobre uma série, além das de toda coleção."@pt ;
+        sh:property [
+            sh:path page:page ;
+            sh:name "page"@en, "pages"@fr, "páginas"@es, "páginas"@pt ;
+            sh:maxCount 1 ;
+        ], [
+            sh:path ( page:page [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
+            sh:name "page"@en, "pages"@fr, "páginas"@es, "páginas"@pt ;
+            sh:nodeKind sh:IRI ;
+        ] ;
+    .
+
+    :PageShape
+        a sh:NodeShape ;
+        sh:targetClass
+            page:Article,
+            page:CollectionPage,
+            page:Documentation,
+            page:FeedPage,
+            page:Page,
+            page:RobotsPage ;
+        sh:targetSubjectsOf
+            page:about,
+            page:bookmarked,
+            page:breadcrumb,
+            page:citation,
+            page:content,
+            page:contribution,
+            page:headingStyle,
+            page:image,
+            page:imageDescription,
+            page:inFeed,
+            page:inSearch,
+            page:inSitemap,
+            page:outlineMaxLevel,
+            page:outlineMinLevel,
+            page:related,
+            page:script,
+            page:series,
+            page:status,
+            page:template ;
+        rdfs:isDefinedBy <https://shape.rdf.link/page/> ;
+        rdfs:label "Page shape"@en, "Forme de page"@fr, "Forma de página"@es, "Forma de página"@pt ;
+        rdfs:comment "The constraints on the description of a page."@en, "Les contraintes sur la description d'une page."@fr, "Las restricciones sobre la descripción de una página."@es, "As restrições sobre a descrição de uma página."@pt ;
+        sh:property [
+            sh:path page:author ;
+            sh:name "author"@en, "auteur"@fr, "autor"@es, "autor"@pt ;
+            sh:message "An author must be described as one, with an address."@en, "Un auteur doit être décrit comme tel, avec une adresse."@fr, "Un autor debe describirse como tal, con una dirección."@es, "Um autor deve ser descrito como tal, com um endereço."@pt ;
+            sh:nodeKind sh:IRI ;
+            sh:class page:Author ;
+        ], [
+            sh:path page:headingStyle ;
+            sh:name "heading style"@en, "style des titres"@fr, "estilo de los encabezados"@es, "estilo dos títulos"@pt ;
+            sh:maxCount 1 ;
+            sh:in ( page:Numbered ) ;
+        ], [
+            sh:path page:inFeed ;
+            sh:name "in feed"@en, "dans le flux"@fr, "en el canal"@es, "no feed"@pt ;
+            sh:maxCount 1 ;
+            sh:datatype xsd:boolean ;
+        ], [
+            sh:path page:inSearch ;
+            sh:name "in search"@en, "dans la recherche"@fr, "en la búsqueda"@es, "na busca"@pt ;
+            sh:maxCount 1 ;
+            sh:datatype xsd:boolean ;
+        ], [
+            sh:path page:inSitemap ;
+            sh:name "in sitemap"@en, "dans le plan du site"@fr, "en el mapa del sitio"@es, "no mapa do site"@pt ;
+            sh:maxCount 1 ;
+            sh:datatype xsd:boolean ;
+        ], [
+            sh:path page:outlineMaxLevel ;
+            sh:name "outline maximum level"@en, "niveau maximal du plan"@fr, "nivel máximo del esquema"@es, "nível máximo do sumário"@pt ;
+            sh:maxCount 1 ;
+            sh:datatype xsd:integer ;
+            sh:minInclusive 1 ;
+            sh:maxInclusive 6 ;
+        ], [
+            sh:path page:outlineMinLevel ;
+            sh:name "outline minimum level"@en, "niveau minimal du plan"@fr, "nivel mínimo del esquema"@es, "nível mínimo do sumário"@pt ;
+            sh:maxCount 1 ;
+            sh:datatype xsd:integer ;
+            sh:minInclusive 1 ;
+            sh:maxInclusive 6 ;
+        ], [
+            sh:path page:status ;
+            sh:name "status"@en, "statut"@fr, "estado"@es, "status"@pt ;
+            sh:maxCount 1 ;
+            sh:in ( page:Archived page:Draft page:Stable ) ;
+        ], [
+            sh:path file:format ;
+            sh:name "format"@en, "format"@fr, "formato"@es, "formato"@pt ;
+            sh:in ( file:Html file:Markdown file:Text file:Turtle file:Xml ) ;
+        ], [
+            sh:path page:about ;
+            sh:name "about"@en, "à propos de"@fr, "acerca de"@es, "sobre"@pt ;
+            sh:nodeKind sh:IRI ;
+            sh:pattern "^https?://\\S+$" ;
+        ], [
+            sh:path page:bookmarked ;
+            sh:name "bookmarked"@en, "en favori"@fr, "en marcadores"@es, "nos favoritos"@pt ;
+            sh:maxCount 1 ;
+            sh:datatype xsd:boolean ;
+        ], [
+            sh:path page:citation ;
+            sh:name "citation"@en, "citation"@fr, "cita"@es, "citação"@pt ;
+            sh:nodeKind sh:IRI ;
+        ], [
+            sh:path page:content ;
+            sh:name "content"@en, "contenu"@fr, "contenido"@es, "conteúdo"@pt ;
+            sh:maxCount 1 ;
+            sh:nodeKind sh:IRI ;
+        ], [
+            sh:path page:contribution ;
+            sh:name "contribution"@en, "contribution"@fr, "contribución"@es, "contribuição"@pt ;
+            sh:message "A contribution must have a single author, and a description."@en, "Une contribution doit avoir un seul auteur, et une description."@fr, "Una contribución debe tener un solo autor, y una descripción."@es, "Uma contribuição deve ter um único autor, e uma descrição."@pt ;
+            sh:node :PageContributionShape ;
+        ], [
+            sh:path page:image ;
+            sh:name "image"@en, "image"@fr, "imagen"@es, "imagem"@pt ;
+            sh:maxCount 1 ;
+            sh:nodeKind sh:IRI ;
+        ], [
+            sh:path page:imageDescription ;
+            sh:name "image description"@en, "description de l'image"@fr, "descripción de la imagen"@es, "descrição da imagem"@pt ;
+            sh:uniqueLang true ;
+            sh:datatype rdf:langString ;
+        ], [
+            sh:path page:breadcrumb ;
+            sh:name "breadcrumb"@en, "fil d'Ariane"@fr, "ruta de navegación"@es, "trilha de navegação"@pt ;
+            sh:maxCount 1 ;
+        ], [
+            sh:path ( page:breadcrumb [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
+            sh:name "breadcrumb"@en, "fil d'Ariane"@fr, "ruta de navegación"@es, "trilha de navegação"@pt ;
+            sh:nodeKind sh:IRI ;
+        ], [
+            sh:path page:related ;
+            sh:name "related"@en, "page associée"@fr, "página relacionada"@es, "página relacionada"@pt ;
+            sh:nodeKind sh:IRI ;
+        ], [
+            sh:path page:script ;
+            sh:name "script"@en, "script"@fr, "script"@es, "script"@pt ;
+            sh:nodeKind sh:IRI ;
+        ], [
+            sh:path page:series ;
+            sh:name "series"@en, "série"@fr, "serie"@es, "série"@pt ;
+            sh:message "A series must be described as one, with an address."@en, "Une série doit être décrite comme telle, avec une adresse."@fr, "Una serie debe describirse como tal, con una dirección."@es, "Uma série deve ser descrita como tal, com um endereço."@pt ;
+            sh:nodeKind sh:IRI ;
+            sh:class page:PageSeries ;
+        ], [
+            sh:path page:template ;
+            sh:name "template"@en, "modèle"@fr, "plantilla"@es, "modelo"@pt ;
+            sh:maxCount 1 ;
+            sh:datatype xsd:string ;
+        ], [
+            sh:path resource:url ;
+            sh:name "URL"@en, "URL"@fr, "URL"@es, "URL"@pt ;
+            sh:pattern "^(/([^\\s?#]*[^\\s?#/])?|https?://\\S+)$" ;
+        ] ;
+    .
+
+    :PageTitleShape
+        a sh:NodeShape ;
+        sh:targetClass
+            page:Article,
+            page:CollectionPage,
+            page:Documentation,
+            page:FeedPage,
+            page:Page,
+            page:RobotsPage ;
+        rdfs:isDefinedBy <https://shape.rdf.link/page/> ;
+        rdfs:label "Page title shape"@en, "Forme de titre de page"@fr, "Forma de título de página"@es, "Forma de título de página"@pt ;
+        rdfs:comment "The constraint that a page has a title, which only applies to things that state that they are pages."@en, "La contrainte qu'une page ait un titre, qui ne s'applique qu'à ce qui est décrit comme une page."@fr, "La restricción de que una página tenga un título, que solo se aplica a lo que se describe como página."@es, "A restrição de que uma página tenha um título, que só se aplica ao que é descrito como página."@pt ;
+        sh:property [
+            sh:path resource:title ;
+            sh:name "title"@en, "titre"@fr, "título"@es, "título"@pt ;
+            sh:minCount 1 ;
+            sh:message "A page must have a title."@en, "Une page doit avoir un titre."@fr, "Una página debe tener un título."@es, "Uma página deve ter um título."@pt ;
+        ] ;
+    .
+
+    :RobotsPageShape
+        a sh:NodeShape ;
+        sh:targetClass page:RobotsPage ;
+        sh:targetSubjectsOf
+            page:allowedUserAgent,
+            page:disallowedUserAgent ;
+        rdfs:isDefinedBy <https://shape.rdf.link/page/> ;
+        rdfs:label "Robots page shape"@en, "Forme de page pour robots"@fr, "Forma de página para robots"@es, "Forma de página para robôs"@pt ;
+        rdfs:comment "The constraints on a page for crawlers, besides those on every page."@en, "Les contraintes sur une page pour robots, en plus de celles sur toute page."@fr, "Las restricciones sobre una página para robots, además de las de toda página."@es, "As restrições sobre uma página para robôs, além das de toda página."@pt ;
+        sh:property [
+            sh:path page:allowedUserAgent ;
+            sh:name "allowed user agent"@en, "agent utilisateur autorisé"@fr, "agente de usuario permitido"@es, "agente de usuário permitido"@pt ;
+            sh:datatype xsd:string ;
+        ], [
+            sh:path page:disallowedUserAgent ;
+            sh:name "disallowed user agent"@en, "agent utilisateur interdit"@fr, "agente de usuario no permitido"@es, "agente de usuário não permitido"@pt ;
+            sh:datatype xsd:string ;
+        ] ;
+    .
+}

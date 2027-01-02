@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: CC-BY-4.0
+# SPDX-FileCopyrightText: 2026 Matthieu Bosquet
+
+## Namespaces
+prefix resource:        <https://ns.rdf.link/resource/>
+prefix sh:              <http://www.w3.org/ns/shacl#>
+prefix xsd:             <http://www.w3.org/2001/XMLSchema#>
+
+
+## Graph: fails TranslatableShape, as English is not a language tag
+<https://example.rdf.link/resource-examples/guide-language-as-name/0.1.0> {
+    <https://example.rdf.link/resource-examples/guide-language-as-name/0.1.0>
+        sh:shapesGraph <https://shape.rdf.link/resource/0.1.0> .
+
+    ## Resources
+    <https://example.org/guide>
+        a resource:Describable, resource:Publishable, resource:Translatable ;
+        resource:title "Guide"@en ;
+        resource:url "/guide"^^xsd:anyURI ;
+        resource:language "English" ;
+    .
+}

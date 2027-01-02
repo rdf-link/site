@@ -40,7 +40,7 @@ const inPlainWords = (text: string): string => {
   return text
 }
 
-export async function problemsIn(data: Store, shapes: Store, entries: IEntry[], { namespace: { prefix, uri } }: Names): Promise<string[]> {
+export async function problemsIn(data: Store, shapes: Store, entries: IEntry[], { namespace: { uri, urn } }: Names): Promise<string[]> {
   const byId = new Map(entries.map((entry) => [entry.id, entry]))
 
   /* Where something is written: by its own entry, or that of what refers to it */
@@ -54,7 +54,8 @@ export async function problemsIn(data: Store, shapes: Store, entries: IEntry[], 
     return placeOf(referring.subject, isPart ? keys : [localName(referring.predicate.value), ...keys])
   }
 
-  const show = ({ value }: Term) => (value.startsWith(`urn:link:${prefix}:`) ? value.replace(`urn:link:${prefix}:`, 'link:') : value.startsWith(uri) ? value.slice(uri.length - 1) : value.startsWith('https://ns.rdf.link/') ? localName(value) : value)
+  /* As it is written: a name, which that of a reference has link: before */
+  const show = ({ value }: Term) => (value.startsWith(`${urn}:`) ? value.slice(urn.length + 1).replace(/^reference:/, 'link:').replace(/^(?!link:)[^:]*:/, '') : value.startsWith(uri) ? value.slice(uri.length - 1) : value.startsWith('https://ns.rdf.link/') ? localName(value) : value)
 
   const explain = ({ constraintComponent, focusNode, message, path, value }: Result): string => {
     /* What the shape says, in English, or else the validator, with addresses in full */
@@ -65,7 +66,7 @@ export async function problemsIn(data: Store, shapes: Store, entries: IEntry[], 
   }
 
   const isThere = ({ object, predicate }: Quad) => {
-    if (object.termType !== 'NamedNode' || TERMS.includes(predicate.value) || !(object.value.startsWith(uri) || !/^(https?|mailto|urn|tel):/.test(object.value) || object.value.startsWith(`urn:link:${prefix}:`))) return true
+    if (object.termType !== 'NamedNode' || TERMS.includes(predicate.value) || !(object.value.startsWith(uri) || !/^(https?|mailto|urn|tel):/.test(object.value) || object.value.startsWith(`${urn}:`))) return true
     /* A reference can be to a place in a page */
     const address = predicate.value === RESOURCE.target ? object.value.replace(/#.*$/, '') : object.value
     return data.countQuads(DataFactory.namedNode(address) as Quad_Subject, null, null, null) > 0

@@ -1,6 +1,6 @@
 /* The members of a collection page, which asset/js/page-list.ts splits into pages of its pageSize, if it has
    one. */
-import type { CollectionPage, Page } from '@rdf-link/object/page'
+import type { CollectionPage, Page } from '../../../object/page/mod.ts'
 import { attributes, html, type IHtmlValue } from '../../../utils/markup.ts'
 
 export default function paged(members: IHtmlValue, page: Page): IHtmlValue {

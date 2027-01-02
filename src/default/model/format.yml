@@ -1,6 +1,6 @@
 # A format of files, which others name by its extensions
 class: https://ns.rdf.link/file/Format
-uriSpace: https://ns.rdf.link/file/
+subClassOf: Concept
 namedBy: extension
 internal: true
 property:

@@ -6,7 +6,6 @@ export const PAGE = {
   Collection: 'https://ns.rdf.link/page/Collection',
   CollectionPage: 'https://ns.rdf.link/page/CollectionPage',
   Documentation: 'https://ns.rdf.link/page/Documentation',
-  DynamicCollection: 'https://ns.rdf.link/page/DynamicCollection',
   FeedPage: 'https://ns.rdf.link/page/FeedPage',
   HeadingStyle: 'https://ns.rdf.link/page/HeadingStyle',
   Page: 'https://ns.rdf.link/page/Page',

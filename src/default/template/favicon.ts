@@ -1,6 +1,6 @@
 /* The favicon of a site without its own: an icon in white, on a circle of the site's
    themeColor. The others are files, in the icon folder of this package. */
-import type { Page } from '@rdf-link/object/page'
+import type { Page } from '../../object/page/mod.ts'
 import { svg } from '../../utils/markup.ts'
 import type { View } from '../../view/mod.ts'
 

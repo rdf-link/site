@@ -65,13 +65,13 @@ export function versionsAmong(pages: IEntry[], at: Resolve): (page: IEntry) => V
 
     /* The versions of a page are things of their own, that it is what they are versions of: the current
        one, which only has an identifier, such as /guide/1.1, then the earlier ones */
-    const version = prior.map((one) => ({ ...one, versionOf: id }))
+    const version = prior.map((one) => ({ ...one, type: 'Versionable', versionOf: id }))
     if (!versionNumber) return { priorVersion: null, version }
     const latest = at(versionUrl(url, versionNumber))
     const priorVersion = prior.map((one) => one.id)
     return {
       priorVersion: null,
-      version: [{ id: latest, type: 'Version', versionNotes, versionNumber, versionOf: id, priorVersion }, ...version],
+      version: [{ id: latest, type: 'Versionable', versionNotes, versionNumber, versionOf: id, priorVersion }, ...version],
       versionHistory: [latest, ...priorVersion],
     }
   }

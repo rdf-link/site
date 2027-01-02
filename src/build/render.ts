@@ -1,6 +1,6 @@
 /* Writes everything that a site publishes and has a template for: a page as a file for each of its
    formats, and a file whose source is a template. Nothing is written to disk. */
-import { Page } from '@rdf-link/object/page'
+import { Page } from '../object/page/mod.ts'
 import { Asset, fileOf, type IPublication } from '../site/mod.ts'
 import { View } from '../view/mod.ts'
 import { stopFor } from '../utils/error.ts'

@@ -1,0 +1,5 @@
+# A subject that things are grouped by. One that only its name is known of is made from it: see
+# read/tags.ts
+class: https://ns.rdf.link/resource/Tag
+subClassOf: [Concept, Describable, Identifiable]
+namedBy: title

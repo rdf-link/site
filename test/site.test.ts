@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import type { CollectionPage, Page, PageSeries } from '@rdf-link/object/page'
+import type { CollectionPage, Page, PageSeries } from '../src/object/page/mod.ts'
 import { render } from '../src/mod.ts'
 import { addressOf, placeOf } from '../src/site/mod.ts'
 import { pagesBy } from '../src/default/template/authors.ts'
@@ -71,10 +71,10 @@ test('has the references that every site has, which the site can change, remove 
     ['Help', '/help', undefined],
   ])
   const [example] = [...site.references].filter(({ target }) => target === 'https://example.com/')
-  assert.deepEqual([[...example!.tags].map(({ string }) => string), example!.dateCreated?.text], [['A', 'B'], '2026-01-01'])
+  assert.deepEqual([[...example!.tags].map(({ title }) => [...title.values()][0]), example!.dateCreated?.text], [['A', 'B'], '2026-01-01'])
   /* All of them, but the one that it removes */
   assert.deepEqual([...site.references].map(({ identifier }) => identifier).sort(), ['articles', 'authors', 'bookmarks', 'example', 'feed', 'home', 'mit-license', 'one', 'series', 'source-code'].sort())
-  assert.equal(example!.value, 'urn:link:example:example')
+  assert.equal(example!.value, 'urn:link:example:reference:example')
 
   const { site: withoutFeed } = await siteWith(t, { 'data/page.yml': '/feed.xml:\n' })
   assert.equal(withoutFeed.feed, undefined)
@@ -138,7 +138,7 @@ test('has a page for articles, authors and series, which the site can replace or
 })
 
 test('has the collections of every site, its own, and its series', async (t) => {
-  const { site, types } = await siteWith(t, { 'data/collection.yml': 'article: { title: Writing }\nevent: { title: Events, memberType: Event }\n', 'model/event.yml': 'class: https://schema.org/Event\ninclude: Describable\n', 'data/event.yml': 'launch: { title: Launch }\n', 'data/page-series.yml': series('/two') })
+  const { site, types } = await siteWith(t, { 'data/collection.yml': 'article: { title: Writing }\nevent: { title: Events, memberType: Event }\n', 'model/event.yml': 'class: https://schema.org/Event\nsubClassOf: Describable\n', 'data/event.yml': 'launch: { title: Launch }\n', 'data/page-series.yml': series('/two') })
   const article = site.collection('article')!
   assert.deepEqual([article.identifier, placeOf(article, site), titleOf(article), [...article.memberTypes]], ['article', '/articles', 'Writing', ['https://ns.rdf.link/page/Article']])
   const event = site.collection('event')!
@@ -169,7 +169,7 @@ test('finds what each author is the author of: pages, and contributions to them'
 const TYPES = {
   'data/collection.yml': 'gig: { title: Gigs, memberType: Gig }\n',
   'data/gig.yml': 'launch: { title: Launch, startDate: 2027-03-04T18:00Z, endDate: 2027-03-05, performer: [Ada, Bo], seats: 20, image: /img/gig.jpg, page: /two }\n',
-  'model/gig.yml': 'class: https://schema.org/Event\ninclude: [Describable, Identifiable]\nproperty:\n  startDate: { path: https://schema.org/startDate, datatype: Date, maxCount: 1 }\n  endDate: { path: https://schema.org/endDate, datatype: Date, maxCount: 1 }\n  performer: { path: https://schema.org/performer, datatype: Text }\n  seats: { path: https://example.com/seats, datatype: Integer, maxCount: 1 }\n  image: { path: https://schema.org/image, class: File, maxCount: 1 }\n  page: { path: https://example.com/page, class: Page, maxCount: 1 }\n  note: { path: https://example.com/note, datatype: Markdown, maxCount: 1 }\n',
+  'model/gig.yml': 'class: https://schema.org/Event\nsubClassOf: [Describable, Identifiable]\nproperty:\n  startDate: { path: https://schema.org/startDate, datatype: Date, maxCount: 1 }\n  endDate: { path: https://schema.org/endDate, datatype: Date, maxCount: 1 }\n  performer: { path: https://schema.org/performer, datatype: Text }\n  seats: { path: https://example.com/seats, datatype: Integer, maxCount: 1 }\n  image: { path: https://schema.org/image, class: File, maxCount: 1 }\n  page: { path: https://example.com/page, class: Page, maxCount: 1 }\n  note: { path: https://example.com/note, datatype: Markdown, maxCount: 1 }\n',
 }
 
 test("has objects of the site's own types, with their properties, and what the site adds", async (t) => {
@@ -249,4 +249,52 @@ test('has the files that every site has, which the site can replace or remove', 
   const files = render(without)
   assert.ok(!files.has('sitemap.xml') && !files.get('robots.txt')!.includes('Sitemap'))
   assert.ok(!files.get('one.html')!.includes('/js/page-list.js') && files.get('one.html')!.includes('/js/site-nav.js'))
+})
+
+test('orders a collection by several properties, each ascending or descending, or else as it is written', async (t) => {
+  const collections = { up: 'seats', down: 'seats desc', both: '[seats, startDate desc]', dates: 'startDate asc', titles: 'title desc', plain: '' }
+  const { site, types } = await siteWith(t, {
+    'data/collection.yml': Object.entries(collections).map(([name, orderBy]) => `${name}: { title: ${name}, memberType: Gig${orderBy && `, orderBy: ${orderBy}`} }\n`).join(''),
+    'model/gig.yml': 'class: https://schema.org/Event\nsubClassOf: [Describable, Identifiable]\nproperty:\n  startDate: { datatype: Date }\n  seats: { path: https://example.com/seats, datatype: Integer }\n',
+    'data/gig.yml': 'e: { title: E }\nc: { title: C, seats: 2, startDate: 2026-01-03 }\nb: { title: B, seats: 1, startDate: 2026-01-01 }\nd: { title: D, seats: 1, startDate: 2026-01-02 }\na: { title: A, seats: 1, startDate: 2026-01-01 }\n',
+  })
+  const members = (name: string) => types.members(site.collection(name)!).map(({ identifier }) => identifier).join('')
+  /* Those without a value are last either way, and those with the same are by title */
+  assert.deepEqual(Object.fromEntries(Object.keys(collections).map((name) => [name, members(name)])),
+    { up: 'abdce', down: 'cabde', both: 'dabce', dates: 'abdce', titles: 'edcba', plain: 'ecbda' })
+})
+
+test('loads the stylesheets and scripts of a type only where things of it show', async (t) => {
+  const files = {
+    'model/event.yml': 'class: https://schema.org/Event\nsubClassOf: Describable\n',
+    'model/recipe.yml': 'class: https://schema.org/Recipe\nsubClassOf: Page\n',
+    'model/festival.yml': 'class: https://schema.org/Festival\nsubClassOf: Event\n',
+    'data/event.yml': 'launch: { title: Launch }\n',
+    'data/festival.yml': 'fringe: { title: Fringe }\n',
+    'data/collection.yml': 'event: { title: Events, memberType: Event }\nfestival: { title: Festivals, memberType: Festival }\n',
+    'data/asset.yml': '/css/event.css: { source: asset/event.css }\n/js/event-card.js: { source: asset/event-card.js }\n/css/recipe.css: { source: asset/event.css }\n',
+    'asset/event.css': '', 'asset/event-card.js': '',
+    'page/events.md': '---\ntype: CollectionPage\ntitle: Events\ncollection: event\n---\n',
+    'page/some.md': '---\ntype: Page\ntitle: Some\n---\n\n{{ list festival }}\n',
+    'page/cake.md': '---\ntype: Recipe\ntitle: Cake\n---\n',
+    'page/plain.md': '---\ntype: Page\ntitle: Plain\n---\n',
+  }
+  const types = (stylesheet: string) => ({ 'site.yml': `title: Test
+url: https://example.org
+type:
+  Event: { model: model/event.yml, source: data/event.yml, stylesheet: ${stylesheet}, script: [/js/event-card.js, https://example.com/map.js] }
+  Festival: { model: model/festival.yml, source: data/festival.yml }
+  Recipe: { model: model/recipe.yml, stylesheet: /css/recipe.css }
+  Article: { source: page }
+  Collection: { source: data/collection.yml }
+  File: { source: data/asset.yml }
+  Author: { source: data/author.yml }
+  PageSeries: { source: data/page-series.yml }
+  Reference: { source: data/reference.yml }
+` })
+  const pages = render(await siteWith(t, { ...files, ...types('/css/event.css') }))
+  const loaded = (name: string) => [...pages.get(name)!.matchAll(/(?:href|src)="([^"]*(?:event|recipe|map)[^"]*\.(?:css|js))"/g)].map(([, url]) => url)
+  const ofEvents = ['/css/event.css', '/js/event-card.js', 'https://example.com/map.js']
+  assert.deepEqual(['events.html', 'some.html', 'cake.html', 'plain.html'].map(loaded), [ofEvents, ofEvents, ['/css/recipe.css'], []])
+  await assert.rejects(siteWith(t, { ...files, ...types('/css/evnt.css') }), /site\.yml: type: Event: stylesheet names \/css\/evnt\.css, which is not a file of this site\. Did you mean \/css\/event\.css\?/)
 })

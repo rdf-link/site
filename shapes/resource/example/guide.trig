@@ -1,0 +1,76 @@
+# SPDX-License-Identifier: CC-BY-4.0
+# SPDX-FileCopyrightText: 2026 Matthieu Bosquet
+
+## Namespaces
+prefix resource:        <https://ns.rdf.link/resource/>
+prefix sh:              <http://www.w3.org/ns/shacl#>
+prefix xsd:             <http://www.w3.org/2001/XMLSchema#>
+
+
+## Graph
+<https://example.rdf.link/resource-examples/guide/0.1.0> {
+    <https://example.rdf.link/resource-examples/guide/0.1.0>
+        sh:shapesGraph <https://shape.rdf.link/resource/0.1.0> .
+
+    ## Resources
+    <https://example.org/guide>
+        a resource:Datable, resource:Dereferenceable, resource:Publishable, resource:Referenceable, resource:Taggable, resource:Translatable, resource:Versionable ;
+        resource:identifier "guide" ;
+        resource:icon <https://example.org/icon/guide.svg> ;
+        resource:tag <urn:link:example:tag:help> ;
+        resource:title "Guide"@en, "Guide"@fr ;
+        resource:description "How it works."@en ;
+        resource:language "en" ;
+        resource:translation <https://example.org/guide-fr> ;
+        resource:url "/guide"^^xsd:anyURI ;
+        resource:isPublished true ;
+        resource:publishStartDate "2026-01-02T10:30:00Z"^^xsd:dateTime ;
+        resource:publishEndDate "2030-01-01"^^xsd:date ;
+        resource:dateCreated "2026-01-01"^^xsd:date ;
+        resource:dateIssued "2026-01-02T10:30:00Z"^^xsd:dateTime ;
+        resource:dateModified "2026-01-03"^^xsd:date ;
+        resource:versionNumber "1.1" ;
+        resource:version <https://example.org/guide/1.1>, <https://example.org/guide/1.0> ;
+        resource:versionHistory ( <https://example.org/guide/1.1> <https://example.org/guide/1.0> ) ;
+        resource:gitSourceControlUri "https://example.com/repository"^^xsd:anyURI ;
+        resource:changelog <urn:link:example:reference:guide-changes> ;
+        resource:isReplacedBy <https://example.org/manual> ;
+    .
+
+    <https://example.org/guide-fr>
+        resource:language "fr" ;
+    .
+
+
+    ## Versions
+    <https://example.org/guide/1.1>
+        a resource:Versionable ;
+        resource:versionOf <https://example.org/guide> ;
+        resource:versionNumber "1.1" ;
+        resource:priorVersion <https://example.org/guide/1.0> ;
+    .
+
+    <https://example.org/guide/1.0>
+        a resource:Versionable ;
+        resource:versionOf <https://example.org/guide> ;
+        resource:versionNumber "1.0" ;
+    .
+
+
+    ## References
+    <urn:link:example:reference:guide-changes>
+        a resource:ExternalReference ;
+        resource:identifier "guide-changes" ;
+        resource:title "Changes to the guide"@en ;
+        resource:target <https://example.com/guide/changes> ;
+        resource:dateCreated "2026-01-04"^^xsd:date ;
+    .
+
+
+    ## Tags
+    <urn:link:example:tag:help>
+        a resource:Tag ;
+        resource:identifier "help" ;
+        resource:title "Help"@en, "Aide"@fr ;
+    .
+}

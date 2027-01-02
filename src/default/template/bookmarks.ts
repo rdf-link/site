@@ -1,7 +1,7 @@
 /* The list of the pages that a reader has bookmarked, as {{ bookmarks }} shows it in Markdown.
    asset/js/page-bookmark.ts fills it in with those of the site's pages that the browser
    has saved. */
-import type { Page } from '@rdf-link/object/page'
+import type { Page } from '../../object/page/mod.ts'
 import { pagesOf } from '../../site/mod.ts'
 import type { IBookmarkPage } from '../../utils/component.ts'
 import { attributes, html } from '../../utils/markup.ts'

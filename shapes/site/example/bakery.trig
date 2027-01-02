@@ -1,0 +1,57 @@
+# SPDX-License-Identifier: CC-BY-4.0
+# SPDX-FileCopyrightText: 2026 Matthieu Bosquet
+
+## Namespaces
+prefix file:            <https://ns.rdf.link/file/>
+prefix page:            <https://ns.rdf.link/page/>
+prefix rdf:             <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+prefix resource:        <https://ns.rdf.link/resource/>
+prefix sh:              <http://www.w3.org/ns/shacl#>
+prefix site:            <https://ns.rdf.link/site/>
+prefix xsd:             <http://www.w3.org/2001/XMLSchema#>
+
+
+## Graph
+<https://example.rdf.link/site-examples/bakery/0.1.0> {
+    <https://example.rdf.link/site-examples/bakery/0.1.0>
+        sh:shapesGraph <https://shape.rdf.link/site/0.1.0> .
+
+    ## Sites
+    <https://example.org/#website>
+        a site:Site ;
+        resource:title "Bakery"@en, "Boulangerie"@fr ;
+        resource:description "All about bread."@en ;
+        site:url "https://example.org"^^xsd:anyURI ;
+        resource:urn "urn:link:bakery"^^xsd:anyURI ;
+        site:namespacePrefix "bakery" ;
+        site:namespaceUri "https://example.org/"^^xsd:anyURI ;
+        site:author <urn:link:bakery:author:alex> ;
+        site:copyrightNotice "© 2026 Alex Martin" ;
+        site:codeLicense <https://spdx.org/licenses/MIT> ;
+        resource:gitSourceControlUri "https://example.com/repository"^^xsd:anyURI ;
+        site:image <https://example.org/img/bakery.jpg> ;
+        site:imageDescription "A bakery."@en ;
+        site:logo <https://example.org/icon/logo.svg> ;
+        site:favicon <https://example.org/icon/favicon.svg> ;
+        site:touchIcon <https://example.org/img/touch.png> ;
+        site:themeColor "#0f4b69" ;
+        site:script <https://example.org/js/menu.js> ;
+        site:stylesheet <https://example.org/css/styles.css> ;
+        site:headerNavigation ( <https://example.org/recipes> <https://example.org/about> ) ;
+        site:footerNavigation ( <https://example.org/feed.xml> ) ;
+        site:searchFilter ( rdf:type page:author resource:tag ) ;
+        site:page <https://example.org/recipes>, <https://example.org/about> ;
+        site:feed <https://example.org/feed.xml> ;
+        site:notFoundPage <https://example.org/404> ;
+        site:robots <https://example.org/robots.txt> ;
+        site:asset <https://example.org/icon/logo.svg>, <https://example.org/img/bakery.jpg> ;
+        site:reference <urn:link:bakery:reference:friend> ;
+    .
+
+
+    ## Authors
+    <urn:link:bakery:author:alex>
+        a page:Author ;
+        page:authorName "Alex Martin" ;
+    .
+}

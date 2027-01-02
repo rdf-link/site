@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: CC-BY-4.0
+# SPDX-FileCopyrightText: 2026 Matthieu Bosquet
+
+## Namespaces
+prefix page:            <https://ns.rdf.link/page/>
+prefix resource:        <https://ns.rdf.link/resource/>
+prefix sh:              <http://www.w3.org/ns/shacl#>
+
+
+## Graph: fails ReferenceShape, as its link is identified by an address, not a URN
+<https://example.rdf.link/resource-examples/reference-address-as-id/0.1.0> {
+    <https://example.rdf.link/resource-examples/reference-address-as-id/0.1.0>
+        sh:shapesGraph <https://shape.rdf.link/resource/0.1.0> .
+
+    ## References
+    <https://example.com/friend>
+        a resource:ExternalReference ;
+        resource:title "A friend"@en ;
+        resource:target <https://example.com/friend> ;
+    .
+}

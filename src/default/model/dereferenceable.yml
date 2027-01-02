@@ -1,4 +1,5 @@
 # What has an address that it can be found at
 class: https://ns.rdf.link/resource/Dereferenceable
+subClassOf: Identifiable
 property:
   url: { datatype: Url }

@@ -1,0 +1,138 @@
+# SPDX-License-Identifier: CC-BY-4.0
+# SPDX-FileCopyrightText: 2026 Matthieu Bosquet
+
+## Namespaces
+prefix :                <https://ns.rdf.link/validation/>
+prefix page:            <https://ns.rdf.link/page/>
+prefix rdfs:            <http://www.w3.org/2000/01/rdf-schema#>
+prefix resource:        <https://ns.rdf.link/resource/>
+prefix sh:              <http://www.w3.org/ns/shacl#>
+prefix site:            <https://ns.rdf.link/site/>
+prefix xsd:             <http://www.w3.org/2001/XMLSchema#>
+
+
+## Graph
+<https://test.rdf.link/site/0.1.0> {
+    ## Manifest
+    <https://test.rdf.link/site/0.1.0>
+        a :Manifest ;
+        rdfs:label "SHACL test suite for the RDF Link Site ontology" ;
+        :entries (
+            ## Examples
+            [
+                rdfs:label "The bakery example conforms" ;
+                :validation [
+                    :dataGraph <https://example.rdf.link/site-examples/bakery/0.1.0> ;
+                    :shapesGraph <https://shape.rdf.link/site/0.1.0> ;
+                ] ;
+                :result [
+                    sh:conforms true ;
+                ] ;
+            ]
+            [
+                rdfs:label "The bakery without a URL example fails, as its site has no address" ;
+                rdfs:comment "A result with no sh:sourceShape comes from a blank property shape, which cannot be named from this graph." ;
+                :validation [
+                    :dataGraph <https://example.rdf.link/site-examples/bakery-missing-url/0.1.0> ;
+                    :shapesGraph <https://shape.rdf.link/site/0.1.0> ;
+                ] ;
+                :result [
+                    sh:conforms false ;
+                    sh:result [
+                        sh:focusNode <https://example.org/#website> ;
+                        sh:resultPath site:url ;
+                        sh:resultSeverity sh:Violation ;
+                        sh:sourceConstraintComponent sh:MinCountConstraintComponent ;
+                    ] ;
+                ] ;
+            ]
+            [
+                rdfs:label "The bakery with a slash example fails, as the address of its site ends in a slash" ;
+                rdfs:comment "A result with no sh:sourceShape comes from a blank property shape, which cannot be named from this graph." ;
+                :validation [
+                    :dataGraph <https://example.rdf.link/site-examples/bakery-url-ending-in-slash/0.1.0> ;
+                    :shapesGraph <https://shape.rdf.link/site/0.1.0> ;
+                ] ;
+                :result [
+                    sh:conforms false ;
+                    sh:result [
+                        sh:focusNode <https://example.org/#website> ;
+                        sh:resultPath site:url ;
+                        sh:value "https://example.org/"^^xsd:anyURI ;
+                        sh:resultSeverity sh:Violation ;
+                        sh:sourceConstraintComponent sh:PatternConstraintComponent ;
+                    ] ;
+                ] ;
+            ]
+            [
+                rdfs:label "The bakery with a namespace without a slash example fails, as identifiers could not follow it" ;
+                rdfs:comment "A result with no sh:sourceShape comes from a blank property shape, which cannot be named from this graph." ;
+                :validation [
+                    :dataGraph <https://example.rdf.link/site-examples/bakery-namespace-without-slash/0.1.0> ;
+                    :shapesGraph <https://shape.rdf.link/site/0.1.0> ;
+                ] ;
+                :result [
+                    sh:conforms false ;
+                    sh:result [
+                        sh:focusNode <https://example.org/#website> ;
+                        sh:resultPath site:namespaceUri ;
+                        sh:value "https://example.org"^^xsd:anyURI ;
+                        sh:resultSeverity sh:Violation ;
+                        sh:sourceConstraintComponent sh:PatternConstraintComponent ;
+                    ] ;
+                ] ;
+            ]
+            [
+                rdfs:label "The bakery with two feeds example fails, as a site has at most one" ;
+                rdfs:comment "A result with no sh:sourceShape comes from a blank property shape, which cannot be named from this graph." ;
+                :validation [
+                    :dataGraph <https://example.rdf.link/site-examples/bakery-two-feeds/0.1.0> ;
+                    :shapesGraph <https://shape.rdf.link/site/0.1.0> ;
+                ] ;
+                :result [
+                    sh:conforms false ;
+                    sh:result [
+                        sh:focusNode <https://example.org/#website> ;
+                        sh:resultPath site:feed ;
+                        sh:resultSeverity sh:Violation ;
+                        sh:sourceConstraintComponent sh:MaxCountConstraintComponent ;
+                    ] ;
+                ] ;
+            ]
+            [
+                rdfs:label "The bakery with text in its navigation example fails, as each item is the IRI of a page" ;
+                rdfs:comment "A result with no sh:sourceShape comes from a blank property shape, which cannot be named from this graph." ;
+                :validation [
+                    :dataGraph <https://example.rdf.link/site-examples/bakery-navigation-as-text/0.1.0> ;
+                    :shapesGraph <https://shape.rdf.link/site/0.1.0> ;
+                ] ;
+                :result [
+                    sh:conforms false ;
+                    sh:result [
+                        sh:focusNode <https://example.org/#website> ;
+                        sh:value "About" ;
+                        sh:resultSeverity sh:Violation ;
+                        sh:sourceConstraintComponent sh:NodeKindConstraintComponent ;
+                    ] ;
+                ] ;
+            ]
+            [
+                rdfs:label "The bakery with an unknown search filter example fails, as a search cannot be filtered by title" ;
+                rdfs:comment "A result with no sh:sourceShape comes from a blank property shape, which cannot be named from this graph." ;
+                :validation [
+                    :dataGraph <https://example.rdf.link/site-examples/bakery-unknown-search-filter/0.1.0> ;
+                    :shapesGraph <https://shape.rdf.link/site/0.1.0> ;
+                ] ;
+                :result [
+                    sh:conforms false ;
+                    sh:result [
+                        sh:focusNode <https://example.org/#website> ;
+                        sh:value resource:title ;
+                        sh:resultSeverity sh:Violation ;
+                        sh:sourceConstraintComponent sh:InConstraintComponent ;
+                    ] ;
+                ] ;
+            ]
+        ) ;
+    .
+}

@@ -1,6 +1,6 @@
 /* What there is to publish: the site, an object that reads its knowledge graph, and what RDF has no
    place for, which its pages and files are written with. */
-import type { Site } from '@rdf-link/object/site'
+import type { Site } from '../object/site/mod.ts'
 import type { Store } from 'n3'
 import type { Types } from '../model/mod.ts'
 import type { ITemplate } from '../view/mod.ts'

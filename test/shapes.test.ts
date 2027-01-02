@@ -10,15 +10,14 @@ import { siteWith } from './fixture.ts'
 const FILES = {
   'site.yml': 'title: { en: Test, fr: Essai }\nurl: https://example.org\nauthor: ada\nlogo: "/a.svg"\nheaderNavigation: [link:two, link:articles]\nsearchFilter: [type, tag]\npageDefaults: { language: en, status: Draft, format: [html, md, ttl], override: { targetClass: Article, outlineMinLevel: 2 } }\n',
   'data/author.yml': 'ada: { authorName: Ada, authorBio: Wrote *programs*., authorLink: link:example }\n',
-  'data/collection.yml': 'gig: { title: Gigs, memberType: Gig }\n',
+  'data/collection.yml': 'gig: { title: Gigs, memberType: Gig }\nfound: { title: Found, memberType: Gig, endpoint: example, query: query/gig.rq, parameter: { city: Leith } }\n',
   'data/page.yml': '/feed.xml: { collection: [article, examples] }\n',
-  'data/dynamic-collection.yml': 'found: { title: Found, memberType: Gig, endpoint: example, query: query/gig.rq, parameter: { city: Leith } }\n',
   'data/endpoint.yml': 'example: { title: Example, url: https://example.com/sparql }\n',
   'query/gig.rq': 'CONSTRUCT { ?s a <https://schema.org/Event> } WHERE { ?s ?p $city }\n',
   'data/gig.yml': 'launch: { title: Launch, startDate: 2027-03-04T18:00Z, seats: 20, price: 9.5, page: /two, url: https://example.com/gig }\n',
   'data/reference.yml': 'example: { title: Example, target: https://example.com/, tag: Pen, dateCreated: 2026-01-01 }\ntwo: { target: /two, title: Deux, icon: /one.svg }\n',
   'data/page-series.yml': 'examples: { title: Examples, page: [/two, /one] }\n',
-  'model/gig.yml': 'class: https://schema.org/Event\ninclude: [Describable, Identifiable]\nproperty:\n  url: { path: https://schema.org/url, datatype: Url, maxCount: 1 }\n  startDate: { path: https://schema.org/startDate, datatype: Date, minCount: 1, maxCount: 1 }\n  seats: { path: https://example.com/seats, datatype: Integer }\n  price: { path: https://example.com/price, datatype: Number }\n  page: { path: https://example.com/page, class: Page }\n',
+  'model/gig.yml': 'class: https://schema.org/Event\nsubClassOf: [Describable, Identifiable]\nproperty:\n  url: { path: https://schema.org/url, datatype: Url, maxCount: 1 }\n  startDate: { path: https://schema.org/startDate, datatype: Date, minCount: 1, maxCount: 1 }\n  seats: { path: https://example.com/seats, datatype: Integer }\n  price: { path: https://example.com/price, datatype: Number }\n  page: { path: https://example.com/page, class: Page }\n',
   'model/recipe.yml': 'class: https://schema.org/Recipe\nsubClassOf: Page\nproperty:\n  recipeYield: { path: https://schema.org/recipeYield, datatype: Text, minCount: 1 }\n',
   'page/cake.md': '---\ntype: Recipe\ntitle: Cake\nrecipeYield: For 8\n---\n',
   'page/gigs.md': '---\ntype: CollectionPage\ntitle: Gigs\ncollection: gig\npageSize: 5\n---\n',
@@ -110,7 +109,7 @@ test('says nothing that the ontologies make wrong', async (t) => {
 
 test('gives a reference to a page without Turtle the title of the page', async (t) => {
   const { data, shapes } = graphsOf(render(await siteWith(t, { ...FILES, 'page/plain.md': '---\ntitle: Plain\nformat: html\n---\n', 'data/reference.yml': `${FILES['data/reference.yml']}plain: { target: /plain }\n` })))
-  const valuesOf = (name: string) => data.getObjects('urn:link:example:plain', RESOURCE + name, null).map(({ value }) => value)
+  const valuesOf = (name: string) => data.getObjects('urn:link:example:reference:plain', RESOURCE + name, null).map(({ value }) => value)
   assert.deepEqual([valuesOf('title'), valuesOf('target')], [['Plain'], ['https://example.org/plain']])
   assert.deepEqual(await problemsOf(shapes, data), [])
 })
@@ -123,13 +122,13 @@ test('has shapes that find what is wrong', async (t) => {
   data.addQuad(one, namedNode(`${PAGE}status`), namedNode(`${PAGE}Lost`))
   data.addQuad(one, namedNode(`${RESOURCE}title`), literal('Another', 'en'))
   data.addQuad(one, namedNode(`${RESOURCE}dateCreated`), literal('today'))
-  data.addQuad(one, namedNode(`${PAGE}author`), namedNode('https://example.org/authors#nobody'))
+  data.addQuad(one, namedNode(`${PAGE}author`), namedNode('urn:link:example:author:nobody'))
   data.addQuad(one, namedNode(`${PAGE}outlineMaxLevel`), literal('7', namedNode('http://www.w3.org/2001/XMLSchema#integer')))
   data.removeQuads(data.getQuads(event!, 'https://schema.org/startDate', null, null))
   data.removeQuads(data.getQuads('https://example.org/cake', 'https://schema.org/recipeYield', null, null))
   const found = (await problemsOf(shapes, data)).join('\n')
   for (const expected of ['one status InConstraintComponent Lost', 'one status MaxCountConstraintComponent', 'one title UniqueLangConstraintComponent',
-    'one dateCreated OrConstraintComponent today', 'one author ClassConstraintComponent nobody', 'one outlineMaxLevel MaxInclusiveConstraintComponent 7',
+    'one dateCreated OrConstraintComponent today', 'one author ClassConstraintComponent urn:link:example:author:nobody', 'one outlineMaxLevel MaxInclusiveConstraintComponent 7',
     'startDate MinCountConstraintComponent', 'cake recipeYield MinCountConstraintComponent']) assert.ok(found.includes(expected), `${expected}, in:\n${found}`)
 })
 
@@ -147,9 +146,9 @@ test("publishes only the shapes of the site's own types, which import the others
   assert.deepEqual(shapes.getSubjects('http://www.w3.org/1999/02/22-rdf-syntax-ns#type', 'http://www.w3.org/ns/shacl#NodeShape', null).map(({ value }) => value), [`${address}#Gig`, `${address}#Recipe`])
 })
 
-test('says that a class is a kind of another, but not that it only includes its properties', async (t) => {
+test('says what the class of each type is a subclass of', async (t) => {
   const shapes = new Store(new Parser().parse(render(await siteWith(t, FILES)).get('shapes.ttl')!))
   const superclasses = (address: string) => shapes.getObjects(address, SUBCLASS, null).map(({ value }) => value)
-  assert.deepEqual([superclasses('https://schema.org/Event'), superclasses('https://schema.org/Recipe')], [[], [`${PAGE}Page`]])
-  await assert.rejects(siteWith(t, { ...FILES, 'model/gig.yml': 'class: https://schema.org/Event\ninclude: Describabel\n' }), /include must be one of .*Did you mean Describable/)
+  assert.deepEqual([superclasses('https://schema.org/Event'), superclasses('https://schema.org/Recipe')], [['Describable', 'Identifiable'].map((name) => RESOURCE + name), [`${PAGE}Page`]])
+  await assert.rejects(siteWith(t, { ...FILES, 'model/gig.yml': 'class: https://schema.org/Event\nsubClassOf: Describabel\n' }), /subClassOf must be one of .*Did you mean Describable/)
 })

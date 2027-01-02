@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: CC-BY-4.0
+# SPDX-FileCopyrightText: 2026 Matthieu Bosquet
+
+## Namespaces
+prefix page:            <https://ns.rdf.link/page/>
+prefix resource:        <https://ns.rdf.link/resource/>
+prefix sh:              <http://www.w3.org/ns/shacl#>
+
+
+## Graph: fails CollectionShape, as its collection does not state the class of its members
+<https://example.rdf.link/page-examples/recipes-missing-member-type/0.1.0> {
+    <https://example.rdf.link/page-examples/recipes-missing-member-type/0.1.0>
+        sh:shapesGraph <https://shape.rdf.link/page/0.1.0> .
+
+    ## Collections
+    <urn:link:example:collection:recipes>
+        a page:Collection ;
+        resource:title "Recipes"@en ;
+        page:member <https://example.org/bread> ;
+    .
+}

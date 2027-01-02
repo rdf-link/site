@@ -12,6 +12,8 @@
    parameter  The values of its parameters, by name, as JSON
    type       The type of its members, by name
    plural     What several of them are called: results by default
+   order-by   What they are in the order of, as JSON: a list of the address of each property, and whether it is
+              descending. As they come, by default
    limit      The most to show: all by default
    page-size  How many show at a time, with <page-list>: all by default
 
@@ -94,6 +96,7 @@ export class QueryList extends HTMLElement {
     })
     if (!response.ok) throw new Error(`${endpoint} answered ${response.status}: ${await response.text()}`)
     return resultItems(results, {
+      orderBy: JSON.parse(this.getAttribute('order-by') ?? '[]'),
       turtle: await response.text(),
       from: endpoint,
       type: this.getAttribute('type')!,

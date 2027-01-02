@@ -1,9 +1,6 @@
 # An author, who has a place on the page of the authors
 class: https://ns.rdf.link/page/Author
 subClassOf: Identifiable
-uriSpace: "authors#"
-plural: authors
-orderBy: authorName
 property:
   authorName: { datatype: Text }
   authorBio: { datatype: LangString }

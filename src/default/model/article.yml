@@ -1,4 +1,3 @@
 # An article
 class: https://ns.rdf.link/page/Article
 subClassOf: Page
-plural: articles

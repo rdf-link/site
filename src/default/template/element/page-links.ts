@@ -6,7 +6,7 @@
 
    The related front matter is one or more references, a page or a reference:
    each shows with its title, in alphabetical order. */
-import type { Page, PageSeries } from '@rdf-link/object/page'
+import type { Page, PageSeries } from '../../../object/page/mod.ts'
 import { versionsOf } from '../../../site/mod.ts'
 import { formatDay } from '../../../utils/date.ts'
 import { html, join, optional } from '../../../utils/markup.ts'

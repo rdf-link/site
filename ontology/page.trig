@@ -52,6 +52,7 @@ prefix xsd:             <http://www.w3.org/2001/XMLSchema#>
         o:preferredNamespaceUri "https://ns.rdf.link/page/"^^xsd:anyURI ;
         o:example
             <https://example.rdf.link/page-examples/bread/0.1.0>,
+            <https://example.rdf.link/page-examples/dishes/0.1.0>,
             <https://example.rdf.link/page-examples/recipes/0.1.0> ;
         o:testManifest <https://test.rdf.link/page/0.1.0> ;
     .
@@ -76,10 +77,10 @@ prefix xsd:             <http://www.w3.org/2001/XMLSchema#>
 
     :Collection
         a owl:Class ;
-        rdfs:subClassOf resource:Describable, resource:Identifiable, dcmitype:Collection ;
+        rdfs:subClassOf resource:Orderable, resource:Referenceable, dcmitype:Collection ;
         rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
         rdfs:label "Collection"@en, "Collection"@fr, "Colección"@es, "Coleção"@pt ;
-        rdfs:comment "A set of things of one class, such as the articles, authors or events of a site. It is not a page, but a page can show it."@en, "Un ensemble de choses d'une même classe, comme les articles, les auteurs ou les événements d'un site. Ce n'est pas une page, mais une page peut la présenter."@fr, "Un conjunto de cosas de una misma clase, como los artículos, los autores o los eventos de un sitio. No es una página, pero una página puede mostrarla."@es, "Um conjunto de coisas de uma mesma classe, como os artigos, os autores ou os eventos de um site. Não é uma página, mas uma página pode mostrá-la."@pt ;
+        rdfs:comment "A set of things of one class, such as the articles, authors or events of a site, or the results of a query. It is not a page, but a page can show it."@en, "Un ensemble de choses d'une même classe, comme les articles, les auteurs ou les événements d'un site, ou les résultats d'une requête. Ce n'est pas une page, mais une page peut la présenter."@fr, "Un conjunto de cosas de una misma clase, como los artículos, los autores o los eventos de un sitio, o los resultados de una consulta. No es una página, pero una página puede mostrarla."@es, "Um conjunto de coisas de uma mesma classe, como os artigos, os autores ou os eventos de um site, ou os resultados de uma consulta. Não é uma página, mas uma página pode mostrá-la."@pt ;
     .
 
     :CollectionPage
@@ -96,14 +97,6 @@ prefix xsd:             <http://www.w3.org/2001/XMLSchema#>
         rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
         rdfs:label "Documentation"@en, "Documentation"@fr, "Documentación"@es, "Documentação"@pt ;
         rdfs:comment "A page that explains how something works or how to use it."@en, "Une page qui explique comment quelque chose fonctionne ou comment l'utiliser."@fr, "Una página que explica cómo funciona algo o cómo usarlo."@es, "Uma página que explica como algo funciona ou como usá-lo."@pt ;
-    .
-
-    :DynamicCollection
-        a owl:Class ;
-        rdfs:subClassOf :Collection ;
-        rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
-        rdfs:label "Dynamic collection"@en, "Collection dynamique"@fr, "Colección dinámica"@es, "Coleção dinâmica"@pt ;
-        rdfs:comment "A collection whose members are the results of a query, which an endpoint answers."@en, "Une collection dont les membres sont les résultats d'une requête, à laquelle répond un point d'accès."@fr, "Una colección cuyos miembros son los resultados de una consulta, a la que responde un punto de acceso."@es, "Uma coleção cujos membros são os resultados de uma consulta, à qual responde um ponto de acesso."@pt ;
     .
 
     :FeedPage
@@ -124,7 +117,7 @@ prefix xsd:             <http://www.w3.org/2001/XMLSchema#>
 
     :Page
         a owl:Class ;
-        rdfs:subClassOf resource:Dereferenceable, resource:Publishable, resource:Referenceable, resource:Translatable, resource:Versionable, schema:WebPage ;
+        rdfs:subClassOf resource:Datable, resource:Dereferenceable, resource:Publishable, resource:Referenceable, resource:Taggable, resource:Translatable, resource:Versionable, schema:WebPage ;
         rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
         rdfs:label "Page"@en, "Page"@fr, "Página"@es, "Página"@pt ;
         rdfs:comment "A web page described with RDF Link terms."@en, "Une page web décrite avec les termes de RDF Link."@fr, "Una página web descrita con los términos de RDF Link."@es, "Uma página web descrita com os termos do RDF Link."@pt ;
@@ -318,11 +311,11 @@ prefix xsd:             <http://www.w3.org/2001/XMLSchema#>
     :endpoint
         a owl:ObjectProperty ;
         rdfs:subPropertyOf owl:topObjectProperty ;
-        rdfs:domain :DynamicCollection ;
+        rdfs:domain :Collection ;
         rdfs:range resource:Queryable ;
         rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
         rdfs:label "endpoint"@en, "point d'accès"@fr, "punto de acceso"@es, "ponto de acesso"@pt ;
-        rdfs:comment "What answers the query of a dynamic collection, such as an endpoint."@en, "Ce qui répond à la requête d'une collection dynamique, comme un point d'accès."@fr, "Lo que responde a la consulta de una colección dinámica, como un punto de acceso."@es, "O que responde à consulta de uma coleção dinâmica, como um ponto de acesso."@pt ;
+        rdfs:comment "What answers the query of a collection, such as an endpoint."@en, "Ce qui répond à la requête d'une collection, comme un point d'accès."@fr, "Lo que responde a la consulta de una colección, como un punto de acceso."@es, "O que responde à consulta de uma coleção, como um ponto de acesso."@pt ;
     .
 
     :headingStyle
@@ -449,21 +442,21 @@ prefix xsd:             <http://www.w3.org/2001/XMLSchema#>
     :parameter
         a owl:DatatypeProperty ;
         rdfs:subPropertyOf owl:topDataProperty ;
-        rdfs:domain :DynamicCollection ;
+        rdfs:domain :Collection ;
         rdfs:range rdf:JSON ;
         rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
         rdfs:label "parameter"@en, "paramètre"@fr, "parámetro"@es, "parâmetro"@pt ;
-        rdfs:comment "The values of the parameters of the query of a dynamic collection, by name, as a JSON object. A parameter is a variable that the query writes with a $, and one whose value is null is for the reader to give."@en, "Les valeurs des paramètres de la requête d'une collection dynamique, par nom, sous forme d'objet JSON. Un paramètre est une variable que la requête écrit avec un $, et celui dont la valeur est null est à fournir par le lecteur."@fr, "Los valores de los parámetros de la consulta de una colección dinámica, por nombre, como un objeto JSON. Un parámetro es una variable que la consulta escribe con un $, y aquel cuyo valor es null lo da el lector."@es, "Os valores dos parâmetros da consulta de uma coleção dinâmica, por nome, como um objeto JSON. Um parâmetro é uma variável que a consulta escreve com um $, e aquele cujo valor é null é dado pelo leitor."@pt ;
+        rdfs:comment "The values of the parameters of the query of a collection, by name, as a JSON object. A parameter is a variable that the query writes with a $, and one whose value is null is for the reader to give."@en, "Les valeurs des paramètres de la requête d'une collection, par nom, sous forme d'objet JSON. Un paramètre est une variable que la requête écrit avec un $, et celui dont la valeur est null est à fournir par le lecteur."@fr, "Los valores de los parámetros de la consulta de una colección, por nombre, como un objeto JSON. Un parámetro es una variable que la consulta escribe con un $, y aquel cuyo valor es null lo da el lector."@es, "Os valores dos parâmetros da consulta de uma coleção, por nome, como um objeto JSON. Um parâmetro é uma variável que a consulta escreve com um $, e aquele cujo valor é null é dado pelo leitor."@pt ;
     .
 
     :query
         a owl:DatatypeProperty ;
         rdfs:subPropertyOf owl:topDataProperty ;
-        rdfs:domain :DynamicCollection ;
+        rdfs:domain :Collection ;
         rdfs:range xsd:string ;
         rdfs:isDefinedBy <https://ns.rdf.link/page/> ;
         rdfs:label "query"@en, "requête"@fr, "consulta"@es, "consulta"@pt ;
-        rdfs:comment "The text of the SPARQL query whose results are the members of a dynamic collection."@en, "Le texte de la requête SPARQL dont les résultats sont les membres d'une collection dynamique."@fr, "El texto de la consulta SPARQL cuyos resultados son los miembros de una colección dinámica."@es, "O texto da consulta SPARQL cujos resultados são os membros de uma coleção dinâmica."@pt ;
+        rdfs:comment "The text of the SPARQL query whose results are the members of a collection."@en, "Le texte de la requête SPARQL dont les résultats sont les membres d'une collection."@fr, "El texto de la consulta SPARQL cuyos resultados son los miembros de una colección."@es, "O texto da consulta SPARQL cujos resultados são os membros de uma coleção."@pt ;
     .
 
     :related

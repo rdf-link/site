@@ -1,7 +1,7 @@
 /* The template html: the HTML of every page, a whole document around what the template of the page
    gives. The body has the class nojs, for stylesheets, until its first script removes it, before anything
    shows: so only without JavaScript does it stay. */
-import type { Page } from '@rdf-link/object/page'
+import type { Page } from '../../object/page/mod.ts'
 import { html } from '../../utils/markup.ts'
 import scripts from './element/scripts.ts'
 import type { View } from '../../view/mod.ts'

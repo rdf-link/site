@@ -1,11 +1,12 @@
 /* The types of a site, those of every site included. They say what its files can have, what that is in
    RDF, and what templates get for it: the object of a thing, and the members of a collection. */
-import { File } from '@rdf-link/object/file'
-import { Author, Collection, CollectionPage, FeedPage, Page, PageSeries, RobotsPage } from '@rdf-link/object/page'
-import { Reference } from '@rdf-link/object/resource'
-import type { TermWrapper } from '@rdfjs/wrapper'
+import { File } from '../object/file/mod.ts'
+import { Author, Collection, CollectionPage, FeedPage, Page, PageSeries, RobotsPage } from '../object/page/mod.ts'
+import { Reference } from '../object/resource/mod.ts'
+import { LiteralAs, LiteralFrom, SetFrom, type TermWrapper } from '@rdfjs/wrapper'
 import { SiteError } from '../utils/error.ts'
-import { byTitle, inOrder } from '../utils/order.ts'
+import { textIn } from '../utils/language.ts'
+import { byTitle, inOrder, type IOrder } from '../utils/order.ts'
 import { as } from '../utils/thing.ts'
 import type { Property, ToObject } from './property.ts'
 import { Type, parentsOf, type ITypeSource } from './type.ts'
@@ -82,20 +83,26 @@ export class Types {
   }
 
   /* The members of a collection, each an object of its type, in the order that lists have them: that of the
-     property that their type is ordered by, with dates newest first, or else as they are written. A
-     series has an order of its own */
+     properties that it is ordered by, or else as they are written. A series has an order of its own */
   members<Kind extends TermWrapper = Page>(collection: Collection): Kind[] {
     if (collection instanceof PageSeries) return [...collection.pages ?? []].map((page) => this.object<Kind>(page))
-    return this.inOrder([...collection.members].map((member) => this.object<Kind>(member)), this.memberTypeOf(collection))
+    return this.inOrder([...collection.members].map((member) => this.object<Kind>(member)), this.memberTypeOf(collection), collection.orderBy)
   }
 
-  inOrder<Kind extends TermWrapper>(members: Kind[], type: Type | undefined): Kind[] {
-    const orderBy = type?.orderBy === undefined ? undefined : type.properties.get(type.orderBy)
-    if (!orderBy) return members
-    const valueOf = (member: Kind) => orderBy.of(member, this.toObject)[0]
+  /* By the first property, given by its address, then by the next for those with the same value, and in the end by title */
+  inOrder<Kind extends TermWrapper>(members: Kind[], type: Type | undefined, orderBy: IOrder[] = []): Kind[] {
+    const orders = orderBy.flatMap(({ isDescending, orderProperty }) => {
+      const property = [...type?.properties.values() ?? []].find((one) => one.path === orderProperty)
+      return property ? [{ isDescending, property }] : []
+    })
+    if (orders.length === 0) return members
+    /* Texts in several languages are compared in that of what they are of */
+    const valueOf = (member: Kind, property: Property) => (property.datatype === 'LangString'
+      ? textIn(SetFrom.subjectPredicate(member, property.path, LiteralAs.langTuple, LiteralFrom.langTuple), as(Page, member).languageTag)
+      : property.of(member, this.toObject)[0])
     const isTitled = type!.is('Describable')
-    /* Texts in several languages are compared as titles, in that of what they are of */
-    return members.sort((a, b) => (orderBy.datatype === 'LangString' ? 0 : inOrder(valueOf(a), valueOf(b))) || (isTitled ? byTitle(a as unknown as Page, b as unknown as Page) : 0))
+    return members.sort((a, b) => orders.reduce((found, { isDescending, property }) => found || inOrder(valueOf(a, property), valueOf(b, property), isDescending), 0)
+      || (isTitled ? byTitle(a as unknown as Page, b as unknown as Page) : 0))
   }
 
   readonly toObject: ToObject = (thing, classes) => this.object(thing, classes)

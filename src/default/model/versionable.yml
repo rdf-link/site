@@ -1,4 +1,4 @@
-# What has versions
+# What can have versions, and be one
 class: https://ns.rdf.link/resource/Versionable
 property:
   versionNumber: { datatype: Text }
@@ -8,5 +8,6 @@ property:
   changelog: { class: Referenceable }
   gitSourceControlUri: { datatype: Url }
   isReplacedBy: { class: Referenceable }
-  version: { class: Version, derived: true }
-  versionHistory: { class: Version, ordered: true, derived: true }
+  version: { class: Versionable, derived: true }
+  versionHistory: { class: Versionable, derived: true }
+  versionOf: { class: Versionable, derived: true }

@@ -1,0 +1,97 @@
+# SPDX-License-Identifier: CC-BY-4.0
+# SPDX-FileCopyrightText: 2026 Matthieu Bosquet
+
+## Namespaces
+prefix :                <https://ns.rdf.link/validation/>
+prefix file:            <https://ns.rdf.link/file/>
+prefix rdfs:            <http://www.w3.org/2000/01/rdf-schema#>
+prefix resource:        <https://ns.rdf.link/resource/>
+prefix sh:              <http://www.w3.org/ns/shacl#>
+
+
+## Graph
+<https://test.rdf.link/file/0.1.0> {
+    ## Manifest
+    <https://test.rdf.link/file/0.1.0>
+        a :Manifest ;
+        rdfs:label "SHACL test suite for the RDF Link File ontology" ;
+        :entries (
+            ## Ontologies
+            [
+                rdfs:label "The formats that the file ontology describes conform to the file shapes" ;
+                :validation [
+                    :dataGraph <https://ns.rdf.link/file/0.1.0> ;
+                    :shapesGraph <https://shape.rdf.link/file/0.1.0> ;
+                ] ;
+                :result [
+                    sh:conforms true ;
+                ] ;
+            ]
+
+            ## Shapes
+
+            ## Examples
+            [
+                rdfs:label "The photo example conforms" ;
+                :validation [
+                    :dataGraph <https://example.rdf.link/file-examples/photo/0.1.0> ;
+                    :shapesGraph <https://shape.rdf.link/file/0.1.0> ;
+                ] ;
+                :result [
+                    sh:conforms true ;
+                ] ;
+            ]
+            [
+                rdfs:label "The photo without a URL example fails, as its file has no address" ;
+                rdfs:comment "A result with no sh:sourceShape comes from a blank property shape, which cannot be named from this graph." ;
+                :validation [
+                    :dataGraph <https://example.rdf.link/file-examples/photo-missing-url/0.1.0> ;
+                    :shapesGraph <https://shape.rdf.link/file/0.1.0> ;
+                ] ;
+                :result [
+                    sh:conforms false ;
+                    sh:result [
+                        sh:focusNode <https://example.org/img/bread.jpg> ;
+                        sh:resultPath resource:url ;
+                        sh:resultSeverity sh:Violation ;
+                        sh:sourceConstraintComponent sh:MinCountConstraintComponent ;
+                    ] ;
+                ] ;
+            ]
+            [
+                rdfs:label "The photo in two formats example fails, as a file has a single format" ;
+                rdfs:comment "A result with no sh:sourceShape comes from a blank property shape, which cannot be named from this graph." ;
+                :validation [
+                    :dataGraph <https://example.rdf.link/file-examples/photo-in-two-formats/0.1.0> ;
+                    :shapesGraph <https://shape.rdf.link/file/0.1.0> ;
+                ] ;
+                :result [
+                    sh:conforms false ;
+                    sh:result [
+                        sh:focusNode <https://example.org/img/bread.jpg> ;
+                        sh:resultPath file:format ;
+                        sh:resultSeverity sh:Violation ;
+                        sh:sourceConstraintComponent sh:MaxCountConstraintComponent ;
+                    ] ;
+                ] ;
+            ]
+            [
+                rdfs:label "The format example fails, as it has no media type" ;
+                rdfs:comment "A result with no sh:sourceShape comes from a blank property shape, which cannot be named from this graph." ;
+                :validation [
+                    :dataGraph <https://example.rdf.link/file-examples/format-missing-media-type/0.1.0> ;
+                    :shapesGraph <https://shape.rdf.link/file/0.1.0> ;
+                ] ;
+                :result [
+                    sh:conforms false ;
+                    sh:result [
+                        sh:focusNode <https://example.org/format/recipe> ;
+                        sh:resultPath file:mediaType ;
+                        sh:resultSeverity sh:Violation ;
+                        sh:sourceConstraintComponent sh:MinCountConstraintComponent ;
+                    ] ;
+                ] ;
+            ]
+        ) ;
+    .
+}

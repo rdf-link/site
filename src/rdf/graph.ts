@@ -1,6 +1,6 @@
 /* The knowledge graph of a site: its entries read as JSON-LD, with their context. Each is in the graph
-   of the page where it has its address, such as an author in that of /authors, or else in that of
-   the homepage, for the Turtle of each page to say what is there. */
+   of the page where it has its address, a collection in that of the page that shows it, and the rest
+   in that of the homepage, for the Turtle of each page to say what is there. */
 import { XSD } from '@rdf-link/vocabulary'
 import { DataFactory, Store } from 'n3'
 import { propertiesOf, type Property, type Type, type Types } from '../model/mod.ts'
@@ -39,10 +39,11 @@ export async function graphOf(entries: IEntry[], types: Types, names: Names, lan
   }))
 
   const { uri } = names.namespace
+  const shownOn = pagesOfCollections(entries, names)
   const graphs = new Map<string, object[]>()
   const add = (graph: string, node: object) => graphs.set(graph, [...graphs.get(graph) ?? [], node])
   for (const { id, type, values: { id: _id, type: also, language: own, ...values } } of entries) {
-    const page = type.isInternal ? INTERNAL : id.startsWith(uri) ? id.replace(/#.*$/, '') : uri
+    const page = type.isInternal ? INTERNAL : id.startsWith(uri) ? id.replace(/#.*$/, '') : shownOn.get(id) ?? uri
     const node = {
       /* The language of the texts that don't say theirs */
       '@context': { '@language': String(own || language || 'und') },
@@ -66,6 +67,21 @@ export async function graphOf(entries: IEntry[], types: Types, names: Names, lan
     byPage.get(graph.value)?.addQuad(triple)
   }
   return { data, byPage }
+}
+
+/* The page that shows each collection: its own, or for a series without one, that of a collection of them */
+function pagesOfCollections(entries: IEntry[], names: Names): Map<string, string> {
+  const shown = new Map<string, string>()
+  const add = (collection: string, page: string) => { if (!shown.has(collection)) shown.set(collection, page) }
+  for (const { id, type, values: { collection, format, versionOf } } of entries) {
+    if (type.is('CollectionPage') && list(format).includes('html') && !versionOf) for (const name of list(collection)) add(names.idOf(String(name), 'Collection'), id)
+  }
+  const series = new Set(entries.filter(({ type }) => type.is('PageSeries')).map(({ id }) => id))
+  for (const { id, values: { member } } of entries) {
+    const page = shown.get(id)
+    if (page) for (const one of list(member).map(String)) if (series.has(one)) add(one, page)
+  }
+  return shown
 }
 
 /* Those of the base that a type of the site's own is a subclass of, as others only know them */

@@ -1,0 +1,365 @@
+# SPDX-License-Identifier: CC-BY-4.0
+# SPDX-FileCopyrightText: 2026 Matthieu Bosquet
+
+## Namespaces
+prefix :                <https://ns.rdf.link/validation/>
+prefix page:            <https://ns.rdf.link/page/>
+prefix rdf:             <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+prefix rdfs:            <http://www.w3.org/2000/01/rdf-schema#>
+prefix resource:        <https://ns.rdf.link/resource/>
+prefix sh:              <http://www.w3.org/ns/shacl#>
+prefix shapes:          <https://shape.rdf.link/page/>
+prefix xsd:             <http://www.w3.org/2001/XMLSchema#>
+
+
+## Graph
+<https://test.rdf.link/page/0.1.0> {
+    ## Manifest
+    <https://test.rdf.link/page/0.1.0>
+        a :Manifest ;
+        rdfs:label "SHACL test suite for the RDF Link Page ontology" ;
+        :entries (
+            ## Examples
+            [
+                rdfs:label "The bread example conforms" ;
+                :validation [
+                    :dataGraph <https://example.rdf.link/page-examples/bread/0.1.0> ;
+                    :shapesGraph <https://shape.rdf.link/page/0.1.0> ;
+                ] ;
+                :result [
+                    sh:conforms true ;
+                ] ;
+            ]
+            [
+                rdfs:label "The recipes example conforms" ;
+                :validation [
+                    :dataGraph <https://example.rdf.link/page-examples/recipes/0.1.0> ;
+                    :shapesGraph <https://shape.rdf.link/page/0.1.0> ;
+                ] ;
+                :result [
+                    sh:conforms true ;
+                ] ;
+            ]
+            [
+                rdfs:label "The bread without a title example fails, as its page has no title" ;
+                rdfs:comment "A result with no sh:sourceShape comes from a blank property shape, which cannot be named from this graph." ;
+                :validation [
+                    :dataGraph <https://example.rdf.link/page-examples/bread-missing-title/0.1.0> ;
+                    :shapesGraph <https://shape.rdf.link/page/0.1.0> ;
+                ] ;
+                :result [
+                    sh:conforms false ;
+                    sh:result [
+                        sh:focusNode <https://example.org/bread> ;
+                        sh:resultPath resource:title ;
+                        sh:resultSeverity sh:Violation ;
+                        sh:sourceConstraintComponent sh:MinCountConstraintComponent ;
+                    ] ;
+                ] ;
+            ]
+            [
+                rdfs:label "The bread with an unknown status example fails, as page:Baked is not a status" ;
+                rdfs:comment "A result with no sh:sourceShape comes from a blank property shape, which cannot be named from this graph." ;
+                :validation [
+                    :dataGraph <https://example.rdf.link/page-examples/bread-unknown-status/0.1.0> ;
+                    :shapesGraph <https://shape.rdf.link/page/0.1.0> ;
+                ] ;
+                :result [
+                    sh:conforms false ;
+                    sh:result [
+                        sh:focusNode <https://example.org/bread> ;
+                        sh:resultPath page:status ;
+                        sh:value page:Baked ;
+                        sh:resultSeverity sh:Violation ;
+                        sh:sourceConstraintComponent sh:InConstraintComponent ;
+                    ] ;
+                ] ;
+            ]
+            [
+                rdfs:label "The bread with two templates example fails, as a page has at most one" ;
+                rdfs:comment "A result with no sh:sourceShape comes from a blank property shape, which cannot be named from this graph." ;
+                :validation [
+                    :dataGraph <https://example.rdf.link/page-examples/bread-two-templates/0.1.0> ;
+                    :shapesGraph <https://shape.rdf.link/page/0.1.0> ;
+                ] ;
+                :result [
+                    sh:conforms false ;
+                    sh:result [
+                        sh:focusNode <https://example.org/bread> ;
+                        sh:resultPath page:template ;
+                        sh:resultSeverity sh:Violation ;
+                        sh:sourceConstraintComponent sh:MaxCountConstraintComponent ;
+                    ] ;
+                ] ;
+            ]
+            [
+                rdfs:label "The bread with a deep outline example fails, as there is no heading level 7" ;
+                rdfs:comment "A result with no sh:sourceShape comes from a blank property shape, which cannot be named from this graph." ;
+                :validation [
+                    :dataGraph <https://example.rdf.link/page-examples/bread-outline-too-deep/0.1.0> ;
+                    :shapesGraph <https://shape.rdf.link/page/0.1.0> ;
+                ] ;
+                :result [
+                    sh:conforms false ;
+                    sh:result [
+                        sh:focusNode <https://example.org/bread> ;
+                        sh:resultPath page:outlineMaxLevel ;
+                        sh:value "7"^^xsd:integer ;
+                        sh:resultSeverity sh:Violation ;
+                        sh:sourceConstraintComponent sh:MaxInclusiveConstraintComponent ;
+                    ] ;
+                ] ;
+            ]
+            [
+                rdfs:label "The bread with an unknown author example fails, as nothing says that its author is one" ;
+                rdfs:comment "A result with no sh:sourceShape comes from a blank property shape, which cannot be named from this graph." ;
+                :validation [
+                    :dataGraph <https://example.rdf.link/page-examples/bread-author-not-described/0.1.0> ;
+                    :shapesGraph <https://shape.rdf.link/page/0.1.0> ;
+                ] ;
+                :result [
+                    sh:conforms false ;
+                    sh:result [
+                        sh:focusNode <https://example.org/bread> ;
+                        sh:resultPath page:author ;
+                        sh:value <urn:link:example:author:nobody> ;
+                        sh:resultSeverity sh:Violation ;
+                        sh:sourceConstraintComponent sh:ClassConstraintComponent ;
+                    ] ;
+                ] ;
+            ]
+            [
+                rdfs:label "The bread with a slash example fails, as the path of its page ends in a slash" ;
+                rdfs:comment "A result with no sh:sourceShape comes from a blank property shape, which cannot be named from this graph." ;
+                :validation [
+                    :dataGraph <https://example.rdf.link/page-examples/bread-url-ending-in-slash/0.1.0> ;
+                    :shapesGraph <https://shape.rdf.link/page/0.1.0> ;
+                ] ;
+                :result [
+                    sh:conforms false ;
+                    sh:result [
+                        sh:focusNode <https://example.org/bread/> ;
+                        sh:resultPath resource:url ;
+                        sh:value "/bread/"^^xsd:anyURI ;
+                        sh:resultSeverity sh:Violation ;
+                        sh:sourceConstraintComponent sh:PatternConstraintComponent ;
+                    ] ;
+                ] ;
+            ]
+            [
+                rdfs:label "The bread with a contribution example fails, as the contribution has no author" ;
+                rdfs:comment "A result with no sh:sourceShape comes from a blank property shape, which cannot be named from this graph." ;
+                :validation [
+                    :dataGraph <https://example.rdf.link/page-examples/bread-contribution-missing-author/0.1.0> ;
+                    :shapesGraph <https://shape.rdf.link/page/0.1.0> ;
+                ] ;
+                :result [
+                    sh:conforms false ;
+                    sh:result [
+                        sh:focusNode <https://example.org/bread> ;
+                        sh:resultPath page:contribution ;
+                        sh:value <https://example.org/bread#review> ;
+                        sh:resultSeverity sh:Violation ;
+                        sh:sourceConstraintComponent sh:NodeConstraintComponent ;
+                    ] ;
+                    sh:result [
+                        sh:focusNode <https://example.org/bread#review> ;
+                        sh:resultPath page:author ;
+                        sh:resultSeverity sh:Violation ;
+                        sh:sourceConstraintComponent sh:MinCountConstraintComponent ;
+                    ] ;
+                ] ;
+            ]
+            [
+                rdfs:label "The author example fails, as it has no name" ;
+                rdfs:comment "A result with no sh:sourceShape comes from a blank property shape, which cannot be named from this graph." ;
+                :validation [
+                    :dataGraph <https://example.rdf.link/page-examples/author-missing-name/0.1.0> ;
+                    :shapesGraph <https://shape.rdf.link/page/0.1.0> ;
+                ] ;
+                :result [
+                    sh:conforms false ;
+                    sh:result [
+                        sh:focusNode <urn:link:example:author:alex> ;
+                        sh:resultPath page:authorName ;
+                        sh:resultSeverity sh:Violation ;
+                        sh:sourceConstraintComponent sh:MinCountConstraintComponent ;
+                    ] ;
+                ] ;
+            ]
+            [
+                rdfs:label "The recipes without a member type example fails, as the collection does not state the class of its members" ;
+                :validation [
+                    :dataGraph <https://example.rdf.link/page-examples/recipes-missing-member-type/0.1.0> ;
+                    :shapesGraph <https://shape.rdf.link/page/0.1.0> ;
+                ] ;
+                :result [
+                    sh:conforms false ;
+                    sh:result [
+                        sh:focusNode <urn:link:example:collection:recipes> ;
+                        sh:value <urn:link:example:collection:recipes> ;
+                        sh:resultSeverity sh:Violation ;
+                        sh:sourceConstraintComponent sh:OrConstraintComponent ;
+                        sh:sourceShape shapes:CollectionShape ;
+                    ] ;
+                ] ;
+            ]
+            [
+                rdfs:label "The recipes with two collections example fails, as only a feed can have several" ;
+                :validation [
+                    :dataGraph <https://example.rdf.link/page-examples/recipes-two-collections/0.1.0> ;
+                    :shapesGraph <https://shape.rdf.link/page/0.1.0> ;
+                ] ;
+                :result [
+                    sh:conforms false ;
+                    sh:result [
+                        sh:focusNode <https://example.org/recipes> ;
+                        sh:value <https://example.org/recipes> ;
+                        sh:resultSeverity sh:Violation ;
+                        sh:sourceConstraintComponent sh:OrConstraintComponent ;
+                        sh:sourceShape shapes:CollectionPageShape ;
+                    ] ;
+                ] ;
+            ]
+            [
+                rdfs:label "The recipes with a page size of zero example fails, as a page shows at least one member" ;
+                rdfs:comment "A result with no sh:sourceShape comes from a blank property shape, which cannot be named from this graph." ;
+                :validation [
+                    :dataGraph <https://example.rdf.link/page-examples/recipes-page-size-zero/0.1.0> ;
+                    :shapesGraph <https://shape.rdf.link/page/0.1.0> ;
+                ] ;
+                :result [
+                    sh:conforms false ;
+                    sh:result [
+                        sh:focusNode <https://example.org/recipes> ;
+                        sh:resultPath page:pageSize ;
+                        sh:value "0"^^xsd:positiveInteger ;
+                        sh:resultSeverity sh:Violation ;
+                        sh:sourceConstraintComponent sh:DatatypeConstraintComponent ;
+                    ] ;
+                ] ;
+            ]
+            [
+                rdfs:label "The series example fails, as one of its pages is text, not an IRI" ;
+                rdfs:comment "A result with no sh:sourceShape comes from a blank property shape, which cannot be named from this graph." ;
+                :validation [
+                    :dataGraph <https://example.rdf.link/page-examples/series-page-as-text/0.1.0> ;
+                    :shapesGraph <https://shape.rdf.link/page/0.1.0> ;
+                ] ;
+                :result [
+                    sh:conforms false ;
+                    sh:result [
+                        sh:focusNode <urn:link:example:page-series:baking> ;
+                        sh:value "Cake" ;
+                        sh:resultSeverity sh:Violation ;
+                        sh:sourceConstraintComponent sh:NodeKindConstraintComponent ;
+                    ] ;
+                ] ;
+            ]
+            [
+                rdfs:label "The robots example fails, as a crawler is an IRI, not text" ;
+                rdfs:comment "A result with no sh:sourceShape comes from a blank property shape, which cannot be named from this graph." ;
+                :validation [
+                    :dataGraph <https://example.rdf.link/page-examples/robots-user-agent-not-text/0.1.0> ;
+                    :shapesGraph <https://shape.rdf.link/page/0.1.0> ;
+                ] ;
+                :result [
+                    sh:conforms false ;
+                    sh:result [
+                        sh:focusNode <https://example.org/robots.txt> ;
+                        sh:resultPath page:disallowedUserAgent ;
+                        sh:value <https://example.com/bot> ;
+                        sh:resultSeverity sh:Violation ;
+                        sh:sourceConstraintComponent sh:DatatypeConstraintComponent ;
+                    ] ;
+                ] ;
+            ]
+            [
+                rdfs:label "The dishes example conforms" ;
+                :validation [
+                    :dataGraph <https://example.rdf.link/page-examples/dishes/0.1.0> ;
+                    :shapesGraph <https://shape.rdf.link/page/0.1.0> ;
+                ] ;
+                :result [
+                    sh:conforms true ;
+                ] ;
+            ]
+            [
+                rdfs:label "The dishes with a list of parameters example fails, as parameters have names" ;
+                rdfs:comment "A result with no sh:sourceShape comes from a blank property shape, which cannot be named from this graph." ;
+                :validation [
+                    :dataGraph <https://example.rdf.link/page-examples/dishes-parameter-as-list/0.1.0> ;
+                    :shapesGraph <https://shape.rdf.link/page/0.1.0> ;
+                ] ;
+                :result [
+                    sh:conforms false ;
+                    sh:result [
+                        sh:focusNode <https://example.org/#dishes> ;
+                        sh:resultPath page:parameter ;
+                        sh:value '["winter"]'^^rdf:JSON ;
+                        sh:resultSeverity sh:Violation ;
+                        sh:sourceConstraintComponent sh:PatternConstraintComponent ;
+                    ] ;
+                ] ;
+            ]
+            [
+                rdfs:label "The dishes with two queries example fails, as it can only have one" ;
+                rdfs:comment "A result with no sh:sourceShape comes from a blank property shape, which cannot be named from this graph." ;
+                :validation [
+                    :dataGraph <https://example.rdf.link/page-examples/dishes-two-queries/0.1.0> ;
+                    :shapesGraph <https://shape.rdf.link/page/0.1.0> ;
+                ] ;
+                :result [
+                    sh:conforms false ;
+                    sh:result [
+                        sh:focusNode <https://example.org/#dishes> ;
+                        sh:resultPath page:query ;
+                        sh:resultSeverity sh:Violation ;
+                        sh:sourceConstraintComponent sh:MaxCountConstraintComponent ;
+                    ] ;
+                ] ;
+            ]
+            [
+                rdfs:label "The dishes without an endpoint example fails, as nothing answers the query" ;
+                rdfs:comment "A result with no sh:sourceShape comes from a blank property shape, which cannot be named from this graph." ;
+                :validation [
+                    :dataGraph <https://example.rdf.link/page-examples/dishes-missing-endpoint/0.1.0> ;
+                    :shapesGraph <https://shape.rdf.link/page/0.1.0> ;
+                ] ;
+                :result [
+                    sh:conforms false ;
+                    sh:result [
+                        sh:focusNode <https://example.org/#dishes> ;
+                        sh:resultPath page:endpoint ;
+                        sh:resultSeverity sh:Violation ;
+                        sh:sourceConstraintComponent sh:MinCountConstraintComponent ;
+                    ] ;
+                ] ;
+            ]
+            [
+                rdfs:label "The dishes with text parameters example fails, as they are not JSON" ;
+                rdfs:comment "A result with no sh:sourceShape comes from a blank property shape, which cannot be named from this graph." ;
+                :validation [
+                    :dataGraph <https://example.rdf.link/page-examples/dishes-parameter-as-text/0.1.0> ;
+                    :shapesGraph <https://shape.rdf.link/page/0.1.0> ;
+                ] ;
+                :result [
+                    sh:conforms false ;
+                    sh:result [
+                        sh:focusNode <https://example.org/#dishes> ;
+                        sh:resultPath page:parameter ;
+                        sh:value "season=winter" ;
+                        sh:resultSeverity sh:Violation ;
+                        sh:sourceConstraintComponent sh:DatatypeConstraintComponent ;
+                    ], [
+                        sh:focusNode <https://example.org/#dishes> ;
+                        sh:resultPath page:parameter ;
+                        sh:value "season=winter" ;
+                        sh:resultSeverity sh:Violation ;
+                        sh:sourceConstraintComponent sh:PatternConstraintComponent ;
+                    ] ;
+                ] ;
+            ]
+        ) ;
+    .
+}

@@ -1,7 +1,5 @@
 # A reference to a page, which others name as link: and its name
 class: https://ns.rdf.link/resource/Reference
-subClassOf: Referenceable
-uriSpace: "link:"
-orderBy: dateCreated
+subClassOf: [Datable, Referenceable, Taggable]
 property:
   target: { class: Resource }

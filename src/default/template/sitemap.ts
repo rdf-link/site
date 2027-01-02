@@ -1,5 +1,5 @@
 /* The sitemap: every page, apart from those with inSitemap: false. */
-import type { Page } from '@rdf-link/object/page'
+import type { Page } from '../../object/page/mod.ts'
 import { pagesOf } from '../../site/mod.ts'
 import { html, optional } from '../../utils/markup.ts'
 import { lastChanged } from '../../utils/order.ts'

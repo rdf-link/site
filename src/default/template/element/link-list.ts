@@ -1,7 +1,7 @@
 /* A list of links, each with its date when the list is dated. That of the current
    page is marked but not linked. Left out when there are none. */
-import { Page } from '@rdf-link/object/page'
-import { Reference, type Referenceable } from '@rdf-link/object/resource'
+import { Page } from '../../../object/page/mod.ts'
+import { Reference, type Referenceable } from '../../../object/resource/mod.ts'
 import { formatDay } from '../../../utils/date.ts'
 import { html, join } from '../../../utils/markup.ts'
 import { isSame } from '../../../utils/thing.ts'
@@ -22,7 +22,7 @@ export function linkItem(item: Referenceable, view: View, { dated = false } = {}
   // Defaults
   const isCurrent = item instanceof Page && isSame(item, view.page)
   const name = isCurrent ? html`<span aria-current="page">${linkTo(item, view).title}</span>` : link(item, view)
-  const date = item instanceof Reference ? item.dateCreated : item.dateIssued
+  const date = item instanceof Reference ? item.dateCreated : item instanceof Page ? item.dateIssued : undefined
   const day = dated && date && time(date, formatDay)
 
   // Template

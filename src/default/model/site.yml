@@ -1,6 +1,6 @@
 # The site itself: what site.yml says, besides base, type and pageDefaults
 class: https://ns.rdf.link/site/Site
-subClassOf: [Describable, Versionable]
+subClassOf: [Describable, Identifiable, Versionable]
 property:
   url: { datatype: Url }
   namespacePrefix: { datatype: Text }
@@ -16,9 +16,9 @@ property:
   stylesheet: { class: File }
   themeColor: { datatype: Text }
   # What is around its pages
-  headerNavigation: { class: Referenceable, ordered: true }
-  footerNavigation: { class: Referenceable, ordered: true }
-  searchFilter: { class: SearchFilter, ordered: true }
+  headerNavigation: { class: Referenceable }
+  footerNavigation: { class: Referenceable }
+  searchFilter: { class: SearchFilter }
   copyrightNotice: { datatype: Text }
   codeLicense: { class: Resource }
   # Which of its pages, and files, are for something

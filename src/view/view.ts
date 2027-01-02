@@ -1,8 +1,8 @@
 /* What a template gets besides the thing that it shows: the page that is rendered, the site, and
    what it needs to write HTML with, as a site's files needn't import this package's. Its
    functions can be taken out of it, as in ({ title }, { html, text }) => ... */
-import type { Page } from '@rdf-link/object/page'
-import type { Site } from '@rdf-link/object/site'
+import type { Page } from '../object/page/mod.ts'
+import type { Site } from '../object/site/mod.ts'
 import type { Types } from '../model/mod.ts'
 import { linkedBy, type IPublication } from '../site/mod.ts'
 import { formatDate, formatDay } from '../utils/date.ts'

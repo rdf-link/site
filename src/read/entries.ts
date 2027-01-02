@@ -5,8 +5,9 @@
 import type { Type, Types } from '../model/mod.ts'
 import { isDate, timestamp } from '../utils/date.ts'
 import { list } from '../utils/list.ts'
-import { isObject } from '../utils/object.ts'
+import { entriesOf, isObject } from '../utils/object.ts'
 import { extensionOf, fileUrl, pageUrl, versionUrl } from '../utils/url.ts'
+import { fileName } from '../utils/words.ts'
 import type { IFolder, IWritten, Values } from './folder.ts'
 import { settingsOf } from './layers.ts'
 import { Names, namespaceOf } from './names.ts'
@@ -14,6 +15,7 @@ import { withChangelogs } from './changelog.ts'
 import { withDefaults } from './page-defaults.ts'
 import { placeOf } from './place.ts'
 import { withQueryScript } from './query.ts'
+import { withTags } from './tags.ts'
 import { withVersionOf } from './versions.ts'
 
 /* dev has the pages that are only published at other times too */
@@ -57,14 +59,14 @@ export function entriesFrom(layers: IFolder[], types: Types, mode: Mode): IEntri
   const settings = settingsOf(layers)
   const { pageDefaults: _defaults, ...values } = settings
   const names = new Names(namespaceOf(settings), types)
-  const { prefix: namespacePrefix, uri: namespaceUri } = names.namespace
-  const site: IEntry = { id: names.resolve('#website'), type: types.get('Site')!, file: 'site.yml', name: '', values: { ...values, namespacePrefix, namespaceUri }, written: layers.at(-1)!.site, level: layers.length - 1 }
+  const { prefix: namespacePrefix, uri: namespaceUri, urn } = names.namespace
+  const site: IEntry = { id: names.resolve('#website'), type: types.get('Site')!, file: 'site.yml', name: '', values: { ...values, namespacePrefix, namespaceUri, urn: settings.urn ?? urn }, written: layers.at(-1)!.site, level: layers.length - 1 }
 
   const { merged, removed } = merge(layers, types)
-  const withIds = merged.map((entry) => ({ ...entry, id: entry.values.id ? names.resolve(String(entry.values.id)) : names.idOf(entry.name, entry.type.name) }))
+  const withIds = merged.map((entry) => ({ ...entry, id: names.idFor(entry) }))
   for (const { id, name, type, values: own } of withIds) names.add(type, name, own, id)
   const identified = withVersionOf(withIds, (name) => names.resolve(String(name)))
-  const leftOut: ILeftOut[] = removed.map(({ name, type }) => ({ id: names.idOf(name, type.name), url: name, names: [(type.uriSpace ?? '') + name] }))
+  const leftOut: ILeftOut[] = removed.map(({ name, type }) => ({ id: names.idOf(name, type.name), url: name, names: [type.is('Page') ? name : `${type.is('Reference') ? 'link' : fileName(type.name)}:${name}`] }))
 
   /* A page of the site's own takes the place of one of the base with its address, or that shows its collection. So
      does removing that collection */
@@ -88,7 +90,8 @@ export function entriesFrom(layers: IFolder[], types: Types, mode: Mode): IEntri
   /* So are the versions of a page that is */
   const isLeftOut = ({ values: { versionOf } }: IEntry) => Boolean(versionOf) && leftOut.some(({ id }) => id === names.resolve(String(versionOf)))
   const versions = entries.filter(isLeftOut).map(({ id, name, values: { versionOf } }): ILeftOut => ({ id, url: name, reason: `${versionOf}, which it is a version of, is left out`, names: [name] }))
-  return withChangelogs(withQueryScript(withoutLeftOut({ types, names, site, entries: entries.filter((entry) => !isLeftOut(entry)), leftOut: [...leftOut, ...versions] })), defaultsFor)
+  const { language } = Object.assign({}, ...layers.map((layer) => entriesOf(layer.site.pageDefaults)))
+  return withTags(withChangelogs(withQueryScript(withoutLeftOut({ types, names, site, entries: entries.filter((entry) => !isLeftOut(entry)), leftOut: [...leftOut, ...versions] })), defaultsFor), language)
 }
 
 /* What the layers say of each thing, together, with what the site itself has first. A Markdown page is a thing

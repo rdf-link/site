@@ -1,0 +1,88 @@
+# SPDX-License-Identifier: CC-BY-4.0
+# SPDX-FileCopyrightText: 2026 Matthieu Bosquet
+
+## Namespaces
+prefix :                <https://shape.rdf.link/file/>
+prefix file:            <https://ns.rdf.link/file/>
+prefix o:               <https://ns.rdf.link/ontology/>
+prefix owl:             <http://www.w3.org/2002/07/owl#>
+prefix rdfs:            <http://www.w3.org/2000/01/rdf-schema#>
+prefix resource:        <https://ns.rdf.link/resource/>
+prefix sh:              <http://www.w3.org/ns/shacl#>
+prefix xsd:             <http://www.w3.org/2001/XMLSchema#>
+
+
+## Graph
+<https://shape.rdf.link/file/0.1.0> {
+    ## Ontology
+    <https://shape.rdf.link/file/>
+        a owl:Ontology ;
+        rdfs:isDefinedBy <https://shape.rdf.link/file/> ;
+        rdfs:seeAlso <https://shapes.rdf.link/file/> ;
+        owl:imports <https://ns.rdf.link/file/0.1.0> ;
+        owl:versionInfo "0.1.0" ;
+        owl:versionIRI <https://shape.rdf.link/file/0.1.0> ;
+        owl:deprecated false ;
+        o:hasCurrentVersion <https://shape.rdf.link/file/0.1.0> ;
+        o:title "Shapes for describing files in RDF Link"@en, "Formes pour décrire des fichiers avec RDF Link"@fr, "Formas para describir archivos con RDF Link"@es, "Formas para descrever arquivos com RDF Link"@pt ;
+        o:creator [
+            o:creatorName "Matthieu Bosquet" ;
+        ] ;
+        o:description "SHACL shapes that check files and their formats."@en, "Des formes SHACL qui vérifient les fichiers et leurs formats."@fr, "Formas SHACL que comprueban los archivos y sus formatos."@es, "Formas SHACL que verificam os arquivos e seus formatos."@pt ;
+        o:created "2026-12-27"^^xsd:date ;
+        o:issued "2026-12-27"^^xsd:date ;
+        o:modified "2027-01-01"^^xsd:date ;
+        o:license <https://creativecommons.org/licenses/by/4.0/> ;
+        o:copyrightNotice "© 2026 Matthieu Bosquet" ;
+        o:language
+            <http://publications.europa.eu/resource/authority/language/ENG>,
+            <http://publications.europa.eu/resource/authority/language/FRA>,
+            <http://publications.europa.eu/resource/authority/language/SPA>,
+            <http://publications.europa.eu/resource/authority/language/POR> ;
+        o:preferredNamespacePrefix "file-shapes" ;
+        o:preferredNamespaceUri "https://shape.rdf.link/file/"^^xsd:anyURI ;
+    .
+
+
+    ## Shapes
+    :FileShape
+        a sh:NodeShape ;
+        sh:targetClass file:File ;
+        rdfs:isDefinedBy <https://shape.rdf.link/file/> ;
+        rdfs:label "File shape"@en, "Forme de fichier"@fr, "Forma de archivo"@es, "Forma de arquivo"@pt ;
+        rdfs:comment "The constraints on the description of a file."@en, "Les contraintes sur la description d'un fichier."@fr, "Las restricciones sobre la descripción de un archivo."@es, "As restrições sobre a descrição de um arquivo."@pt ;
+        sh:property [
+            sh:path resource:url ;
+            sh:name "URL"@en, "URL"@fr, "URL"@es, "URL"@pt ;
+            sh:minCount 1 ;
+        ], [
+            sh:path file:format ;
+            sh:name "format"@en, "format"@fr, "formato"@es, "formato"@pt ;
+            sh:maxCount 1 ;
+            sh:nodeKind sh:IRI ;
+        ] ;
+    .
+
+    :FormatShape
+        a sh:NodeShape ;
+        sh:targetClass file:Format ;
+        sh:targetSubjectsOf
+            file:extension,
+            file:mediaType ;
+        rdfs:isDefinedBy <https://shape.rdf.link/file/> ;
+        rdfs:label "Format shape"@en, "Forme de format"@fr, "Forma de formato"@es, "Forma de formato"@pt ;
+        rdfs:comment "The constraints on the description of a format."@en, "Les contraintes sur la description d'un format."@fr, "Las restricciones sobre la descripción de un formato."@es, "As restrições sobre a descrição de um formato."@pt ;
+        sh:property [
+            sh:path file:mediaType ;
+            sh:name "media type"@en, "type de média"@fr, "tipo de medio"@es, "tipo de mídia"@pt ;
+            sh:minCount 1 ;
+            sh:maxCount 1 ;
+            sh:datatype xsd:string ;
+        ], [
+            sh:path file:extension ;
+            sh:name "extension"@en, "extension"@fr, "extensión"@es, "extensão"@pt ;
+            sh:minCount 1 ;
+            sh:datatype xsd:string ;
+        ] ;
+    .
+}

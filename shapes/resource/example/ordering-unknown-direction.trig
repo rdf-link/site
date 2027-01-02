@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: CC-BY-4.0
+# SPDX-FileCopyrightText: 2026 Matthieu Bosquet
+
+## Namespaces
+prefix resource:        <https://ns.rdf.link/resource/>
+prefix sh:              <http://www.w3.org/ns/shacl#>
+
+
+## Graph: fails OrderingShape, as its direction is not one of the two
+<https://example.rdf.link/resource-examples/ordering-unknown-direction/0.1.0> {
+    <https://example.rdf.link/resource-examples/ordering-unknown-direction/0.1.0>
+        sh:shapesGraph <https://shape.rdf.link/resource/0.1.0> .
+
+    ## Resources
+    <urn:link:example:ordering:newest>
+        a resource:Ordering ;
+        resource:orderProperty resource:dateIssued ;
+        resource:orderDirection resource:Newest ;
+    .
+}

@@ -7,8 +7,8 @@
    Its text is not searched, but each value is a Pagefind filter, named after its
    property: https://pagefind.app/docs/filtering/. Dates are by day, such as
    2026-12-21. The search window has those in searchFilter: see search.ts. */
-import type { Page, PageSeries } from '@rdf-link/object/page'
-import type { ResourceDate } from '@rdf-link/object/resource'
+import type { Page, PageSeries } from '../../../object/page/mod.ts'
+import type { ResourceDate } from '../../../object/resource/mod.ts'
 import { placeOf, priorVersionsOf } from '../../../site/mod.ts'
 import { formatDate } from '../../../utils/date.ts'
 import { html, join, optional } from '../../../utils/markup.ts'

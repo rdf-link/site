@@ -15,6 +15,6 @@ export default function articleMetadata({ page, site }: View) {
   return html`
     ${optional`<meta property="article:published_time" content="${page.dateIssued?.text}" />`}
     ${optional`<meta property="article:modified_time" content="${page.dateModified?.text}" />`}
-    ${authors.map(({ value }) => html`<meta property="article:author" content="${value}" />`)}
-    ${tagsOf(page).map((tag) => html`<meta property="article:tag" content="${tag}" />`)}`
+    ${authors.map((author) => html`<meta property="article:author" content="${site.absolute(placeOf(author, site)!)}" />`)}
+    ${tagsOf(page).map(({ name }) => html`<meta property="article:tag" content="${name}" />`)}`
 }

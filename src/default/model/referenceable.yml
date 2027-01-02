@@ -1,5 +1,5 @@
 # What links lead to: a page, or a reference
 class: https://ns.rdf.link/resource/Referenceable
-subClassOf: [Datable, Describable, Identifiable]
+subClassOf: [Describable, Identifiable]
 property:
   icon: { class: File }

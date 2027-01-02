@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: CC-BY-4.0
+# SPDX-FileCopyrightText: 2026 Matthieu Bosquet
+
+## Namespaces
+prefix page:            <https://ns.rdf.link/page/>
+prefix resource:        <https://ns.rdf.link/resource/>
+prefix sh:              <http://www.w3.org/ns/shacl#>
+prefix xsd:             <http://www.w3.org/2001/XMLSchema#>
+
+
+## Graph: fails PageShape, as the path of its page ends in a slash
+<https://example.rdf.link/page-examples/bread-url-ending-in-slash/0.1.0> {
+    <https://example.rdf.link/page-examples/bread-url-ending-in-slash/0.1.0>
+        sh:shapesGraph <https://shape.rdf.link/page/0.1.0> .
+
+    ## Pages
+    <https://example.org/bread/>
+        a page:Article ;
+        resource:title "Bread"@en ;
+        resource:url "/bread/"^^xsd:anyURI ;
+    .
+}

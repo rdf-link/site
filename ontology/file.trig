@@ -52,7 +52,7 @@ prefix xsd:             <http://www.w3.org/2001/XMLSchema#>
     ## Classes
     :File
         a owl:Class ;
-        rdfs:subClassOf resource:Datable, resource:Dereferenceable, resource:Identifiable, resource:Publishable, schema:MediaObject ;
+        rdfs:subClassOf resource:Datable, resource:Dereferenceable, resource:Publishable, schema:MediaObject ;
         rdfs:isDefinedBy <https://ns.rdf.link/file/> ;
         rdfs:label "File"@en, "Fichier"@fr, "Archivo"@es, "Arquivo"@pt ;
         rdfs:comment "A file at a fixed address, in a single format, such as an image."@en, "Un fichier à une adresse fixe, dans un seul format, comme une image."@fr, "Un archivo en una dirección fija, en un solo formato, como una imagen."@es, "Um arquivo em um endereço fixo, em um único formato, como uma imagem."@pt ;

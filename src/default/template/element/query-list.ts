@@ -1,9 +1,11 @@
 /* A collection whose members are the results of a query, which asset/js/query-list.ts runs in the
    browser. A parameter without a value is for the reader to give. */
-import type { Collection } from '@rdf-link/object/page'
+import type { Collection } from '../../../object/page/mod.ts'
 import { attributes, html, type IHtmlValue } from '../../../utils/markup.ts'
 import { parametersIn, type ParameterValue } from '../../../utils/sparql.ts'
 import type { IQuery } from '../../../site/mod.ts'
+import { pluralOf } from './plural.ts'
+import typeFiles from './type-files.ts'
 import type { View } from '../../../view/mod.ts'
 
 interface IQueryListOptions {
@@ -24,13 +26,14 @@ export default function queryList(collection: Collection, { endpoint, parameters
   if (type?.template) unusedTemplates.delete(type.template)
 
   // Template
-  return html`<query-list data-pagefind-ignore${attributes({
+  return html`${typeFiles(type)}<query-list data-pagefind-ignore${attributes({
     endpoint,
     query,
     /* In the order of the query */
     parameter: Object.fromEntries(parametersIn(query).flatMap((name) => (Object.hasOwn(given, name) ? [[name, given[name]]] : []))),
     type: type?.name,
-    plural: type?.plural,
+    plural: pluralOf(type),
+    'order-by': collection.orderBy?.map(({ isDescending, orderProperty }) => ({ orderProperty, isDescending })),
     limit,
     'page-size': pageSize,
   })}>

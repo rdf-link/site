@@ -32,6 +32,8 @@ export interface ITypeLinks {
   objectFile?: string
   template?: string
   list?: string
+  stylesheet?: string[]
+  script?: string[]
   hasSource: boolean
 }
 
@@ -56,7 +58,7 @@ export interface IFolder {
 /* Undefined for what can't be read, which is then one of the problems */
 type Attempt = <Value>(reading: Promise<Value>) => Promise<Value | undefined>
 
-const TYPE_KEYS = ['model', 'source', 'template', 'list', 'object']
+const TYPE_KEYS = ['model', 'source', 'template', 'list', 'stylesheet', 'script', 'object']
 
 /* The folders whose every file site.yml has to link to */
 const LINKED = ['data', 'model', 'object', 'page']
@@ -76,7 +78,7 @@ export async function readFolder(folder: string): Promise<IFolder> {
 
   const readType = async (name: string, item: unknown): Promise<[string, ITypeLinks, IWritten[]]> => {
     const place = `site.yml: type: ${name}`
-    const { list: listed, model, object, source, template, ...others } = asObject(place, item ?? {})
+    const { list: listed, model, object, script, source, stylesheet, template, ...others } = asObject(place, item ?? {})
     for (const key of Object.keys(others)) problems.push(`${place}: ${key} is not one of ${TYPE_KEYS.join(', ')}`)
     const written = (await Promise.all(list(source).map((from) => attempt(readSource(folder, name, link(String(from)), { attempt, link, place }))))).flatMap((found) => found ?? [])
     const declared = model ? await attempt(readObject(folder, link(String(model)), `${place} links to it`)) : undefined
@@ -87,6 +89,8 @@ export async function readFolder(folder: string): Promise<IFolder> {
       ...(extension ? { object: extension, objectFile: path.resolve(folder, String(object)) } : {}),
       ...(template ? { template: String(template) } : {}),
       ...(listed ? { list: String(listed) } : {}),
+      ...(stylesheet ? { stylesheet: list(stylesheet).map(String) } : {}),
+      ...(script ? { script: list(script).map(String) } : {}),
       hasSource: list(source).length > 0,
     }, written]
   }

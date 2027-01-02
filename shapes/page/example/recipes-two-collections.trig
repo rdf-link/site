@@ -1,0 +1,37 @@
+# SPDX-License-Identifier: CC-BY-4.0
+# SPDX-FileCopyrightText: 2026 Matthieu Bosquet
+
+## Namespaces
+prefix page:            <https://ns.rdf.link/page/>
+prefix resource:        <https://ns.rdf.link/resource/>
+prefix sh:              <http://www.w3.org/ns/shacl#>
+prefix xsd:             <http://www.w3.org/2001/XMLSchema#>
+
+
+## Graph: fails CollectionPageShape, as its page shows two collections
+<https://example.rdf.link/page-examples/recipes-two-collections/0.1.0> {
+    <https://example.rdf.link/page-examples/recipes-two-collections/0.1.0>
+        sh:shapesGraph <https://shape.rdf.link/page/0.1.0> .
+
+    ## Pages
+    <https://example.org/recipes>
+        a page:CollectionPage ;
+        resource:title "Recipes"@en ;
+        resource:url "/recipes"^^xsd:anyURI ;
+        page:collection <urn:link:example:collection:recipes>, <https://example.org/events#collection> ;
+    .
+
+
+    ## Collections
+    <urn:link:example:collection:recipes>
+        a page:Collection ;
+        resource:title "Recipes"@en ;
+        page:memberType page:Article ;
+    .
+
+    <https://example.org/events#collection>
+        a page:Collection ;
+        resource:title "Events"@en ;
+        page:memberType <https://schema.org/Event> ;
+    .
+}

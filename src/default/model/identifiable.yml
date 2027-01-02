@@ -1,4 +1,5 @@
-# What has a name of its own on the site
+# What can have a name of its own on the site, and a URN
 class: https://ns.rdf.link/resource/Identifiable
 property:
   identifier: { datatype: Text, derived: true }
+  urn: { datatype: Url }

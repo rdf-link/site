@@ -1,6 +1,6 @@
 /* The web app manifest, with which browsers can install the site as an app:
    https://www.w3.org/TR/appmanifest/ */
-import type { Page } from '@rdf-link/object/page'
+import type { Page } from '../../object/page/mod.ts'
 import type { View } from '../../view/mod.ts'
 
 export default function manifest(_file: Page, { site, text }: View): string {

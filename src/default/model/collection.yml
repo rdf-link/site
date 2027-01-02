@@ -1,7 +1,12 @@
-# A collection: everything of the site that is of a type
+# A collection: everything of the site that is of a type, or the results of a query, which browsers run
 class: https://ns.rdf.link/page/Collection
-subClassOf: [Describable, Identifiable]
-uriSpace: "#collection-"
+subClassOf: [Orderable, Referenceable]
 property:
   memberType: { class: Class }
   member: { class: Resource, derived: true }
+  # Where its members come from, when they aren't of the site
+  endpoint: { class: Queryable }
+  # A file of the query folder, whose text it is in RDF
+  query: { datatype: Text }
+  # The values of the parameters of the query, by name
+  parameter: { datatype: Json }

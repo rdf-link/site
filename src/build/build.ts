@@ -2,7 +2,7 @@
    search. */
 import { mkdir, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import { Page } from '@rdf-link/object/page'
+import { Page } from '../object/page/mod.ts'
 import type { Mode } from '../read/mod.ts'
 import { fileUrl } from '../utils/url.ts'
 import { publishAssets } from './asset.ts'

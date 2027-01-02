@@ -1,7 +1,7 @@
 /* Where the things of a site are: the addresses to link to, which are paths for those on the site. */
-import { Page, type Author, type Collection } from '@rdf-link/object/page'
-import { Reference, type Referenceable } from '@rdf-link/object/resource'
-import type { Site } from '@rdf-link/object/site'
+import { Page, type Author, type Collection } from '../object/page/mod.ts'
+import { Reference, type Referenceable } from '../object/resource/mod.ts'
+import type { Site } from '../object/site/mod.ts'
 import { isSame } from '../utils/thing.ts'
 import { fileUrl, pageUrl } from '../utils/url.ts'
 import { FILE, PAGE } from '../vocabulary/mod.ts'

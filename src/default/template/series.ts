@@ -1,6 +1,6 @@
 /* The content of the page that lists the series: every series in
    data/page-series.yml, each with its pages, first to last. */
-import type { CollectionPage, Page, PageSeries } from '@rdf-link/object/page'
+import type { CollectionPage, Page, PageSeries } from '../../object/page/mod.ts'
 import { placeOf } from '../../site/mod.ts'
 import { html, optional } from '../../utils/markup.ts'
 import linkList from './element/link-list.ts'

@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: CC-BY-4.0
+# SPDX-FileCopyrightText: 2026 Matthieu Bosquet
+
+## Namespaces
+prefix file:            <https://ns.rdf.link/file/>
+prefix sh:              <http://www.w3.org/ns/shacl#>
+
+
+## Graph: fails FileShape, as its file has no address
+<https://example.rdf.link/file-examples/photo-missing-url/0.1.0> {
+    <https://example.rdf.link/file-examples/photo-missing-url/0.1.0>
+        sh:shapesGraph <https://shape.rdf.link/file/0.1.0> .
+
+    ## Files
+    <https://example.org/img/bread.jpg>
+        a file:File ;
+        file:format file:Jpeg ;
+    .
+}

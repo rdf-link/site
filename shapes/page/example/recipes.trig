@@ -1,0 +1,96 @@
+# SPDX-License-Identifier: CC-BY-4.0
+# SPDX-FileCopyrightText: 2026 Matthieu Bosquet
+
+## Namespaces
+prefix file:            <https://ns.rdf.link/file/>
+prefix page:            <https://ns.rdf.link/page/>
+prefix resource:        <https://ns.rdf.link/resource/>
+prefix sh:              <http://www.w3.org/ns/shacl#>
+prefix xsd:             <http://www.w3.org/2001/XMLSchema#>
+
+
+## Graph
+<https://example.rdf.link/page-examples/recipes/0.1.0> {
+    <https://example.rdf.link/page-examples/recipes/0.1.0>
+        sh:shapesGraph <https://shape.rdf.link/page/0.1.0> .
+
+    ## Pages
+    <https://example.org/recipes>
+        a page:CollectionPage ;
+        resource:title "Recipes"@en ;
+        resource:url "/recipes"^^xsd:anyURI ;
+        page:collection <urn:link:example:collection:recipes> ;
+        page:pageSize "20"^^xsd:positiveInteger ;
+    .
+
+    <https://example.org/baking>
+        a page:CollectionPage ;
+        resource:title "Baking"@en ;
+        resource:url "/baking"^^xsd:anyURI ;
+        page:collection <urn:link:example:page-series:baking> ;
+    .
+
+    ## A feed can have several collections
+    <https://example.org/feed.xml>
+        a page:FeedPage ;
+        resource:title "Feed"@en ;
+        resource:url "/feed.xml"^^xsd:anyURI ;
+        file:format file:Xml ;
+        page:collection <urn:link:example:collection:recipes>, <urn:link:example:page-series:baking> ;
+    .
+
+    <https://example.org/robots.txt>
+        a page:RobotsPage ;
+        resource:title "Robots"@en ;
+        resource:url "/robots.txt"^^xsd:anyURI ;
+        file:format file:Text ;
+        page:allowedUserAgent "*" ;
+        page:disallowedUserAgent "GPTBot", "CCBot" ;
+    .
+
+
+    ## Links
+    ## One can do without a title, as the page that it is to can have it
+    <urn:link:example:reference:friend>
+        a resource:ExternalReference ;
+        resource:target <https://example.com/friend> ;
+        resource:icon <https://example.org/icon/friend.svg> ;
+    .
+
+    ## Its date is when it was added, not that of the page
+    <urn:uuid:6f1f3b0e-8f2f-4d3e-9b1a-2f6d5c4b3a21>
+        a resource:ExternalReference ;
+        resource:title "How bread rises"@en ;
+        resource:target <https://example.com/rising> ;
+        resource:tag <urn:link:example:tag:baking> ;
+        resource:dateCreated "2026-01-04"^^xsd:date ;
+    .
+
+
+    ## Collections
+    <urn:link:example:collection:recipes>
+        a page:Collection ;
+        resource:title "Recipes"@en ;
+        resource:description "Every recipe."@en ;
+        page:memberType page:Article ;
+        resource:orderBy (
+            [ a resource:Ordering ; resource:orderProperty resource:dateIssued ; resource:orderDirection resource:Descending ]
+            [ a resource:Ordering ; resource:orderProperty resource:title ]
+        ) ;
+        page:member <https://example.org/bread>, <https://example.org/cake> ;
+    .
+
+    <urn:link:example:page-series:baking>
+        a page:PageSeries ;
+        resource:title "Baking"@en ;
+        page:page ( <https://example.org/bread> <https://example.org/cake> ) ;
+    .
+
+
+    ## Tags
+    <urn:link:example:tag:baking>
+        a resource:Tag ;
+        resource:identifier "baking" ;
+        resource:title "Baking"@en ;
+    .
+}

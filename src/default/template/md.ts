@@ -4,7 +4,7 @@
    data/page-series.yml, by name, and the versions before it. One left empty stays so, as that turns its default
    off. The links that name a reference, or a page, end with their addresses, for any other reader of
    Markdown to know them. */
-import type { Page } from '@rdf-link/object/page'
+import type { Page } from '../../object/page/mod.ts'
 import { parseDocument } from 'yaml'
 import { addressOf, linkedBy, priorVersionsOf } from '../../site/mod.ts'
 import { splitFrontMatter } from '../../utils/front-matter.ts'

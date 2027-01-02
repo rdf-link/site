@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: CC-BY-4.0
+# SPDX-FileCopyrightText: 2026 Matthieu Bosquet
+
+## Namespaces
+prefix resource:        <https://ns.rdf.link/resource/>
+prefix sh:              <http://www.w3.org/ns/shacl#>
+prefix site:            <https://ns.rdf.link/site/>
+prefix xsd:             <http://www.w3.org/2001/XMLSchema#>
+
+
+## Graph: fails SiteShape, as the address of its site ends in a slash
+<https://example.rdf.link/site-examples/bakery-url-ending-in-slash/0.1.0> {
+    <https://example.rdf.link/site-examples/bakery-url-ending-in-slash/0.1.0>
+        sh:shapesGraph <https://shape.rdf.link/site/0.1.0> .
+
+    ## Sites
+    <https://example.org/#website>
+        a site:Site ;
+        resource:title "Bakery"@en ;
+        site:url "https://example.org/"^^xsd:anyURI ;
+    .
+}

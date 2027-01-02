@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: CC-BY-4.0
+# SPDX-FileCopyrightText: 2026 Matthieu Bosquet
+
+## Namespaces
+prefix resource:        <https://ns.rdf.link/resource/>
+prefix sh:              <http://www.w3.org/ns/shacl#>
+prefix xsd:             <http://www.w3.org/2001/XMLSchema#>
+
+
+## Graph: fails VersionableShape, as its version is text, rather than the IRI of one
+<https://example.rdf.link/resource-examples/guide-version-as-text/0.1.0> {
+    <https://example.rdf.link/resource-examples/guide-version-as-text/0.1.0>
+        sh:shapesGraph <https://shape.rdf.link/resource/0.1.0> .
+
+    ## Resources
+    <https://example.org/guide>
+        a resource:Publishable, resource:Datable, resource:Versionable ;
+        resource:url "/guide"^^xsd:anyURI ;
+        resource:version "1.1" ;
+    .
+}

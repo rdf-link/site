@@ -2,9 +2,9 @@
    newest first by when they last changed. Its collection, in data/page.yml, is
    the collections of pages it lists, and inFeed adds or removes a page whatever its type.
    It has the site's title, and its own description, or else the site's. */
-import type { Author, FeedPage, Page } from '@rdf-link/object/page'
-import type { ResourceDate } from '@rdf-link/object/resource'
-import type { Site } from '@rdf-link/object/site'
+import type { Author, FeedPage, Page } from '../../object/page/mod.ts'
+import type { ResourceDate } from '../../object/resource/mod.ts'
+import type { Site } from '../../object/site/mod.ts'
 import { pagesOf, placeOf } from '../../site/mod.ts'
 import { withTime } from '../../utils/date.ts'
 import { textIn } from '../../utils/language.ts'
@@ -55,7 +55,7 @@ function entry(page: Page, changed: ResourceDate, site: Site) {
     ${optional`<published>${published}</published>`}
     <updated>${withTime(changed.text)}</updated>
     ${authorsOf(page).map((author) => person(author, site))}
-    ${tagsOf(page).map((tag) => html`<category term="${tag}"/>`)}
+    ${tagsOf(page).map(({ name }) => html`<category term="${name}"/>`)}
     ${optional`<summary>${textIn(page.description, page.languageTag)}</summary>`}
   </entry>`
 }

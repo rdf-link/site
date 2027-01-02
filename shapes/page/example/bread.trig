@@ -1,0 +1,114 @@
+# SPDX-License-Identifier: CC-BY-4.0
+# SPDX-FileCopyrightText: 2026 Matthieu Bosquet
+
+## Namespaces
+prefix file:            <https://ns.rdf.link/file/>
+prefix page:            <https://ns.rdf.link/page/>
+prefix resource:        <https://ns.rdf.link/resource/>
+prefix sh:              <http://www.w3.org/ns/shacl#>
+prefix xsd:             <http://www.w3.org/2001/XMLSchema#>
+
+
+## Graph
+<https://example.rdf.link/page-examples/bread/0.1.0> {
+    <https://example.rdf.link/page-examples/bread/0.1.0>
+        sh:shapesGraph <https://shape.rdf.link/page/0.1.0> .
+
+    ## Pages
+    <https://example.org/bread>
+        a page:Article ;
+        resource:title "Bread"@en, "Pain"@fr ;
+        resource:description "How to bake bread."@en ;
+        resource:url "/bread"^^xsd:anyURI ;
+        file:format file:Html, file:Markdown, file:Turtle ;
+        page:content <https://example.org/bread.md> ;
+        page:author <urn:link:example:author:alex>, <urn:link:example:author:sam> ;
+        page:contribution [
+            a page:PageContribution ;
+            page:author <urn:link:example:author:sam> ;
+            resource:description "Reviewed the recipe."@en ;
+        ] ;
+        page:about <http://www.wikidata.org/entity/Q7802> ;
+        resource:tag <urn:link:example:tag:baking>, <urn:link:example:tag:flour> ;
+        page:template "recipe" ;
+        resource:language "en" ;
+        page:image <https://example.org/img/bread.jpg> ;
+        page:imageDescription "A loaf of bread."@en ;
+        resource:icon <https://example.org/icon/bread.svg> ;
+        resource:dateCreated "2026-01-01"^^xsd:date ;
+        resource:dateIssued "2026-01-02T10:30:00Z"^^xsd:dateTime ;
+        resource:dateModified "2026-01-03"^^xsd:date ;
+        resource:identifier "bread" ;
+        resource:versionNumber "1.1" ;
+        resource:version <https://example.org/bread/1.1>, <https://example.org/bread/1.0> ;
+        resource:versionHistory ( <https://example.org/bread/1.1> <https://example.org/bread/1.0> ) ;
+        page:status page:Stable ;
+        resource:isReplacedBy <https://example.org/sourdough> ;
+        resource:translation <https://example.org/pain> ;
+        page:breadcrumb ( <https://example.org/> <https://example.org/recipes> ) ;
+        page:series <urn:link:example:page-series:baking> ;
+        page:related <https://example.org/cake>, <urn:link:example:reference:rising> ;
+        page:citation <https://example.com/book> ;
+        page:headingStyle page:Numbered ;
+        page:outlineMinLevel 2 ;
+        page:outlineMaxLevel 4 ;
+        page:script <https://example.org/js/timer.js> ;
+        resource:isPublished true ;
+        page:bookmarked false ;
+        page:inFeed true ;
+        page:inSearch true ;
+        page:inSitemap true ;
+    .
+
+    <https://example.org/pain>
+        resource:language "fr" ;
+    .
+
+
+    ## Versions
+    <https://example.org/bread/1.1>
+        a resource:Versionable ;
+        resource:versionOf <https://example.org/bread> ;
+        resource:versionNumber "1.1" ;
+        resource:priorVersion <https://example.org/bread/1.0> ;
+    .
+
+
+    ## Authors
+    <urn:link:example:author:alex>
+        a page:Author ;
+        page:authorName "Alex Martin" ;
+        page:authorBio "Bakes."@en ;
+        page:authorPicture <https://example.org/img/alex.jpg> ;
+        page:authorLink <https://orcid.org/0000-0000-0000-0000> ;
+        page:authorOf <https://example.org/bread> ;
+    .
+
+    <urn:link:example:author:sam>
+        a page:Author ;
+        page:authorName "Sam Jones" ;
+    .
+
+
+    ## Series
+    <urn:link:example:page-series:baking>
+        a page:PageSeries ;
+        resource:title "Baking"@en ;
+        resource:description "Learn to bake."@en ;
+        page:page ( <https://example.org/bread> <https://example.org/cake> ) ;
+    .
+
+
+    ## Tags
+    <urn:link:example:tag:baking>
+        a resource:Tag ;
+        resource:identifier "baking" ;
+        resource:title "Baking"@en ;
+    .
+
+    <urn:link:example:tag:flour>
+        a resource:Tag ;
+        resource:identifier "flour" ;
+        resource:title "Flour"@en, "Farine"@fr ;
+    .
+}

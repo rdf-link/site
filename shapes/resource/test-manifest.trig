@@ -1,0 +1,326 @@
+# SPDX-License-Identifier: CC-BY-4.0
+# SPDX-FileCopyrightText: 2026 Matthieu Bosquet
+
+## Namespaces
+prefix :                <https://ns.rdf.link/validation/>
+prefix rdf:             <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+prefix rdfs:            <http://www.w3.org/2000/01/rdf-schema#>
+prefix resource:        <https://ns.rdf.link/resource/>
+prefix sh:              <http://www.w3.org/ns/shacl#>
+prefix shapes:          <https://shape.rdf.link/resource/>
+prefix xsd:             <http://www.w3.org/2001/XMLSchema#>
+
+
+## Graph
+<https://test.rdf.link/resource/0.1.0> {
+    ## Manifest
+    <https://test.rdf.link/resource/0.1.0>
+        a :Manifest ;
+        rdfs:label "SHACL test suite for the RDF Link Resource ontology" ;
+        :entries (
+            ## Examples
+            [
+                rdfs:label "The guide example conforms" ;
+                :validation [
+                    :dataGraph <https://example.rdf.link/resource-examples/guide/0.1.0> ;
+                    :shapesGraph <https://shape.rdf.link/resource/0.1.0> ;
+                ] ;
+                :result [
+                    sh:conforms true ;
+                ] ;
+            ]
+            [
+                rdfs:label "The guide with a text URL example fails, as its address is not an xsd:anyURI" ;
+                rdfs:comment "A result with no sh:sourceShape comes from a blank property shape, which cannot be named from this graph." ;
+                :validation [
+                    :dataGraph <https://example.rdf.link/resource-examples/guide-url-as-text/0.1.0> ;
+                    :shapesGraph <https://shape.rdf.link/resource/0.1.0> ;
+                ] ;
+                :result [
+                    sh:conforms false ;
+                    sh:result [
+                        sh:focusNode <https://example.org/guide> ;
+                        sh:resultPath resource:url ;
+                        sh:value "/guide" ;
+                        sh:resultSeverity sh:Violation ;
+                        sh:sourceConstraintComponent sh:DatatypeConstraintComponent ;
+                    ] ;
+                ] ;
+            ]
+            [
+                rdfs:label "The author with a name as its URN example fails, as it does not start with urn:" ;
+                rdfs:comment "A result with no sh:sourceShape comes from a blank property shape, which cannot be named from this graph." ;
+                :validation [
+                    :dataGraph <https://example.rdf.link/resource-examples/author-urn-as-name/0.1.0> ;
+                    :shapesGraph <https://shape.rdf.link/resource/0.1.0> ;
+                ] ;
+                :result [
+                    sh:conforms false ;
+                    sh:result [
+                        sh:focusNode <urn:link:example:author:ada> ;
+                        sh:resultPath resource:urn ;
+                        sh:value "ada"^^xsd:anyURI ;
+                        sh:resultSeverity sh:Violation ;
+                        sh:sourceConstraintComponent sh:PatternConstraintComponent ;
+                    ] ;
+                ] ;
+            ]
+            [
+                rdfs:label "The ordering with an unknown direction example fails, as it is neither ascending nor descending" ;
+                rdfs:comment "A result with no sh:sourceShape comes from a blank property shape, which cannot be named from this graph." ;
+                :validation [
+                    :dataGraph <https://example.rdf.link/resource-examples/ordering-unknown-direction/0.1.0> ;
+                    :shapesGraph <https://shape.rdf.link/resource/0.1.0> ;
+                ] ;
+                :result [
+                    sh:conforms false ;
+                    sh:result [
+                        sh:focusNode <urn:link:example:ordering:newest> ;
+                        sh:resultPath resource:orderDirection ;
+                        sh:value resource:Newest ;
+                        sh:resultSeverity sh:Violation ;
+                        sh:sourceConstraintComponent sh:InConstraintComponent ;
+                    ] ;
+                ] ;
+            ]
+            [
+                rdfs:label "The guide with a text date example fails, as the date is not an xsd:date or xsd:dateTime" ;
+                rdfs:comment "A result with no sh:sourceShape comes from a blank property shape, which cannot be named from this graph." ;
+                :validation [
+                    :dataGraph <https://example.rdf.link/resource-examples/guide-date-as-text/0.1.0> ;
+                    :shapesGraph <https://shape.rdf.link/resource/0.1.0> ;
+                ] ;
+                :result [
+                    sh:conforms false ;
+                    sh:result [
+                        sh:focusNode <https://example.org/guide> ;
+                        sh:resultPath resource:dateIssued ;
+                        sh:value "yesterday" ;
+                        sh:resultSeverity sh:Violation ;
+                        sh:sourceConstraintComponent sh:OrConstraintComponent ;
+                    ] ;
+                ] ;
+            ]
+            [
+                rdfs:label "The guide with two version numbers example fails, as it can only have one" ;
+                rdfs:comment "A result with no sh:sourceShape comes from a blank property shape, which cannot be named from this graph." ;
+                :validation [
+                    :dataGraph <https://example.rdf.link/resource-examples/guide-two-version-numbers/0.1.0> ;
+                    :shapesGraph <https://shape.rdf.link/resource/0.1.0> ;
+                ] ;
+                :result [
+                    sh:conforms false ;
+                    sh:result [
+                        sh:focusNode <https://example.org/guide> ;
+                        sh:resultPath resource:versionNumber ;
+                        sh:resultSeverity sh:Violation ;
+                        sh:sourceConstraintComponent sh:MaxCountConstraintComponent ;
+                    ] ;
+                ] ;
+            ]
+            [
+                rdfs:label "The reference to a place in the page example conforms" ;
+                :validation [
+                    :dataGraph <https://example.rdf.link/resource-examples/reference-to-place/0.1.0> ;
+                    :shapesGraph <https://shape.rdf.link/resource/0.1.0> ;
+                ] ;
+                :result [
+                    sh:conforms true ;
+                ] ;
+            ]
+            [
+                rdfs:label "The reference example fails, as it has no target" ;
+                rdfs:comment "A result with no sh:sourceShape comes from a blank property shape, which cannot be named from this graph." ;
+                :validation [
+                    :dataGraph <https://example.rdf.link/resource-examples/reference-missing-target/0.1.0> ;
+                    :shapesGraph <https://shape.rdf.link/resource/0.1.0> ;
+                ] ;
+                :result [
+                    sh:conforms false ;
+                    sh:result [
+                        sh:focusNode <urn:link:example:reference:friend> ;
+                        sh:resultPath resource:target ;
+                        sh:resultSeverity sh:Violation ;
+                        sh:sourceConstraintComponent sh:MinCountConstraintComponent ;
+                    ] ;
+                ] ;
+            ]
+            [
+                rdfs:label "The reference with an address example fails, as an address identifies it, not a URN" ;
+                :validation [
+                    :dataGraph <https://example.rdf.link/resource-examples/reference-address-as-id/0.1.0> ;
+                    :shapesGraph <https://shape.rdf.link/resource/0.1.0> ;
+                ] ;
+                :result [
+                    sh:conforms false ;
+                    sh:result [
+                        sh:focusNode <https://example.com/friend> ;
+                        sh:value <https://example.com/friend> ;
+                        sh:resultSeverity sh:Violation ;
+                        sh:sourceShape shapes:ReferenceShape ;
+                        sh:sourceConstraintComponent sh:PatternConstraintComponent ;
+                    ] ;
+                ] ;
+            ]
+            [
+                rdfs:label "The guide with a text version example fails, as its version is not the IRI of one" ;
+                rdfs:comment "A result with no sh:sourceShape comes from a blank property shape, which cannot be named from this graph." ;
+                :validation [
+                    :dataGraph <https://example.rdf.link/resource-examples/guide-version-as-text/0.1.0> ;
+                    :shapesGraph <https://shape.rdf.link/resource/0.1.0> ;
+                ] ;
+                :result [
+                    sh:conforms false ;
+                    sh:result [
+                        sh:focusNode <https://example.org/guide> ;
+                        sh:resultPath resource:version ;
+                        sh:value "1.1" ;
+                        sh:resultSeverity sh:Violation ;
+                        sh:sourceConstraintComponent sh:NodeKindConstraintComponent ;
+                    ] ;
+                ] ;
+            ]
+            [
+                rdfs:label "The guide with two titles example fails, as both are in English" ;
+                rdfs:comment "A result with no sh:sourceShape comes from a blank property shape, which cannot be named from this graph." ;
+                :validation [
+                    :dataGraph <https://example.rdf.link/resource-examples/guide-two-titles-in-one-language/0.1.0> ;
+                    :shapesGraph <https://shape.rdf.link/resource/0.1.0> ;
+                ] ;
+                :result [
+                    sh:conforms false ;
+                    sh:result [
+                        sh:focusNode <https://example.org/guide> ;
+                        sh:resultPath resource:title ;
+                        sh:resultSeverity sh:Violation ;
+                        sh:sourceConstraintComponent sh:UniqueLangConstraintComponent ;
+                    ] ;
+                ] ;
+            ]
+            [
+                rdfs:label "The guide with a language name example fails, as English is not a language tag" ;
+                rdfs:comment "A result with no sh:sourceShape comes from a blank property shape, which cannot be named from this graph." ;
+                :validation [
+                    :dataGraph <https://example.rdf.link/resource-examples/guide-language-as-name/0.1.0> ;
+                    :shapesGraph <https://shape.rdf.link/resource/0.1.0> ;
+                ] ;
+                :result [
+                    sh:conforms false ;
+                    sh:result [
+                        sh:focusNode <https://example.org/guide> ;
+                        sh:resultPath resource:language ;
+                        sh:value "English" ;
+                        sh:resultSeverity sh:Violation ;
+                        sh:sourceConstraintComponent sh:PatternConstraintComponent ;
+                    ] ;
+                ] ;
+            ]
+            [
+                rdfs:label "The guide with a space in its identifier example fails, as an identifier has none" ;
+                rdfs:comment "A result with no sh:sourceShape comes from a blank property shape, which cannot be named from this graph." ;
+                :validation [
+                    :dataGraph <https://example.rdf.link/resource-examples/guide-identifier-with-space/0.1.0> ;
+                    :shapesGraph <https://shape.rdf.link/resource/0.1.0> ;
+                ] ;
+                :result [
+                    sh:conforms false ;
+                    sh:result [
+                        sh:focusNode <https://example.org/guide> ;
+                        sh:resultPath resource:identifier ;
+                        sh:value "the guide" ;
+                        sh:resultSeverity sh:Violation ;
+                        sh:sourceConstraintComponent sh:PatternConstraintComponent ;
+                    ] ;
+                ] ;
+            ]
+            [
+                rdfs:label "The guide with a translation example fails, as the translation does not state its language" ;
+                rdfs:comment "A result with no sh:sourceShape comes from a blank property shape, which cannot be named from this graph." ;
+                :validation [
+                    :dataGraph <https://example.rdf.link/resource-examples/guide-translation-missing-language/0.1.0> ;
+                    :shapesGraph <https://shape.rdf.link/resource/0.1.0> ;
+                ] ;
+                :result [
+                    sh:conforms false ;
+                    sh:result [
+                        sh:focusNode <https://example.org/guide-fr> ;
+                        sh:resultPath resource:language ;
+                        sh:resultSeverity sh:Violation ;
+                        sh:sourceConstraintComponent sh:MinCountConstraintComponent ;
+                    ] ;
+                ] ;
+            ]
+            [
+                rdfs:label "The endpoint with a path as URL example fails, as queries are sent to a full address" ;
+                rdfs:comment "A result with no sh:sourceShape comes from a blank property shape, which cannot be named from this graph." ;
+                :validation [
+                    :dataGraph <https://example.rdf.link/resource-examples/endpoint-url-as-path/0.1.0> ;
+                    :shapesGraph <https://shape.rdf.link/resource/0.1.0> ;
+                ] ;
+                :result [
+                    sh:conforms false ;
+                    sh:result [
+                        sh:focusNode <https://example.org/#sparql> ;
+                        sh:resultPath resource:url ;
+                        sh:value "/sparql"^^xsd:anyURI ;
+                        sh:resultSeverity sh:Violation ;
+                        sh:sourceConstraintComponent sh:PatternConstraintComponent ;
+                    ] ;
+                ] ;
+            ]
+            [
+                rdfs:label "The guide published from a text date example fails, as the date is not an xsd:date or xsd:dateTime" ;
+                rdfs:comment "A result with no sh:sourceShape comes from a blank property shape, which cannot be named from this graph." ;
+                :validation [
+                    :dataGraph <https://example.rdf.link/resource-examples/guide-published-from-text/0.1.0> ;
+                    :shapesGraph <https://shape.rdf.link/resource/0.1.0> ;
+                ] ;
+                :result [
+                    sh:conforms false ;
+                    sh:result [
+                        sh:focusNode <https://example.org/guide> ;
+                        sh:resultPath resource:publishStartDate ;
+                        sh:value "tomorrow" ;
+                        sh:resultSeverity sh:Violation ;
+                        sh:sourceConstraintComponent sh:OrConstraintComponent ;
+                    ] ;
+                ] ;
+            ]
+            [
+                rdfs:label "The tag without a title example fails, as it has nothing to show" ;
+                rdfs:comment "A result with no sh:sourceShape comes from a blank property shape, which cannot be named from this graph." ;
+                :validation [
+                    :dataGraph <https://example.rdf.link/resource-examples/tag-missing-title/0.1.0> ;
+                    :shapesGraph <https://shape.rdf.link/resource/0.1.0> ;
+                ] ;
+                :result [
+                    sh:conforms false ;
+                    sh:result [
+                        sh:focusNode <urn:link:example:tag:help> ;
+                        sh:resultPath resource:title ;
+                        sh:resultSeverity sh:Violation ;
+                        sh:sourceConstraintComponent sh:MinCountConstraintComponent ;
+                    ] ;
+                ] ;
+            ]
+            [
+                rdfs:label "The guide with a tag that is not described example fails, as nothing says that it is a tag" ;
+                rdfs:comment "A result with no sh:sourceShape comes from a blank property shape, which cannot be named from this graph." ;
+                :validation [
+                    :dataGraph <https://example.rdf.link/resource-examples/guide-tag-not-described/0.1.0> ;
+                    :shapesGraph <https://shape.rdf.link/resource/0.1.0> ;
+                ] ;
+                :result [
+                    sh:conforms false ;
+                    sh:result [
+                        sh:focusNode <https://example.org/guide> ;
+                        sh:resultPath resource:tag ;
+                        sh:value <urn:link:example:tag:help> ;
+                        sh:resultSeverity sh:Violation ;
+                        sh:sourceConstraintComponent sh:ClassConstraintComponent ;
+                    ] ;
+                ] ;
+            ]
+        ) ;
+    .
+}

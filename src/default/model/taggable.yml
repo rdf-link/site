@@ -1,0 +1,4 @@
+# What can have tags
+class: https://ns.rdf.link/resource/Taggable
+property:
+  tag: { class: Tag }

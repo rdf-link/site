@@ -1,6 +1,6 @@
 /* The content of the page that lists the articles: every page of type Article,
    newest first, then those without a date. */
-import type { CollectionPage, Page } from '@rdf-link/object/page'
+import type { CollectionPage, Page } from '../../object/page/mod.ts'
 import { formatDay } from '../../utils/date.ts'
 import { attributes, html, optional } from '../../utils/markup.ts'
 import { tagsOf } from '../../utils/order.ts'
@@ -27,11 +27,11 @@ export default function articles(page: Page, view: View) {
 
 function articleItem(article: Page, view: View) {
   // Defaults
-  const names = tagsOf(article)
+  const names = tagsOf(article, view.page.languageTag)
   const published = article.dateIssued && time(article.dateIssued, formatDay)
 
   // Template
-  return html`<li data-tags="${JSON.stringify(names)}">
+  return html`<li data-tags="${JSON.stringify(Object.fromEntries(names.map(({ identifier, name }) => [identifier, name])))}">
     <article>
       <h2>${link(article, view)}</h2>
       ${byline(article, view, published)}

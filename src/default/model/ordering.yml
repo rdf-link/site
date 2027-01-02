@@ -1,0 +1,6 @@
+# A property that things are in the order of, and its direction. It is written as text, such as
+# dateIssued desc
+class: https://ns.rdf.link/resource/Ordering
+property:
+  orderDirection: { class: OrderDirection }
+  orderProperty: { class: Resource }

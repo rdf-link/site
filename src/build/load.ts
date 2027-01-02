@@ -1,7 +1,7 @@
 /* From a site's folder to what there is to publish, in steps: its files are read, and each thing that
    they say becomes an entry, with its defaults. The entries become a knowledge graph, which
    is validated. The site is an object that reads that graph. */
-import { Site } from '@rdf-link/object/site'
+import { Site } from '../object/site/mod.ts'
 import { DataFactory, Store } from 'n3'
 import { problemsInTypes, Types } from '../model/mod.ts'
 import { graphOf, problemsIn, problemsInEntries, PUBLISHED, readable, shapesOf } from '../rdf/mod.ts'

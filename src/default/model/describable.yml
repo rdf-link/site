@@ -1,6 +1,5 @@
-# What has a title, a description and tags, in one language or more
+# What can have a title and a description, in one language or more
 class: https://ns.rdf.link/resource/Describable
 property:
   title: { datatype: LangString }
   description: { datatype: LangString }
-  tag: { datatype: LangString }

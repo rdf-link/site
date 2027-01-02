@@ -66,6 +66,7 @@ A site has everything that its base has: settings, types, pages, data, templates
 - `source`: where the site has things of the type: a file of `data`, a folder of Markdown pages, or a list of either.
 - `template`: what shows one, by the name of a [template](#templates). By default, that of the type that it is a subclass of.
 - `list`: the template of a [page that shows them all](#collection-pages), optional.
+- `stylesheet`, `script`: the addresses of [those that only what shows it needs](#styles-and-components), optional.
 - `object`: a file that [adds to its objects](#objects), optional.
 
 The build stops when a file that `site.yml` links to is missing, and when it doesn't link to a file of the `data`, `model`, `object` or `page` folder.
@@ -108,7 +109,16 @@ type:
 
 ### Identifiers
 
-Each thing of a site has an identifier: `lorem` for the page at `/lorem`, or its name for an author, a collection or a series. The URI of a page or a file is the `namespaceUri` of the site followed by its identifier, and `namespacePrefix` stands for the first part, so with `notes` for `https://notes.rdf.link/`, `notes:lorem` is `https://notes.rdf.link/lorem`. Pages are published at their URIs, so the namespace can only be the `url` of the site with a `/`.
+Each thing of a site has an identifier: `lorem` for the page at `/lorem`, or its name for an author, a collection or a series. In RDF, each has a URI, which is the first of these that it has:
+
+1. Its `id`, in full: a URL, such as `id: https://orcid.org/0000-0002-1825-0097` for an author, or a URN.
+1. Its `url`, for what can be found at one: a page, a file or an endpoint.
+1. Its `urn`.
+1. A URN made from that of the site, its type and its identifier, such as `urn:link:notes:author:ada`.
+
+The `urn` of the site, in `site.yml`, is the base of the others. By default, it is `urn:link:` and the `namespacePrefix`, such as `urn:link:notes`. Something with an `id` or a `url` can have a `urn` too, which the RDF then says.
+
+The URI of a page is the `namespaceUri` of the site followed by its identifier, and `namespacePrefix` stands for the first part, so with `notes` for `https://notes.rdf.link/`, `notes:lorem` is `https://notes.rdf.link/lorem`. Pages are published at their URIs, so the namespace can only be the `url` of the site with a `/`.
 
 A property that names a page takes either its identifier or its address: `related: lorem` is `related: /lorem`. One that names a [reference](#references) has `link:` first: `related: link:schema-article`.
 
@@ -252,9 +262,9 @@ The colophon of an article lists its formats, with links to their files.
 
 The Markdown is the page's file, at the page's address: `page/one.md` is at `/one.md`. Its front matter is as written, comments included, followed by the properties that the page has from elsewhere: its `type` and `url`, its `pageDefaults`, its `series`, by the names in `data/page-series.yml`, and the versions before it, as its `priorVersion`. The Turtle links to it with `page:content`.
 
-The Turtle describes the page in the terms of the ontologies, with what has its address there, such as the authors on `/authors`, and the collection that it shows, with its members. That of the homepage describes the site, with its files and [references](#references). It has every property of a page, even those that the HTML doesn't show, such as its `status`, but not its text.
+The Turtle describes the page in the terms of the ontologies, with what it names that has no address of its own, such as its authors and its tags, and the collection that it shows, with its members. That of the homepage describes the site, with its files, its [references](#references) and all else without an address. The order of a collection, or of the pages of a series, is only with the page that shows it, or else the homepage. It has every property of a page, even those that the HTML doesn't show, such as its `status`, but not its text.
 
-`/shapes.ttl` has the [SHACL](https://www.w3.org/TR/shacl/) shapes of its own types, which import the [published ones](https://github.com/rdf-link/shapes) for files, pages, resources and sites. Each Turtle file links to it with `sh:shapesGraph`. The build checks the site against them all, whatever its formats. Pages refer to things that other pages describe, such as their authors, so a validator needs the Turtle of the whole site together. No page with Turtle can have the address `/shapes`, and the setting `shapesGraph` says where else the file is.
+`/shapes.ttl` has the [SHACL](https://www.w3.org/TR/shacl/) shapes of its own types, which import [those](shapes) for files, pages, resources and sites. Each Turtle file links to it with `sh:shapesGraph`. The build checks the site against them all, whatever its formats. Pages refer to things that other pages describe, such as their authors, so a validator needs the Turtle of the whole site together. No page with Turtle can have the address `/shapes`, and the setting `shapesGraph` says where else the file is.
 
 The default 404 page and `/bookmarks` are only HTML, and the feed, `robots.txt` and the sitemap have a single format, which their address says. The Turtle of the homepage describes them, as it does any page without Turtle of its own.
 
@@ -319,12 +329,12 @@ schema-article:
 
 - `target`: a path, a full address, or `#` and an id for a place in the current page.
 - `title`: optional for a page of the site, which has its own. It can be in several languages, like that of a page.
-- `icon`, `tag` and `dateCreated`, when the reference was added: optional.
-- `id`: the URN that identifies it, optional. By default, it is made from the prefix of the site and its name, such as `urn:link:notes:schema-article`.
+- `icon`, [`tag`](#tags) and `dateCreated`, when the reference was added: optional.
+- `id`: the URN that identifies it, optional. By default, it is made from the [`urn` of the site](#identifiers) and its name, such as `urn:link:notes:reference:schema-article`.
 
 A reference is not what it is to, so it has a URN rather than that address: its title and its date are its own. In RDF, it is an `InternalReference` or an `ExternalReference`, by where its target is.
 
-The `related`, `citation`, `breadcrumb`, `changelog`, `isReplacedBy`, `authorLink` and navigation properties name pages, by identifier or address, or references, by `link:` and their name:
+The `related`, `citation`, `breadcrumb`, `changelog`, `isReplacedBy`, `authorLink` and navigation properties name pages, by identifier or address, references, by `link:` and their name, or [collections](#collections), by name:
 
 ```yaml
 related:
@@ -332,9 +342,30 @@ related:
   - link:schema-article
 ```
 
-A link has the title, and in the navigation the icon, of what is named: that of the reference, or of the page itself. `breadcrumb` is the way to a page, in order, which can be any: pages have no hierarchy. It starts with the reference `home`.
+A link has the title, and in the navigation the icon, of what is named: that of the reference, or of the page or collection itself. One to a collection leads to the page that shows it. A page comes before a collection with the same name. `breadcrumb` is the way to a page, in order, which can be any: pages have no hierarchy. It starts with the reference `home`.
 
 Every site has these references, which an entry can change, or remove when left empty: `home`, `articles`, `authors`, `series`, `bookmarks`, `feed`, `top` and `mit-license`.
+
+
+## Tags
+
+The articles with a tag are at `/articles?tag=ink`, which each tag links to. Pages and references name theirs as text:
+
+```yaml
+tag: [Ink, Pens & paper]
+```
+
+Each tag is a thing of its own, whose identifier is made from its text: `ink`, and `pens-and-paper`. So `ink` and `Ink` are the same tag, with the title that the first page has. To say more of a tag, such as its title in other languages, describe it in a file, as `Tag: { source: data/tag.yml }` in `site.yml`:
+
+```yaml
+ink:
+  title: { en: Ink, fr: Encre }
+  description: What pens write with.
+```
+
+Pages can then name it by its identifier, or by any of its titles, and each page shows it in its own language.
+
+In RDF, each is a `resource:Tag`, such as `urn:link:example:tag:ink`, which the Turtle of each page that has it describes. It is a `skos:Concept` too.
 
 
 ## Versions
@@ -440,6 +471,7 @@ event:
 
 - `title`: what it is called.
 - `memberType`: the type of its members, by its name in `site.yml`, such as `Article`, or one of [your own](#your-own-types). They are the things of exactly that type.
+- `orderBy`: the property that its members are in the order of, by its name in their type, optional, or several. Each can have `asc`, for ascending, which it is without either, or `desc`, for descending: `orderBy: [startDate desc, title]` has the newest first, then is by title for those with the same date. Those without a value are last. By default, they are in the order of their file. In RDF, each is a `resource:Ordering`.
 - `description`: optional.
 
 With `Event: { model: model/event.yml, source: data/event.yml }` in `site.yml`, its members are those of `data/event.yml`, in order:
@@ -460,11 +492,11 @@ An entry for one of the default collections changes its title or description, an
 
 ### Collections from a query
 
-The members of a dynamic collection are the results of a SPARQL query, which the browser of each reader runs, so that they are always up to date. In `site.yml`, link to the endpoints and to the collections:
+The members of a collection can be the results of a SPARQL query instead, which the browser of each reader runs, so that they are always up to date. In `site.yml`, link to the endpoints, and to your collections:
 
 ```yaml
 type:
-  DynamicCollection: { source: data/dynamic-collection.yml }
+  Collection: { source: data/collection.yml }
   Endpoint: { source: data/endpoint.yml }
 ```
 
@@ -479,7 +511,7 @@ volunteering:
 - `url`: the full address of the SPARQL endpoint, which has to allow requests from other sites (CORS).
 - `title` and `description`: optional.
 
-Each collection is one of `data/dynamic-collection.yml`:
+Each collection is one of `data/collection.yml`, with an `endpoint` and a `query`:
 
 ```yaml
 opportunity:
@@ -491,7 +523,7 @@ opportunity:
     localAuthority: Midlothian
 ```
 
-- `memberType`: the type of the results. It needs a [model](#your-own-types), but no `source`. They show with its `template`, or else like any other entry, in the order of its `orderBy`.
+- `memberType`: the type of the results. It needs a [model](#your-own-types), but no `source`. They show with its `template`, or else like any other entry, in the order of the `orderBy` of the collection, or as they come.
 - `endpoint`: the name of the endpoint.
 - `query`: a file of the `query` folder.
 - `parameter`: the values of the parameters of the query, by name, optional.
@@ -526,7 +558,7 @@ What a reader gives is text, so a query that needs a number converts it: `xsd:do
 - Results aren't checked against the model, so a template has to do without what may be missing. HTML in their Markdown shows as text.
 - The `list` template of the type isn't used.
 - The results aren't in the search, the RDF or the structured data of the site, and need JavaScript.
-- The RDF of the site has the query itself, with the collection, a [`page:DynamicCollection`](ontology/page.trig): its `page:endpoint`, a `resource:Endpoint` with a `resource:url`, the text of its `page:query`, and its `page:parameter` as `rdf:JSON`. So don't put secrets in any of them.
+- The RDF of the site has the query itself, with the collection, in the terms of the [page ontology](ontology/page.trig): its `page:endpoint`, a `resource:Endpoint` with a `resource:url`, the text of its `page:query`, and its `page:parameter` as `rdf:JSON`. So don't put secrets in any of them.
 
 The `<query-list>` component does this, in `/js/query-list.js`. Only a site with such a collection has it, and only pages that show one load it.
 
@@ -537,7 +569,7 @@ Each has a model, which `site.yml` links to:
 
 ```yaml
 class: https://schema.org/Event
-include: [Describable, Identifiable]
+subClassOf: [Describable, Identifiable]
 property:
   title:
     minCount: 1
@@ -554,8 +586,7 @@ property:
 ```
 
 - `class`: the full address of the class.
-- `include`: one or more types that it has the properties of too, by name, optional. `Describable` has `title`, `description` and `tag`.
-- `subClassOf`: one or more types that it is a kind of, by name, optional, as a recipe here is [a page](#your-own-types-of-page). It has their properties too, and the shapes of the site say that its class is a subclass of theirs, so use `include` for a class of another vocabulary that only takes some properties.
+- `subClassOf`: one or more types that it is a subclass of, by name, optional. It can have all that they can: `Describable` has `title` and `description`, `Taggable` has [`tag`](#tags), and [`Page`](#your-own-types-of-page) has all that a page does. The shapes of the site say so of its class.
 - `property`: its properties, by name, in the order they show, optional. Each has:
   - `path`: its full address, optional. By default, it is its name after what the address of the class starts with, such as `https://schema.org/startDate`.
   - `datatype`: `Boolean`, `Date`, `Integer`, `Json`, `LangString`, `Language`, `Markdown`, `Number`, `PositiveInteger`, `Text` or `Url`. A `LangString` can be in several languages, a `Language` is the tag of one, and `Json` is values by name, as they are.
@@ -563,12 +594,10 @@ property:
   - `minCount`: the fewest values it can have, optional. By default, none: with `1`, every entry needs it.
   - `maxCount`: the most values it can have, optional. By default, any number, as a list, or alone if there is one. With `1`, it is never a list.
   - `label`: what it is called, such as `start date`, which shows with a capital letter, optional. By default, it is the property's name in words.
-- `orderBy`: the property that lists are in the order of, with dates newest first, optional. By default, they are in that of their file.
-- `plural`: what several are called, such as `events`, optional.
 
 A property from another type, such as `title` above, already has a `path`, and a `datatype` or a `class`. The model can only say more of it.
 
-The types of every site are declared in the same way, in `src/default/model`. A few keys are mostly for them: `uriSpace`, what names follow in addresses, `extension`, that of the addresses of pages with a single file, `namedBy`, another property that names things, and, for a property, `ordered`, `derived` for one that is worked out rather than written, and `internal` for what no Turtle has.
+The types of every site are declared in the same way, in `src/default/model`. A few keys are mostly for them: `extension`, that of the addresses of pages with a single file, `namedBy`, another property that names things, and, for a property, `derived` for one that is worked out rather than written, and `internal` for what no Turtle has.
 
 These keys are the terms of [SHACL](https://www.w3.org/TR/shacl/), as a type says what its entries must have, like a shape does. All have the name of their term, except:
 
@@ -603,9 +632,36 @@ The second argument has:
 A template is code, which runs when the site is built. In TypeScript, its type is `ITemplate`.
 
 
+### Styles and components
+
+A type can have stylesheets and scripts of its own, such as that of a web component which its template shows things with. Declare them in [`data/asset.yml`](#files), then name them in `site.yml`:
+
+```yaml
+type:
+  Event:
+    model: model/event.yml
+    source: data/event.yml
+    template: event
+    stylesheet: /css/event.css
+    script: /js/event-card.js
+```
+
+Here, `template/event.ts` can give an `<event-card>`, which `/js/event-card.js` defines:
+
+```ts
+export default ({ title, location }, { html, text }) =>
+  html`<event-card heading="${text(title)}" location="${location}"></event-card>`
+```
+
+- Each is one address, or a list of them. By default, they are those of the type that it is a subclass of.
+- Only the pages that show things of the type load them: those of its type, and those with a list of some, such as the results of a [query](#collections-from-a-query).
+- For a single page, name its scripts in its front matter instead: `script: /js/map.js`. In its Markdown, put the opening tag of a component, such as `<my-map>`, alone on its line, or it is in a paragraph.
+- A list of the results of a query is a `<query-list>` with the name of the type, so its styles can be for `query-list[type='Event'] ul`.
+
+
 ### Objects
 
-Templates get objects, whose classes are those of [`@rdf-link/object`](https://github.com/rdf-link/object): `Page`, `Author`, `Referenceable` and so on. Their properties are the RDF of the site, so what a page refers to is an object too: `[...page.authors].map(({ name }) => name)`. RDF has no order for several values, so sort those that need one. `site` and `types` also have:
+Templates get objects, whose classes are in [`src/object`](src/object): `Page`, `Author`, `Referenceable` and so on. TypeScript can import them from `@rdf-link/site/object`. Their properties are the RDF of the site, so what a page refers to is an object too: `[...page.authors].map(({ name }) => name)`. RDF has no order for several values, so sort those that need one. `site` and `types` also have:
 
 | | |
 | --- | --- |
@@ -724,12 +780,9 @@ The published Markdown ends with the address of each name, so that other tools c
 
 ## Architecture
 
-The package is the last of a stack, in which each has a single concern:
+The package defines the terms that describe sites, says what the RDF of each class can be, turns a folder into a knowledge graph, and writes the objects that read it as a website. The terms of other vocabularies, such as RDF and SHACL, come from [`vocabulary`](https://github.com/rdf-link/vocabulary), as constants.
 
-1. [`vocabulary`](https://github.com/rdf-link/vocabulary) has the terms of other vocabularies, such as RDF and SHACL, as constants.
-1. [`shapes`](https://github.com/rdf-link/shapes) says what the RDF of each class can be.
-1. [`object`](https://github.com/rdf-link/object) has classes for things described with them, which read and write RDF.
-1. `site`, this package, defines the terms that describe sites, turns a folder into a knowledge graph, and writes the objects that read it as a website.
+In the ontologies, a class whose name ends in `-able`, such as `resource:Versionable`, says what something *can* have, and its subclasses can have it too: a page is `Translatable` even without a translation. What something *must* have here, such as a page its title, is for the shapes, which are stricter, as they are those of this package rather than of everything that uses the terms.
 
 A site is built in steps:
 
@@ -743,6 +796,7 @@ Templates only have the site, an object that reads the graph, and the text of th
 Its folders are:
 
 - `ontology`: the ontologies of files, pages, resources and sites, which define the terms.
+- `shapes`: the SHACL shapes that say what the RDF of each class can be, with examples, and the tests that check them.
 - `src`: source of the package.
 - `test`: tests of the package.
 - `dist`: compiled package (not committed).
@@ -754,14 +808,15 @@ In `src`, `cli.ts` is the command, `mod.ts` has what a site's own files, or anot
   - `template/element`: smaller parts of pages.
 - `read`: reads each folder from its `site.yml`, puts a site on its base, adds the defaults, and works out what follows from them, such as the members of a collection.
 - `model`: the types, from their models: what can be written, what it is in RDF, and the objects that templates get.
-- `rdf`: the graph, with its context and shapes, both made from the models, and the checks.
+- `object`: the classes of the objects that read and write the RDF of files, pages, resources and sites.
+- `rdf`: the graph, with its context and the shapes of the site's own types, both made from the models, and the checks.
 - `site`: what there is to publish: the site, and the addresses of its things.
 - `view`: what templates are given to write with.
 - `build`: runs the steps, writes the files to a folder, and serves them locally.
 - `vocabulary`: the terms of the ontologies, as constants.
 - `utils`: shared functions for dates, lists, Markdown, markup and addresses.
 
-To add a property, define it in `ontology`, add it to `src/vocabulary` and to a model, in `src/default/model`, then show it in a template. Its values are checked by its `datatype`, and by the shapes, in `@rdf-link/shapes`. To add a format of pages, add a template, then name it as the `source` of the format in `src/default/data/format.yml`.
+To add a property, define it in `ontology`, add it to `src/vocabulary` and to a model, in `src/default/model`, then show it in a template. Its values are checked by its `datatype`, and by the shapes, in `shapes`. Add it to its class in `src/object` too, for templates to read it. To add a format of pages, add a template, then name it as the `source` of the format in `src/default/data/format.yml`.
 
 
 ## Container
@@ -782,6 +837,6 @@ docker run --rm --interactive --tty --publish 8080:8080 --volume "$PWD":/dist --
 
 ## License
 
-This package is released under the [MIT License](LICENSE), but for the ontologies, in `ontology`, which are under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+This package is released under the [MIT License](LICENSE), but for the ontologies and shapes, in `ontology` and `shapes`, which are under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 Copyright © 2026 Matthieu Bosquet.

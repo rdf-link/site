@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: CC-BY-4.0
+# SPDX-FileCopyrightText: 2026 Matthieu Bosquet
+
+## Namespaces
+prefix resource:        <https://ns.rdf.link/resource/>
+prefix sh:              <http://www.w3.org/ns/shacl#>
+prefix site:            <https://ns.rdf.link/site/>
+
+
+## Graph: fails SiteShape, as its site has no address
+<https://example.rdf.link/site-examples/bakery-missing-url/0.1.0> {
+    <https://example.rdf.link/site-examples/bakery-missing-url/0.1.0>
+        sh:shapesGraph <https://shape.rdf.link/site/0.1.0> .
+
+    ## Sites
+    <https://example.org/#website>
+        a site:Site ;
+        resource:title "Bakery"@en ;
+    .
+}

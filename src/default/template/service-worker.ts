@@ -3,7 +3,7 @@
    /offline instead.
 
    It starts with what every page needs, and the pages that are open as it is installed. */
-import type { Page } from '@rdf-link/object/page'
+import type { Page } from '../../object/page/mod.ts'
 import { SERVICE_WORKER } from '../../site/mod.ts'
 import { OFFLINE } from '../../utils/url.ts'
 import type { View } from '../../view/mod.ts'

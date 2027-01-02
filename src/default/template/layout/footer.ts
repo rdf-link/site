@@ -1,6 +1,6 @@
 /* The footer: its navigation, as icons, then the copyright notice and the
    licence of the code. */
-import type { Referenceable } from '@rdf-link/object/resource'
+import type { Referenceable } from '../../../object/resource/mod.ts'
 import { attributes, html, join, optional } from '../../../utils/markup.ts'
 import { addressOf } from '../../../site/mod.ts'
 import { anchor, link, type View } from '../../../view/mod.ts'

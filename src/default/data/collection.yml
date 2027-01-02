@@ -1,6 +1,6 @@
 # The collections that every site has
-article: { title: Articles, memberType: Article }
-author: { title: Authors, memberType: Author }
-documentation: { title: Documentation, memberType: Documentation }
-page-series: { title: Series, memberType: PageSeries }
-reference: { title: References, memberType: ExternalReference }
+article: { title: Articles, memberType: Article, orderBy: dateIssued desc }
+author: { title: Authors, memberType: Author, orderBy: authorName }
+documentation: { title: Documentation, memberType: Documentation, orderBy: dateIssued desc }
+page-series: { title: Series, memberType: PageSeries, orderBy: title }
+reference: { title: References, memberType: ExternalReference, orderBy: dateCreated desc }

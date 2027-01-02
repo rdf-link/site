@@ -1,5 +1,0 @@
-# One of the versions of something, which has an identifier of its own
-class: https://ns.rdf.link/resource/Version
-subClassOf: Versionable
-property:
-  versionOf: { class: Versionable, derived: true }

@@ -4,8 +4,8 @@
    position in it when there is only one, as a position doesn't say in which; every author on the authors page, every series on the series
    page, a series on its own page, and on the page of a collection with a type of
    the site's own, every member, with the addresses that the type declares. */
-import { PageSeries, type Author, type Collection, type CollectionPage, type Page } from '@rdf-link/object/page'
-import type { Site } from '@rdf-link/object/site'
+import { PageSeries, type Author, type Collection, type CollectionPage, type Page } from '../../../object/page/mod.ts'
+import type { Site } from '../../../object/site/mod.ts'
 import type { Type } from '../../../model/mod.ts'
 import { placeOf } from '../../../site/mod.ts'
 import { plainText } from '../../../utils/markdown.ts'
@@ -79,7 +79,7 @@ function article(series: PageSeries[], publishers: Author[], { page, site, text 
     dateModified: modified && withTime(modified.text),
     version: page.versionNumber,
     creativeWorkStatus: page.versionNumber && page.status && localName(page.status).toLowerCase(),
-    keywords: oneOrAll(tagsOf(page)),
+    keywords: oneOrAll(tagsOf(page).map(({ name }) => name)),
     inLanguage: page.languageTag,
     author: oneOrAll((authors.length > 0 ? authors : publishers).map(reference)),
     publisher: oneOrAll(publishers.map(reference)),

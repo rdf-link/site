@@ -1,8 +1,8 @@
 /* The content of the page that lists the authors: every author in
    data/author.yml, each with what they are the author of: articles, other pages,
    and contributions to pages. */
-import type { Author, CollectionPage, Page, PageContribution } from '@rdf-link/object/page'
-import type { Site } from '@rdf-link/object/site'
+import type { Author, CollectionPage, Page, PageContribution } from '../../object/page/mod.ts'
+import type { Site } from '../../object/site/mod.ts'
 import { pagesOf } from '../../site/mod.ts'
 import { html, optional } from '../../utils/markup.ts'
 import { byDateIssued } from '../../utils/order.ts'

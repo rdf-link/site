@@ -11,6 +11,7 @@ prefix prov:            <http://www.w3.org/ns/prov#>
 prefix rdf:             <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
 prefix rdfs:            <http://www.w3.org/2000/01/rdf-schema#>
 prefix schema:          <https://schema.org/>
+prefix skos:            <http://www.w3.org/2004/02/skos/core#>
 prefix vann:            <http://purl.org/vocab/vann/>
 prefix xsd:             <http://www.w3.org/2001/XMLSchema#>
 
@@ -45,7 +46,6 @@ prefix xsd:             <http://www.w3.org/2001/XMLSchema#>
         o:preferredNamespacePrefix "resource" ;
         o:preferredNamespaceUri "https://ns.rdf.link/resource/"^^xsd:anyURI ;
         o:example
-            <https://example.rdf.link/resource-examples/dishes/0.1.0>,
             <https://example.rdf.link/resource-examples/guide/0.1.0> ;
         o:testManifest <https://test.rdf.link/resource/0.1.0> ;
     .
@@ -57,15 +57,15 @@ prefix xsd:             <http://www.w3.org/2001/XMLSchema#>
         rdfs:subClassOf rdfs:Resource ;
         rdfs:isDefinedBy <https://ns.rdf.link/resource/> ;
         rdfs:label "Datable"@en, "Datable"@fr, "Fechable"@es, "Datável"@pt ;
-        rdfs:comment "Something with dates, such as that of its creation."@en, "Une chose qui a des dates, comme celle de sa création."@fr, "Algo que tiene fechas, como la de su creación."@es, "Algo que tem datas, como a da sua criação."@pt ;
+        rdfs:comment "Something that can have dates, such as that of its creation."@en, "Une chose qui peut avoir des dates, comme celle de sa création."@fr, "Algo que puede tener fechas, como la de su creación."@es, "Algo que pode ter datas, como a da sua criação."@pt ;
     .
 
     :Dereferenceable
         a owl:Class ;
-        rdfs:subClassOf rdfs:Resource ;
+        rdfs:subClassOf :Identifiable ;
         rdfs:isDefinedBy <https://ns.rdf.link/resource/> ;
         rdfs:label "Dereferenceable"@en, "Déréférençable"@fr, "Desreferenciable"@es, "Desreferenciável"@pt ;
-        rdfs:comment "Something with an address that it can be found at, such as a page, a file or an endpoint."@en, "Une chose accessible à une adresse, comme une page, un fichier ou un point d'accès."@fr, "Algo que se encuentra en una dirección, como una página, un archivo o un punto de acceso."@es, "Algo que se encontra em um endereço, como uma página, um arquivo ou um ponto de acesso."@pt ;
+        rdfs:comment "Something that can have an address that it is found at, such as a page, a file or an endpoint."@en, "Une chose qui peut avoir une adresse où la trouver, comme une page, un fichier ou un point d'accès."@fr, "Algo que puede tener una dirección en la que se encuentra, como una página, un archivo o un punto de acceso."@es, "Algo que pode ter um endereço em que se encontra, como uma página, um arquivo ou um ponto de acesso."@pt ;
     .
 
     :Describable
@@ -73,12 +73,12 @@ prefix xsd:             <http://www.w3.org/2001/XMLSchema#>
         rdfs:subClassOf rdfs:Resource ;
         rdfs:isDefinedBy <https://ns.rdf.link/resource/> ;
         rdfs:label "Describable"@en, "Descriptible"@fr, "Describible"@es, "Descritível"@pt ;
-        rdfs:comment "Something with a title and a description, in one language or several."@en, "Une chose qui a un titre et une description, dans une ou plusieurs langues."@fr, "Algo que tiene un título y una descripción, en uno o varios idiomas."@es, "Algo que tem um título e uma descrição, em um ou vários idiomas."@pt ;
+        rdfs:comment "Something that can have a title and a description, in one language or several."@en, "Une chose qui peut avoir un titre et une description, dans une ou plusieurs langues."@fr, "Algo que puede tener un título y una descripción, en uno o varios idiomas."@es, "Algo que pode ter um título e uma descrição, em um ou vários idiomas."@pt ;
     .
 
     :Endpoint
         a owl:Class ;
-        rdfs:subClassOf :Dereferenceable, :Describable, :Identifiable, :Queryable ;
+        rdfs:subClassOf :Dereferenceable, :Describable, :Queryable ;
         rdfs:isDefinedBy <https://ns.rdf.link/resource/> ;
         rdfs:label "Endpoint"@en, "Point d'accès"@fr, "Punto de acceso"@es, "Ponto de acesso"@pt ;
         rdfs:comment "A service that answers SPARQL queries at its address, such as https://example.org/sparql."@en, "Un service qui répond à des requêtes SPARQL à son adresse, comme https://example.org/sparql."@fr, "Un servicio que responde a consultas SPARQL en su dirección, como https://example.org/sparql."@es, "Um serviço que responde a consultas SPARQL no seu endereço, como https://example.org/sparql."@pt ;
@@ -97,7 +97,7 @@ prefix xsd:             <http://www.w3.org/2001/XMLSchema#>
         rdfs:subClassOf rdfs:Resource ;
         rdfs:isDefinedBy <https://ns.rdf.link/resource/> ;
         rdfs:label "Identifiable"@en, "Identifiable"@fr, "Identificable"@es, "Identificável"@pt ;
-        rdfs:comment "Something with an identifier of its own on its site, such as lorem."@en, "Une chose qui a son propre identifiant sur son site, comme lorem."@fr, "Algo que tiene un identificador propio en su sitio, como lorem."@es, "Algo que tem um identificador próprio no seu site, como lorem."@pt ;
+        rdfs:comment "Something that can have identifiers: one of its own on its site, such as lorem, a URL or a URN."@en, "Une chose qui peut avoir des identifiants : le sien sur son site, comme lorem, une URL ou un URN."@fr, "Algo que puede tener identificadores: uno propio en su sitio, como lorem, una URL o un URN."@es, "Algo que pode ter identificadores: um próprio no seu site, como lorem, um URL ou um URN."@pt ;
     .
 
     :InternalReference
@@ -106,6 +106,30 @@ prefix xsd:             <http://www.w3.org/2001/XMLSchema#>
         rdfs:isDefinedBy <https://ns.rdf.link/resource/> ;
         rdfs:label "Internal reference"@en, "Référence interne"@fr, "Referencia interna"@es, "Referência interna"@pt ;
         rdfs:comment "A reference to something of the same site, such as a page or a place in one. It is a resource of its own, identified by a URN, so it can have another title and icon, and its dates are its own."@en, "Une référence à une chose du même site, comme une page ou un endroit dans une page. C'est une ressource à part entière, identifiée par un URN : elle peut avoir un autre titre et une autre icône, et ses dates sont les siennes."@fr, "Una referencia a algo del mismo sitio, como una página o un lugar en ella. Es un recurso propio, identificado por un URN, así que puede tener otro título y otro icono, y sus fechas son suyas."@es, "Uma referência a algo do mesmo site, como uma página ou um lugar nela. É um recurso próprio, identificado por um URN, por isso pode ter outro título e outro ícone, e as suas datas são suas."@pt ;
+    .
+
+    :Orderable
+        a owl:Class ;
+        rdfs:subClassOf rdfs:Resource ;
+        rdfs:isDefinedBy <https://ns.rdf.link/resource/> ;
+        rdfs:label "Orderable"@en, "Ordonnable"@fr, "Ordenable"@es, "Ordenável"@pt ;
+        rdfs:comment "Something whose members can be put in order by their properties, such as a collection."@en, "Une chose dont les membres peuvent être ordonnés selon leurs propriétés, comme une collection."@fr, "Algo cuyos miembros se pueden ordenar por sus propiedades, como una colección."@es, "Algo cujos membros podem ser ordenados pelas suas propriedades, como uma coleção."@pt ;
+    .
+
+    :OrderDirection
+        a owl:Class ;
+        rdfs:subClassOf skos:Concept, schema:DefinedTerm ;
+        rdfs:isDefinedBy <https://ns.rdf.link/resource/> ;
+        rdfs:label "Order direction"@en, "Sens de l'ordre"@fr, "Sentido del orden"@es, "Sentido da ordem"@pt ;
+        rdfs:comment "A way that values can go in order: ascending or descending."@en, "Un sens dans lequel des valeurs peuvent être ordonnées : croissant ou décroissant."@fr, "Un sentido en que se pueden ordenar valores: ascendente o descendente."@es, "Um sentido em que se podem ordenar valores: ascendente ou descendente."@pt ;
+    .
+
+    :Ordering
+        a owl:Class ;
+        rdfs:subClassOf rdfs:Resource ;
+        rdfs:isDefinedBy <https://ns.rdf.link/resource/> ;
+        rdfs:label "Ordering"@en, "Critère de tri"@fr, "Criterio de orden"@es, "Critério de ordenação"@pt ;
+        rdfs:comment "A property that things are in the order of, and its direction."@en, "Une propriété selon laquelle des choses sont ordonnées, et son sens."@fr, "Una propiedad por la que se ordenan cosas, y su sentido."@es, "Uma propriedade pela qual se ordenam coisas, e o seu sentido."@pt ;
     .
 
     :Publishable
@@ -121,12 +145,12 @@ prefix xsd:             <http://www.w3.org/2001/XMLSchema#>
         rdfs:subClassOf rdfs:Resource ;
         rdfs:isDefinedBy <https://ns.rdf.link/resource/> ;
         rdfs:label "Queryable"@en, "Interrogeable"@fr, "Consultable"@es, "Consultável"@pt ;
-        rdfs:comment "Something that answers queries, such as an endpoint."@en, "Une chose qui répond à des requêtes, comme un point d'accès."@fr, "Algo que responde a consultas, como un punto de acceso."@es, "Algo que responde a consultas, como um ponto de acesso."@pt ;
+        rdfs:comment "Something that can be queried, such as an endpoint."@en, "Une chose que l'on peut interroger, comme un point d'accès."@fr, "Algo que se puede consultar, como un punto de acceso."@es, "Algo que se pode consultar, como um ponto de acesso."@pt ;
     .
 
     :Reference
         a owl:Class ;
-        rdfs:subClassOf :Referenceable ;
+        rdfs:subClassOf :Datable, :Referenceable, :Taggable ;
         rdfs:isDefinedBy <https://ns.rdf.link/resource/> ;
         rdfs:label "Reference"@en, "Référence"@fr, "Referencia"@es, "Referência"@pt ;
         rdfs:comment "Something that leads to something else, its target. It is a resource of its own, identified by a URN, so its title, icon and dates are its own rather than those of its target."@en, "Une chose qui mène à une autre, sa cible. C'est une ressource à part entière, identifiée par un URN : son titre, son icône et ses dates sont les siens, et non ceux de sa cible."@fr, "Algo que lleva a otra cosa, su destino. Es un recurso propio, identificado por un URN, así que su título, su icono y sus fechas son los suyos, y no los de su destino."@es, "Algo que leva a outra coisa, o seu destino. É um recurso próprio, identificado por um URN, por isso o seu título, o seu ícone e as suas datas são os seus, e não os do seu destino."@pt ;
@@ -134,10 +158,26 @@ prefix xsd:             <http://www.w3.org/2001/XMLSchema#>
 
     :Referenceable
         a owl:Class ;
-        rdfs:subClassOf :Datable, :Describable, :Identifiable ;
+        rdfs:subClassOf :Describable, :Identifiable ;
         rdfs:isDefinedBy <https://ns.rdf.link/resource/> ;
         rdfs:label "Referenceable"@en, "Référençable"@fr, "Referenciable"@es, "Referenciável"@pt ;
-        rdfs:comment "Something that can be referred to, such as in a navigation, a breadcrumb or a list of related pages: a page itself, or a reference to something."@en, "Une chose à laquelle on peut renvoyer, par exemple dans une navigation, un fil d'Ariane ou une liste de pages associées : une page elle-même, ou une référence à une chose."@fr, "Algo a lo que se puede remitir, por ejemplo en una navegación, una ruta de navegación o una lista de páginas relacionadas: una página misma, o una referencia a algo."@es, "Algo a que se pode remeter, por exemplo numa navegação, numa trilha de navegação ou numa lista de páginas relacionadas: uma página em si, ou uma referência a algo."@pt ;
+        rdfs:comment "Something that can be referred to, such as in a navigation, a breadcrumb or a list of related pages: a page or a collection itself, or a reference to something."@en, "Une chose à laquelle on peut renvoyer, par exemple dans une navigation, un fil d'Ariane ou une liste de pages associées : une page ou une collection elle-même, ou une référence à une chose."@fr, "Algo a lo que se puede remitir, por ejemplo en una navegación, una ruta de navegación o una lista de páginas relacionadas: una página o una colección misma, o una referencia a algo."@es, "Algo a que se pode remeter, por exemplo numa navegação, numa trilha de navegação ou numa lista de páginas relacionadas: uma página ou uma coleção em si, ou uma referência a algo."@pt ;
+    .
+
+    :Tag
+        a owl:Class ;
+        rdfs:subClassOf :Describable, :Identifiable, schema:DefinedTerm, skos:Concept ;
+        rdfs:isDefinedBy <https://ns.rdf.link/resource/> ;
+        rdfs:label "Tag"@en, "Mot-clé"@fr, "Etiqueta"@es, "Etiqueta"@pt ;
+        rdfs:comment "A subject that things can be grouped by, such as ink. It is a resource of its own, so it has one title in each language."@en, "Un sujet qui permet de regrouper des choses, comme l'encre. C'est une ressource à part entière, qui a donc un titre dans chaque langue."@fr, "Un tema por el que se pueden agrupar cosas, como la tinta. Es un recurso propio, así que tiene un título en cada idioma."@es, "Um assunto pelo qual se podem agrupar coisas, como a tinta. É um recurso próprio, por isso tem um título em cada idioma."@pt ;
+    .
+
+    :Taggable
+        a owl:Class ;
+        rdfs:subClassOf rdfs:Resource ;
+        rdfs:isDefinedBy <https://ns.rdf.link/resource/> ;
+        rdfs:label "Taggable"@en, "Étiquetable"@fr, "Etiquetable"@es, "Etiquetável"@pt ;
+        rdfs:comment "Something that can have tags, such as a page or a reference."@en, "Une chose qui peut avoir des mots-clés, comme une page ou une référence."@fr, "Algo que puede tener etiquetas, como una página o una referencia."@es, "Algo que pode ter etiquetas, como uma página ou uma referência."@pt ;
     .
 
     :Translatable
@@ -145,15 +185,7 @@ prefix xsd:             <http://www.w3.org/2001/XMLSchema#>
         rdfs:subClassOf rdfs:Resource ;
         rdfs:isDefinedBy <https://ns.rdf.link/resource/> ;
         rdfs:label "Translatable"@en, "Traduisible"@fr, "Traducible"@es, "Traduzível"@pt ;
-        rdfs:comment "Something written in a language, which can have translations in others."@en, "Une chose écrite dans une langue, qui peut avoir des traductions dans d'autres."@fr, "Algo escrito en un idioma, que puede tener traducciones a otros."@es, "Algo escrito em um idioma, que pode ter traduções em outros."@pt ;
-    .
-
-    :Version
-        a owl:Class ;
-        rdfs:subClassOf :Versionable ;
-        rdfs:isDefinedBy <https://ns.rdf.link/resource/> ;
-        rdfs:label "Version"@en, "Version"@fr, "Versión"@es, "Versão"@pt ;
-        rdfs:comment "One of the versions of something. It is a resource of its own, with an identifier of its own, such as https://example.org/guide/1.1."@en, "L'une des versions d'une chose. C'est une ressource à part entière, qui a son propre identifiant, comme https://example.org/guide/1.1."@fr, "Una de las versiones de algo. Es un recurso propio, con un identificador propio, como https://example.org/guide/1.1."@es, "Uma das versões de algo. É um recurso próprio, com um identificador próprio, como https://example.org/guide/1.1."@pt ;
+        rdfs:comment "Something that can have a language that it is written in, and translations in others."@en, "Une chose qui peut avoir une langue dans laquelle elle est écrite, et des traductions dans d'autres."@fr, "Algo que puede tener un idioma en que está escrito, y traducciones a otros."@es, "Algo que pode ter um idioma em que está escrito, e traduções em outros."@pt ;
     .
 
     :Versionable
@@ -161,7 +193,7 @@ prefix xsd:             <http://www.w3.org/2001/XMLSchema#>
         rdfs:subClassOf rdfs:Resource ;
         rdfs:isDefinedBy <https://ns.rdf.link/resource/> ;
         rdfs:label "Versionable"@en, "Versionnable"@fr, "Versionable"@es, "Versionável"@pt ;
-        rdfs:comment "Something with versions, which others can come before or replace."@en, "Une chose qui a des versions, que d'autres peuvent précéder ou remplacer."@fr, "Algo que tiene versiones, a las que otras pueden preceder o reemplazar."@es, "Algo que tem versões, que outras podem preceder ou substituir."@pt ;
+        rdfs:comment "Something that can have versions, be one itself, and be replaced. A version can have an identifier of its own, such as https://example.org/guide/1.1."@en, "Une chose qui peut avoir des versions, en être une elle-même, et être remplacée. Une version peut avoir son propre identifiant, comme https://example.org/guide/1.1."@fr, "Algo que puede tener versiones, ser una versión, y ser reemplazado. Una versión puede tener un identificador propio, como https://example.org/guide/1.1."@es, "Algo que pode ter versões, ser uma versão, e ser substituído. Uma versão pode ter um identificador próprio, como https://example.org/guide/1.1."@pt ;
     .
 
 
@@ -240,10 +272,10 @@ prefix xsd:             <http://www.w3.org/2001/XMLSchema#>
         a owl:DatatypeProperty ;
         rdfs:subPropertyOf dc:identifier, schema:identifier ;
         rdfs:domain :Identifiable ;
-        rdfs:range xsd:string ;
+        rdfs:range rdfs:Literal ;
         rdfs:isDefinedBy <https://ns.rdf.link/resource/> ;
         rdfs:label "identifier"@en, "identifiant"@fr, "identificador"@es, "identificador"@pt ;
-        rdfs:comment "What identifies something on its site, such as lorem for https://example.org/lorem, which is example:lorem with the prefix of the site."@en, "Ce qui identifie une chose sur son site, comme lorem pour https://example.org/lorem, qui est example:lorem avec le préfixe du site."@fr, "Lo que identifica algo en su sitio, como lorem para https://example.org/lorem, que es example:lorem con el prefijo del sitio."@es, "O que identifica algo no seu site, como lorem para https://example.org/lorem, que é example:lorem com o prefixo do site."@pt ;
+        rdfs:comment "What identifies something, such as lorem on its site, which its URN can be made from. Its URL and its URN are identifiers too."@en, "Ce qui identifie une chose, comme lorem sur son site, à partir duquel son URN peut être formé. Son URL et son URN sont aussi des identifiants."@fr, "Lo que identifica algo, como lorem en su sitio, a partir del cual se puede formar su URN. Su URL y su URN también son identificadores."@es, "O que identifica algo, como lorem no seu site, a partir do qual se pode formar o seu URN. O seu URL e o seu URN também são identificadores."@pt ;
     .
 
     :isPublished
@@ -260,7 +292,7 @@ prefix xsd:             <http://www.w3.org/2001/XMLSchema#>
         a owl:ObjectProperty ;
         rdfs:subPropertyOf dc:isReplacedBy ;
         rdfs:domain :Versionable ;
-        rdfs:range :Versionable ;
+        rdfs:range :Referenceable ;
         rdfs:isDefinedBy <https://ns.rdf.link/resource/> ;
         rdfs:label "is replaced by"@en, "est remplacée par"@fr, "es reemplazada por"@es, "é substituída por"@pt ;
         rdfs:comment "What replaces something, such as when it is archived."@en, "Ce qui remplace une chose, par exemple lorsqu'elle est archivée."@fr, "Lo que reemplaza algo, por ejemplo cuando se archiva."@es, "O que substitui algo, por exemplo quando é arquivado."@pt ;
@@ -276,11 +308,41 @@ prefix xsd:             <http://www.w3.org/2001/XMLSchema#>
         rdfs:comment "The language tag of the language something is written in, such as en or pt-BR."@en, "L'étiquette de la langue dans laquelle une chose est écrite, comme en ou pt-BR."@fr, "La etiqueta del idioma en que algo está escrito, como en o pt-BR."@es, "A etiqueta do idioma em que algo está escrito, como en ou pt-BR."@pt ;
     .
 
+    :orderBy
+        a owl:ObjectProperty ;
+        rdfs:subPropertyOf owl:topObjectProperty ;
+        rdfs:domain :Orderable ;
+        rdfs:range rdf:List ;
+        rdfs:isDefinedBy <https://ns.rdf.link/resource/> ;
+        rdfs:label "order by"@en, "ordonné par"@fr, "ordenado por"@es, "ordenado por"@pt ;
+        rdfs:comment "The ordered list of the orderings of the members of something: the first, then the next for those with the same value."@en, "La liste ordonnée des critères de tri des membres d'une chose : le premier, puis le suivant pour ceux qui ont la même valeur."@fr, "La lista ordenada de los criterios de orden de los miembros de algo: el primero, y luego el siguiente para los que tienen el mismo valor."@es, "A lista ordenada dos critérios de ordenação dos membros de algo: o primeiro e, depois, o seguinte para os que têm o mesmo valor."@pt ;
+    .
+
+    :orderDirection
+        a owl:ObjectProperty ;
+        rdfs:subPropertyOf owl:topObjectProperty ;
+        rdfs:domain :Ordering ;
+        rdfs:range :OrderDirection ;
+        rdfs:isDefinedBy <https://ns.rdf.link/resource/> ;
+        rdfs:label "order direction"@en, "sens de l'ordre"@fr, "sentido del orden"@es, "sentido da ordem"@pt ;
+        rdfs:comment "The direction of an ordering, which is ascending without one."@en, "Le sens d'un critère de tri, qui est croissant par défaut."@fr, "El sentido de un criterio de orden, que es ascendente si no se indica."@es, "O sentido de um critério de ordenação, que é ascendente se não for indicado."@pt ;
+    .
+
+    :orderProperty
+        a owl:ObjectProperty ;
+        rdfs:subPropertyOf owl:topObjectProperty ;
+        rdfs:domain :Ordering ;
+        rdfs:range rdf:Property ;
+        rdfs:isDefinedBy <https://ns.rdf.link/resource/> ;
+        rdfs:label "order property"@en, "propriété de tri"@fr, "propiedad de orden"@es, "propriedade de ordenação"@pt ;
+        rdfs:comment "The property whose values an ordering compares, such as the date of issue."@en, "La propriété dont un critère de tri compare les valeurs, comme la date de publication."@fr, "La propiedad cuyos valores compara un criterio de orden, como la fecha de publicación."@es, "A propriedade cujos valores um critério de ordenação compara, como a data de publicação."@pt ;
+    .
+
     :priorVersion
         a owl:ObjectProperty ;
         rdfs:subPropertyOf prov:wasRevisionOf ;
         rdfs:domain :Versionable ;
-        rdfs:range :Version ;
+        rdfs:range :Versionable ;
         rdfs:isDefinedBy <https://ns.rdf.link/resource/> ;
         rdfs:label "prior version"@en, "version antérieure"@fr, "versión anterior"@es, "versão anterior"@pt ;
         rdfs:comment "An earlier version than this one, both being versions of the same thing."@en, "Une version antérieure à celle-ci, toutes deux étant des versions de la même chose."@fr, "Una versión anterior a esta, siendo ambas versiones de lo mismo."@es, "Uma versão anterior a esta, sendo ambas versões da mesma coisa."@pt ;
@@ -307,13 +369,13 @@ prefix xsd:             <http://www.w3.org/2001/XMLSchema#>
     .
 
     :tag
-        a owl:DatatypeProperty ;
-        rdfs:subPropertyOf dcat:keyword, schema:keywords ;
-        rdfs:domain :Describable ;
-        rdfs:range rdf:langString ;
+        a owl:ObjectProperty ;
+        rdfs:subPropertyOf dc:subject, schema:keywords ;
+        rdfs:domain :Taggable ;
+        rdfs:range :Tag ;
         rdfs:isDefinedBy <https://ns.rdf.link/resource/> ;
         rdfs:label "tag"@en, "mot-clé"@fr, "etiqueta"@es, "etiqueta"@pt ;
-        rdfs:comment "A word or phrase for a subject of something, such as a page, or what a reference is to."@en, "Un mot ou une expression qui désigne un sujet d'une chose, comme une page, ou ce à quoi renvoie une référence."@fr, "Una palabra o frase que designa un tema de algo, como una página, o aquello a lo que remite una referencia."@es, "Uma palavra ou expressão que designa um assunto de algo, como uma página, ou aquilo a que uma referência remete."@pt ;
+        rdfs:comment "A subject that something is grouped by, such as a page, or what a reference is to."@en, "Un sujet qui permet de regrouper une chose, comme une page, ou ce à quoi renvoie une référence."@fr, "Un tema por el que se agrupa algo, como una página, o aquello a lo que remite una referencia."@es, "Um assunto pelo qual se agrupa algo, como uma página, ou aquilo a que uma referência remete."@pt ;
     .
 
     :target
@@ -348,7 +410,7 @@ prefix xsd:             <http://www.w3.org/2001/XMLSchema#>
 
     :url
         a owl:DatatypeProperty ;
-        rdfs:subPropertyOf schema:url ;
+        rdfs:subPropertyOf :identifier, schema:url ;
         rdfs:domain :Dereferenceable ;
         rdfs:range xsd:anyURI ;
         rdfs:isDefinedBy <https://ns.rdf.link/resource/> ;
@@ -356,12 +418,22 @@ prefix xsd:             <http://www.w3.org/2001/XMLSchema#>
         rdfs:comment "The address that something is at, in full or as a path on its site, such as /img/photo.jpg."@en, "L'adresse à laquelle une chose se trouve, complète ou sous forme de chemin sur son site, comme /img/photo.jpg."@fr, "La dirección en que se encuentra algo, completa o como ruta en su sitio, como /img/photo.jpg."@es, "O endereço em que algo se encontra, completo ou como caminho no seu site, como /img/photo.jpg."@pt ;
     .
 
+    :urn
+        a owl:DatatypeProperty ;
+        rdfs:subPropertyOf :identifier ;
+        rdfs:domain :Identifiable ;
+        rdfs:range xsd:anyURI ;
+        rdfs:isDefinedBy <https://ns.rdf.link/resource/> ;
+        rdfs:label "URN"@en, "URN"@fr, "URN"@es, "URN"@pt ;
+        rdfs:comment "The URN of something, such as urn:link:example. That of a site is the base of those of its things, such as urn:link:example:author:ada."@en, "L'URN d'une chose, comme urn:link:example. Celui d'un site est la base de ceux de ses choses, comme urn:link:example:author:ada."@fr, "El URN de algo, como urn:link:example. El de un sitio es la base de los de sus cosas, como urn:link:example:author:ada."@es, "O URN de algo, como urn:link:example. O de um site é a base dos das suas coisas, como urn:link:example:author:ada."@pt ;
+    .
+
     :version
         a owl:ObjectProperty ;
         rdfs:subPropertyOf dcat:hasVersion ;
         owl:inverseOf :versionOf ;
         rdfs:domain :Versionable ;
-        rdfs:range :Version ;
+        rdfs:range :Versionable ;
         rdfs:isDefinedBy <https://ns.rdf.link/resource/> ;
         rdfs:label "version"@en, "version"@fr, "versión"@es, "versão"@pt ;
         rdfs:comment "A version of something, which has an identifier of its own, such as https://example.org/guide/1.1 for https://example.org/guide."@en, "Une version d'une chose, qui a son propre identifiant, comme https://example.org/guide/1.1 pour https://example.org/guide."@fr, "Una versión de algo, que tiene un identificador propio, como https://example.org/guide/1.1 para https://example.org/guide."@es, "Uma versão de algo, que tem um identificador próprio, como https://example.org/guide/1.1 para https://example.org/guide."@pt ;
@@ -391,10 +463,28 @@ prefix xsd:             <http://www.w3.org/2001/XMLSchema#>
         a owl:ObjectProperty ;
         rdfs:subPropertyOf dcat:isVersionOf ;
         owl:inverseOf :version ;
-        rdfs:domain :Version ;
+        rdfs:domain :Versionable ;
         rdfs:range :Versionable ;
         rdfs:isDefinedBy <https://ns.rdf.link/resource/> ;
         rdfs:label "version of"@en, "version de"@fr, "versión de"@es, "versão de"@pt ;
         rdfs:comment "What a version is one of, by the identifier that stays the same from one version to the next."@en, "Ce dont une version est une version, par l'identifiant qui reste le même d'une version à l'autre."@fr, "Aquello de lo que una versión es versión, por el identificador que se mantiene de una versión a otra."@es, "Aquilo de que uma versão é versão, pelo identificador que permanece de uma versão a outra."@pt ;
+    .
+
+
+    ## Individuals
+
+    ### OrderDirection
+    :Ascending
+        a owl:NamedIndividual, :OrderDirection ;
+        rdfs:isDefinedBy <https://ns.rdf.link/resource/> ;
+        rdfs:label "ascending"@en, "croissant"@fr, "ascendente"@es, "ascendente"@pt ;
+        rdfs:comment "The direction from the lowest value to the highest: the oldest date, or the letter A, first."@en, "Le sens de la plus petite valeur à la plus grande : la date la plus ancienne, ou la lettre A, en premier."@fr, "El sentido del valor más bajo al más alto: la fecha más antigua, o la letra A, primero."@es, "O sentido do valor mais baixo ao mais alto: a data mais antiga, ou a letra A, primeiro."@pt ;
+    .
+
+    :Descending
+        a owl:NamedIndividual, :OrderDirection ;
+        rdfs:isDefinedBy <https://ns.rdf.link/resource/> ;
+        rdfs:label "descending"@en, "décroissant"@fr, "descendente"@es, "descendente"@pt ;
+        rdfs:comment "The direction from the highest value to the lowest: the newest date, or the letter Z, first."@en, "Le sens de la plus grande valeur à la plus petite : la date la plus récente, ou la lettre Z, en premier."@fr, "El sentido del valor más alto al más bajo: la fecha más reciente, o la letra Z, primero."@es, "O sentido do valor mais alto ao mais baixo: a data mais recente, ou a letra Z, primeiro."@pt ;
     .
 }

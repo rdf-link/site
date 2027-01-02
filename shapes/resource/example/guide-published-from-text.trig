@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: CC-BY-4.0
+# SPDX-FileCopyrightText: 2026 Matthieu Bosquet
+
+## Namespaces
+prefix resource:        <https://ns.rdf.link/resource/>
+prefix sh:              <http://www.w3.org/ns/shacl#>
+
+
+## Graph: fails PublishableShape, as the date that its publication starts on is text
+<https://example.rdf.link/resource-examples/guide-published-from-text/0.1.0> {
+    <https://example.rdf.link/resource-examples/guide-published-from-text/0.1.0>
+        sh:shapesGraph <https://shape.rdf.link/resource/0.1.0> .
+
+    ## Resources
+    <https://example.org/guide>
+        a resource:Publishable ;
+        resource:publishStartDate "tomorrow" ;
+    .
+}

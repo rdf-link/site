@@ -1,7 +1,6 @@
 # A page that shows a collection, or a series
 class: https://ns.rdf.link/page/CollectionPage
 subClassOf: Page
-plural: collection pages
 property:
   collection: { class: Collection }
   pageSize: { datatype: PositiveInteger }

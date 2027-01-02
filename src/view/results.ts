@@ -1,12 +1,13 @@
 /* The results of the query of a collection, which are RDF, as items of a list: the same objects, with the same
    templates, as the members of any other collection. For browsers, so nothing here needs Node.js. */
-import { Page } from '@rdf-link/object/page'
-import { Site } from '@rdf-link/object/site'
+import { Page } from '../object/page/mod.ts'
+import { Site } from '../object/site/mod.ts'
 import { RDF, XSD } from '@rdf-link/vocabulary'
 import { DataFactory, Parser, Store } from 'n3'
 import memberItems from '../default/template/element/member-items.ts'
 import { Types, type ITypeSource } from '../model/mod.ts'
 import type { IPublication } from '../site/mod.ts'
+import type { IOrder } from '../utils/order.ts'
 import type { Markup } from '../utils/markup.ts'
 import { RESOURCE, SITE } from '../vocabulary/mod.ts'
 import { View, type ITemplate } from './view.ts'
@@ -28,11 +29,13 @@ export interface IResults {
   from: string
   /* The type of the members, by name */
   type: string
+  /* What they are in the order of, with the addresses of the properties */
+  orderBy?: IOrder[] | undefined
   /* The page that shows them */
   page: { path: string, language: string }
 }
 
-export function resultItems({ sources, templates, url }: IResultsOf, { from, page: { language, path }, turtle, type: name }: IResults): Markup[] {
+export function resultItems({ sources, templates, url }: IResultsOf, { from, orderBy, page: { language, path }, turtle, type: name }: IResults): Markup[] {
   const types = new Types(sources)
   /* A text that can be in several languages is often in none, as plain text */
   const inLanguages = new Set(types.all.flatMap(({ properties }) => [...properties.values()].filter(({ datatype }) => datatype === 'LangString').map(({ path }) => path)))
@@ -53,5 +56,5 @@ export function resultItems({ sources, templates, url }: IResultsOf, { from, pag
     site: new Site(site, data, DataFactory), types, templates, isFromElsewhere: true, unusedTemplates: new Set(), files: new Map(), leftOut: new Set(),
   } as unknown as IPublication
   const report = (problem: string) => { throw new Error(problem) }
-  return memberItems(types.inOrder(members, type), type, new View(new Page(page, data, DataFactory), publication, report))
+  return memberItems(types.inOrder(members, type, orderBy), type, new View(new Page(page, data, DataFactory), publication, report))
 }
